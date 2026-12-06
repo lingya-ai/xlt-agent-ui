@@ -31,6 +31,9 @@ const entries: Record<string, { description: string; roots: string[] }> = {
   "agent-chat": { description: "基础聊天组合，重型预览与图表按需安装", roots: ["blocks/agent-chat.tsx", "openapi/provider.tsx", "openapi/client.ts"] },
   "agent-chat-workbench": { description: "完整开放渠道工作台和全部公开契约", roots: ["blocks/agent-chat-workbench.tsx", "openapi/provider.tsx", "openapi/use-operation.ts"] },
   "agent-history": { description: "历史只读与事件回放", roots: ["ai/agents/agents-conversation-replay.tsx", "openapi/provider.tsx"] },
+  "agent-schedules": { description: "会话定时日程与 Cron 编辑器", roots: ["ai/agents/agents-chat-conversation-schedules.tsx", "ai/agents/workspace-conversation-schedules.tsx", "ai/hooks/use-chat/use-conversation-schedules.ts"] },
+  "agent-voice": { description: "语音输入、录音与转写", roots: ["ai/components/voice-input-button.tsx", "ai/components/voice-recording-bar.tsx", "ai/hooks/use-chat/use-voice-input.ts"] },
+  "agent-workspace-history": { description: "工作区文件版本历史与回滚预览", roots: ["ai/agents/workspace-file-history-sheet.tsx", "ai/hooks/use-chat/use-workspace-file-versions.ts"] },
 };
 const externalUi = new Set(["ui/components/separator.tsx", "ui/components/skeleton.tsx"]);
 const imports = /(?:from\s*|import\s*\(\s*|import\s*)["']([^"']+)["']/g;

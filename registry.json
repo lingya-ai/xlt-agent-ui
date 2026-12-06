@@ -13597,6 +13597,964 @@
       },
       "docs": "安装后导入 AgentProvider 和所需组件；请参阅文档的令牌接入、主题与升级说明。CSS 入口需要由宿主按文档配置。",
       "type": "registry:block"
+    },
+    {
+      "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+      "name": "agent-schedules",
+      "title": "agent-schedules",
+      "description": "会话定时日程与 Cron 编辑器",
+      "dependencies": [
+        "@lingya-ai/agents-sdk@1.1.0",
+        "@radix-ui/react-alert-dialog@1.2.1",
+        "@radix-ui/react-dialog@1.3.1",
+        "@radix-ui/react-label@2.1.17",
+        "@radix-ui/react-popover@1.3.1",
+        "@radix-ui/react-scroll-area@1.4.0",
+        "@radix-ui/react-slot@1.5.0",
+        "@radix-ui/react-switch@1.4.2",
+        "@radix-ui/react-toggle-group@1.2.2",
+        "@radix-ui/react-toggle@1.2.2",
+        "@radix-ui/react-tooltip@1.4.1",
+        "ahooks@3.10.0",
+        "class-variance-authority@0.7.1",
+        "clsx@2.1.1",
+        "cmdk@1.1.1",
+        "lucide-react@0.552.0",
+        "next-themes@0.4.6",
+        "sonner@2.0.8",
+        "tailwind-merge@3.7.0",
+        "zod@3.25.76"
+      ],
+      "registryDependencies": [
+        "http://localhost:4602/r/0.2.1/base-separator.json",
+        "http://localhost:4602/r/0.2.1/base-skeleton.json"
+      ],
+      "files": [
+        {
+          "path": "packages/registry/src/ai/agents/agents-chat-conversation-schedules.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/agents-chat-conversation-schedules.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/chat-ui-state-scope.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state-scope.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/chat-ui-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/context.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/context.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/conversation-schedule-edit-dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/conversation-schedule-edit-dialog.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/conversation-schedule-edit-model.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/conversation-schedule-edit-model.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/events.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/events.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/use-ai-chat-access.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/use-ai-chat-access.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/use-workspace-tabs.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/use-workspace-tabs.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-controller.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-controller.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-conversation-schedules.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-conversation-schedules.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-non-file-artifact-utils.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-non-file-artifact-utils.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-tabs-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-tabs-state.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-goal-policy.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-goal-policy.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-goal-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-goal-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-transport.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-stream-transport.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-message-status.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message-status.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-api.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-api.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/subagent-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/subagent-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/types.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-agent-goal.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-agent-goal.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-chat-readiness.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-chat-readiness.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-conversation-schedules.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-conversation-schedules.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-hitl.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-hitl.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-subagent-tasks.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-subagent-tasks.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-workspace-files.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-workspace-files.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/workspace-non-file-artifact-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/workspace-non-file-artifact-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/lib/schedule-time.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/schedule-time.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-api-request.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-api-request.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-creation.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-creation.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-latest.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-latest.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-memoized-fn.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-memoized-fn.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/Fetch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/Fetch.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/index.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/index.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/plugins/use-auto-run-plugin.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/plugins/use-auto-run-plugin.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/plugins/use-cache-plugin.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/plugins/use-cache-plugin.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/plugins/use-debounce-plugin.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/plugins/use-debounce-plugin.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/plugins/use-loading-delay-plugin.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/plugins/use-loading-delay-plugin.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/plugins/use-polling-plugin.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/plugins/use-polling-plugin.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/plugins/use-refresh-on-window-focus-plugin.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/plugins/use-refresh-on-window-focus-plugin.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/plugins/use-retry-plugin.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/plugins/use-retry-plugin.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/plugins/use-throttle-plugin.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/plugins/use-throttle-plugin.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/types.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/useRequestImplement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/useRequestImplement.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/utils/cache.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/utils/cache.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/utils/cachePromise.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/utils/cachePromise.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/utils/cacheSubscribe.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/utils/cacheSubscribe.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-unmount.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-unmount.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-update.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-update.ts"
+        },
+        {
+          "path": "packages/registry/src/api/schemas/common.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/schemas/common.ts"
+        },
+        {
+          "path": "packages/registry/src/api/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/types.ts"
+        },
+        {
+          "path": "packages/registry/src/api/utils/business-error.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/utils/business-error.ts"
+        },
+        {
+          "path": "packages/registry/src/i18n/messages.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/i18n/messages.ts"
+        },
+        {
+          "path": "packages/registry/src/i18n/runtime.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/i18n/runtime.tsx"
+        },
+        {
+          "path": "packages/registry/src/integration/access.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/integration/access.tsx"
+        },
+        {
+          "path": "packages/registry/src/styles/agent.css",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/styles/agent.css"
+        },
+        {
+          "path": "packages/registry/src/styles/postcss-chromium102.cjs",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/styles/postcss-chromium102.cjs"
+        },
+        {
+          "path": "packages/registry/src/ui/components/alert-dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/alert-dialog.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/alert.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/alert.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/badge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/badge.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/button.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/button.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/command.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/command.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/cron-expression-editor.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/cron-expression-editor.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/dialog.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/empty.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/empty.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/input.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/input.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/label.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/label.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/popover.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/popover.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/schedule-cron-preset-picker.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/schedule-cron-preset-picker.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/schedule-month-day-picker.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/schedule-month-day-picker.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/schedule-weekday-picker.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/schedule-weekday-picker.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/scroll-area.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/scroll-area.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/sonner.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/sonner.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/switch.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/switch.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/textarea.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/textarea.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/toggle-group.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/toggle-group.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/toggle.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/toggle.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/tooltip.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/tooltip.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/lib/schedule-cron.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/lib/schedule-cron.ts"
+        },
+        {
+          "path": "packages/registry/src/ui/lib/utils.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/lib/utils.ts"
+        },
+        {
+          "path": "THIRD_PARTY_NOTICES.md",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/THIRD_PARTY_NOTICES.md"
+        },
+        {
+          "path": "licenses/shadcn-ui-MIT.txt",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/licenses/shadcn-ui-MIT.txt"
+        },
+        {
+          "path": "licenses/ai-elements-LICENSE.txt",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/licenses/ai-elements-LICENSE.txt"
+        },
+        {
+          "path": "licenses/Apache-2.0.txt",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/licenses/Apache-2.0.txt"
+        }
+      ],
+      "meta": {
+        "version": "0.2.1",
+        "contract": "openapi/v1",
+        "contractVersion": "1.0.0",
+        "sdk": "@lingya-ai/agents-sdk",
+        "sdkVersion": "1.0.0",
+        "source": "provenance/source.json",
+        "sdkSource": "provenance/sdk.json"
+      },
+      "docs": "安装后导入 AgentProvider 和所需组件；请参阅文档的令牌接入、主题与升级说明。CSS 入口需要由宿主按文档配置。",
+      "type": "registry:block"
+    },
+    {
+      "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+      "name": "agent-voice",
+      "title": "agent-voice",
+      "description": "语音输入、录音与转写",
+      "dependencies": [
+        "@lingya-ai/agents-sdk@1.1.0",
+        "@radix-ui/react-dialog@1.3.1",
+        "@radix-ui/react-dropdown-menu@2.2.1",
+        "@radix-ui/react-hover-card@1.2.1",
+        "@radix-ui/react-select@2.4.1",
+        "@radix-ui/react-slot@1.5.0",
+        "class-variance-authority@0.7.1",
+        "clsx@2.1.1",
+        "cmdk@1.1.1",
+        "lucide-react@0.552.0",
+        "nanoid@5.1.16",
+        "tailwind-merge@3.7.0",
+        "zod@3.25.76"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "packages/registry/src/ai/components/prompt-input-file-source.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/prompt-input-file-source.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/components/prompt-input.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/prompt-input.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/types.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/components/voice-input-button.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/voice-input-button.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/voice-recording-bar.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/voice-recording-bar.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-auto-resize-textarea.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-auto-resize-textarea.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-long-press.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-long-press.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-voice-input.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-voice-input.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/voice-transcribe-api.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/voice-transcribe-api.ts"
+        },
+        {
+          "path": "packages/registry/src/i18n/messages.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/i18n/messages.ts"
+        },
+        {
+          "path": "packages/registry/src/i18n/runtime.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/i18n/runtime.tsx"
+        },
+        {
+          "path": "packages/registry/src/styles/agent.css",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/styles/agent.css"
+        },
+        {
+          "path": "packages/registry/src/styles/postcss-chromium102.cjs",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/styles/postcss-chromium102.cjs"
+        },
+        {
+          "path": "packages/registry/src/ui/components/button.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/button.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/command.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/command.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/dialog.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/dropdown-menu.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/dropdown-menu.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/hover-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/hover-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/input-group.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/input-group.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/input.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/input.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/select.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/select.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/spinner.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/spinner.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/textarea.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/textarea.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/lib/utils.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/lib/utils.ts"
+        },
+        {
+          "path": "THIRD_PARTY_NOTICES.md",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/THIRD_PARTY_NOTICES.md"
+        },
+        {
+          "path": "licenses/shadcn-ui-MIT.txt",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/licenses/shadcn-ui-MIT.txt"
+        },
+        {
+          "path": "licenses/ai-elements-LICENSE.txt",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/licenses/ai-elements-LICENSE.txt"
+        },
+        {
+          "path": "licenses/Apache-2.0.txt",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/licenses/Apache-2.0.txt"
+        }
+      ],
+      "meta": {
+        "version": "0.2.1",
+        "contract": "openapi/v1",
+        "contractVersion": "1.0.0",
+        "sdk": "@lingya-ai/agents-sdk",
+        "sdkVersion": "1.0.0",
+        "source": "provenance/source.json",
+        "sdkSource": "provenance/sdk.json"
+      },
+      "docs": "安装后导入 AgentProvider 和所需组件；请参阅文档的令牌接入、主题与升级说明。CSS 入口需要由宿主按文档配置。",
+      "type": "registry:block"
+    },
+    {
+      "$schema": "https://ui.shadcn.com/schema/registry-item.json",
+      "name": "agent-workspace-history",
+      "title": "agent-workspace-history",
+      "description": "工作区文件版本历史与回滚预览",
+      "dependencies": [
+        "@lingya-ai/agents-sdk@1.1.0",
+        "@radix-ui/react-dialog@1.3.1",
+        "@radix-ui/react-scroll-area@1.4.0",
+        "@radix-ui/react-slot@1.5.0",
+        "ahooks@3.10.0",
+        "class-variance-authority@0.7.1",
+        "clsx@2.1.1",
+        "lucide-react@0.552.0",
+        "sonner@2.0.8",
+        "tailwind-merge@3.7.0",
+        "zod@3.25.76"
+      ],
+      "registryDependencies": [],
+      "files": [
+        {
+          "path": "packages/registry/src/ai/agents/context.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/context.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-file-history-sheet.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-file-history-sheet.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-transport.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-stream-transport.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-message-status.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message-status.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/types.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-chat-readiness.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-chat-readiness.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-hitl.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-hitl.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-workspace-file-versions.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-workspace-file-versions.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-api-request.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-api-request.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-creation.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-creation.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-latest.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-latest.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-memoized-fn.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-memoized-fn.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-paged-api-request.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-paged-api-request.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/Fetch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/Fetch.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/index.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/index.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/plugins/use-auto-run-plugin.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/plugins/use-auto-run-plugin.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/plugins/use-cache-plugin.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/plugins/use-cache-plugin.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/plugins/use-debounce-plugin.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/plugins/use-debounce-plugin.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/plugins/use-loading-delay-plugin.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/plugins/use-loading-delay-plugin.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/plugins/use-polling-plugin.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/plugins/use-polling-plugin.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/plugins/use-refresh-on-window-focus-plugin.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/plugins/use-refresh-on-window-focus-plugin.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/plugins/use-retry-plugin.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/plugins/use-retry-plugin.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/plugins/use-throttle-plugin.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/plugins/use-throttle-plugin.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/types.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/useRequestImplement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/useRequestImplement.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/utils/cache.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/utils/cache.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/utils/cachePromise.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/utils/cachePromise.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-request/utils/cacheSubscribe.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-request/utils/cacheSubscribe.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-unmount.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-unmount.ts"
+        },
+        {
+          "path": "packages/registry/src/api/hooks/use-update.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/hooks/use-update.ts"
+        },
+        {
+          "path": "packages/registry/src/api/schemas/common.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/schemas/common.ts"
+        },
+        {
+          "path": "packages/registry/src/api/utils/business-error.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/utils/business-error.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/format-size.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/format-size.ts"
+        },
+        {
+          "path": "packages/registry/src/i18n/messages.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/i18n/messages.ts"
+        },
+        {
+          "path": "packages/registry/src/i18n/runtime.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/i18n/runtime.tsx"
+        },
+        {
+          "path": "packages/registry/src/integration/access.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/integration/access.tsx"
+        },
+        {
+          "path": "packages/registry/src/styles/agent.css",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/styles/agent.css"
+        },
+        {
+          "path": "packages/registry/src/styles/postcss-chromium102.cjs",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/styles/postcss-chromium102.cjs"
+        },
+        {
+          "path": "packages/registry/src/ui/components/badge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/badge.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/button.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/button.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/empty.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/empty.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/scroll-area.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/scroll-area.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/sheet.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/sheet.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/lib/utils.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/lib/utils.ts"
+        },
+        {
+          "path": "THIRD_PARTY_NOTICES.md",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/THIRD_PARTY_NOTICES.md"
+        },
+        {
+          "path": "licenses/shadcn-ui-MIT.txt",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/licenses/shadcn-ui-MIT.txt"
+        },
+        {
+          "path": "licenses/ai-elements-LICENSE.txt",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/licenses/ai-elements-LICENSE.txt"
+        },
+        {
+          "path": "licenses/Apache-2.0.txt",
+          "type": "registry:file",
+          "target": "@components/xlt-agent/licenses/Apache-2.0.txt"
+        }
+      ],
+      "meta": {
+        "version": "0.2.1",
+        "contract": "openapi/v1",
+        "contractVersion": "1.0.0",
+        "sdk": "@lingya-ai/agents-sdk",
+        "sdkVersion": "1.0.0",
+        "source": "provenance/source.json",
+        "sdkSource": "provenance/sdk.json"
+      },
+      "docs": "安装后导入 AgentProvider 和所需组件；请参阅文档的令牌接入、主题与升级说明。CSS 入口需要由宿主按文档配置。",
+      "type": "registry:block"
     }
   ]
 }
