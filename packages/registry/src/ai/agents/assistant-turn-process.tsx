@@ -8,6 +8,7 @@ import {
   ReasoningContent,
   ReasoningTrigger,
 } from "../components/reasoning";
+import type { AiChatUserSteerEvent } from "../hooks/use-chat/schema";
 import type {
   AssistantStandaloneEvent,
   AgentsChatMessageViewMode,
@@ -40,6 +41,8 @@ interface AssistantTurnProcessProps {
   disclosure: MessageDisclosureState;
   toolProps: Omit<ToolEventsBlockProps, "tools">;
   renderStandalone: (event: AssistantStandaloneEvent) => ReactNode;
+  /** 插队消息只由父消息事件渲染，渲染细节留在消息组件内。 */
+  renderSteer: (event: AiChatUserSteerEvent) => ReactNode;
 }
 
 /** 重点模式收纳普通工具，重点工具与待处理工具独立显示；完整模式按原始顺序展示。 */
@@ -51,6 +54,7 @@ export function AssistantTurnProcess({
   disclosure,
   toolProps,
   renderStandalone,
+  renderSteer,
 }: AssistantTurnProcessProps) {
   const renderReply = (reply: AssistantTurnReply) => (
     <MessageContent key={reply.key}>
@@ -163,6 +167,8 @@ export function AssistantTurnProcess({
           return renderMember(item.member);
         if (item.kind === AssistantTurnSegmentKind.SpecialRenderTool)
           return renderMember(item.member);
+        if (item.kind === AssistantTurnSegmentKind.Steer)
+          return <div key={item.key}>{renderSteer(item.event)}</div>;
         if (item.kind === AssistantTurnSegmentKind.Standalone)
           return <div key={item.key}>{renderStandalone(item.event)}</div>;
         return renderReply(item.reply);

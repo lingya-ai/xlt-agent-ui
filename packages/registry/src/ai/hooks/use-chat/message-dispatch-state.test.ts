@@ -2,6 +2,7 @@ import {AiChatSubmissionFromJSON} from "@lingya-ai/agents-sdk/browser";
 import { describe, expect, it } from "vitest";
 
 import { ConversationMessageStatus } from "./conversation-message";
+import { AgentMessagePlacement } from "./agent-message-placement";
 import { resolveMessageDispatchAction } from "./message-dispatch-state";
 import {AgentMessageDispatchDisposition} from "./schema";
 
@@ -35,5 +36,29 @@ describe("resolveMessageDispatchAction", () => {
 
     expect(result.disposition).toBe(AgentMessageDispatchDisposition.STARTED);
     expect(result.status).toBe(ConversationMessageStatus.PENDING);
+    expect(result.placement).toBeUndefined();
+  });
+
+  it("解析提交时的插入处置与位置状态", () => {
+    const result = aiChatBaseResponseSchema.parse({
+      conversationId: "conversation",
+      messageId: "message",
+      disposition: AgentMessageDispatchDisposition.STEERED,
+      status: ConversationMessageStatus.QUEUED,
+      placement: AgentMessagePlacement.STEERING,
+    });
+
+    expect(result.disposition).toBe(AgentMessageDispatchDisposition.STEERED);
+    expect(result.placement).toBe(AgentMessagePlacement.STEERING);
+  });
+
+  it("显式 null 表示按普通顺序排队", () => {
+    const result = aiChatBaseResponseSchema.parse({
+      conversationId: "conversation",
+      messageId: "message",
+      placement: null,
+    });
+
+    expect(result.placement).toBeNull();
   });
 });

@@ -129,6 +129,23 @@ describe("工具等待用户输入终态", () => {
     expect(mocks.fetchStatus).not.toHaveBeenCalled();
   });
 
+  it("终态问题文本保留换行", () => {
+    render(
+      createElement(ToolAwaitingInput, {
+        ...baseProps,
+        question: "第一行问题\n第二行问题",
+        interrupted: true,
+      }),
+    );
+
+    const question = screen.getByText((text) => text.includes("第一行问题"));
+    expect(question.textContent).toBe("第一行问题\n第二行问题");
+    expect(question.className).toContain("whitespace-pre-wrap");
+    const title = question.closest('[data-slot="alert-title"]');
+    expect(title?.className).toContain("line-clamp-none");
+    expect(title?.className).not.toContain("line-clamp-1");
+  });
+
   it("中断后忽略已发出的问题状态查询结果", async () => {
     let resolveStatus:
       | ((value: {

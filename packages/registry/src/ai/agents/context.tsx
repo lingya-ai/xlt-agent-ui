@@ -57,6 +57,12 @@ export interface AiChatContextOptions {
   /** 固定聊天回复传输协议；未提供时读取浏览器本地偏好。 */
   streamTransport?: ChatStreamTransport;
 
+  /** 消息时间格式化；未提供时使用包内浏览器本地时区兜底。 */
+  formatMessageTime?: (value: string) => string;
+
+  /** 日程时间格式化（UTC 时刻 → 租户本地时间）；未提供时使用包内 Intl 兜底。 */
+  formatScheduleTime?: (value: string) => string;
+
   /**
    * 只读场景预置的会话 ID，用于历史消息中的制品预览、下载等资源请求。
    */
@@ -254,4 +260,8 @@ export function useAiChatContext(): AiChatContextValue {
 export function useAiChatRequestSignal(client: AgentsClient): AbortSignal | undefined {
   const context = useContext(AiChatContext);
   return context?.httpClient === client ? context.signal : undefined;
+}
+/** 读取可选的聊天上下文，供可能在 Provider 外渲染的共享子组件使用。 */
+export function useOptionalAiChatContext(): AiChatContextValue | null {
+  return useContext(AiChatContext);
 }

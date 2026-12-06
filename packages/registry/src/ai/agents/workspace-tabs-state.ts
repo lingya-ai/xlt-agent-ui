@@ -6,9 +6,11 @@ export enum WorkspacePageKind {
   Artifacts = "artifacts",
   Subagents = "subagents",
   GoalHistory = "goal-history",
+  Schedules = "schedules",
   File = "file",
   NonFileArtifact = "non-file-artifact",
   SubagentDetail = "subagent-detail",
+  CollaborationDetail = "collaboration-detail",
 }
 
 /** 文件版本预览输入，允许归档结果缺省展示元数据。 */
@@ -27,7 +29,8 @@ export type WorkspacePage =
         | WorkspacePageKind.Home
         | WorkspacePageKind.Artifacts
         | WorkspacePageKind.Subagents
-        | WorkspacePageKind.GoalHistory;
+        | WorkspacePageKind.GoalHistory
+        | WorkspacePageKind.Schedules;
     }
   | {
       key: string;
@@ -41,7 +44,12 @@ export type WorkspacePage =
       artifact: WorkspaceNonFileArtifact;
       refreshToken: number;
     }
-  | { key: string; kind: WorkspacePageKind.SubagentDetail; taskId: string };
+  | { key: string; kind: WorkspacePageKind.SubagentDetail; taskId: string }
+  | {
+      key: string;
+      kind: WorkspacePageKind.CollaborationDetail;
+      agentId: string;
+    };
 
 export type WorkspaceTabsState = {
   tabs: WorkspacePage[];
@@ -121,6 +129,45 @@ export function closeWorkspacePage(
       state.activeTabKey === key
         ? ((tabs[index] ?? tabs[index - 1])?.key ?? WorkspacePageKind.Home)
         : state.activeTabKey,
+  };
+}
+
+/**
+ * 关闭除开始页与指定标签以外的全部标签。
+ *
+ * 指定标签本身保留，所以关闭后焦点落在它或原本的活动标签上；
+ * 已经开始页永远保留，与单个关闭的 Home 保护规则一致。
+ */
+export function closeOtherWorkspacePages(
+  state: WorkspaceTabsState,
+  key: string,
+): WorkspaceTabsState {
+  if (!state.tabs.some((page) => page.key === key)) return state;
+  const tabs = state.tabs.filter(
+    (page) => page.key === key || page.kind === WorkspacePageKind.Home,
+  );
+  if (tabs.length === state.tabs.length) return state;
+  return {
+    tabs,
+    activeTabKey: tabs.some((page) => page.key === state.activeTabKey)
+      ? state.activeTabKey
+      : key,
+  };
+}
+
+/** 关闭指定标签右侧的全部标签；活动标签被关闭时焦点回到指定标签。 */
+export function closeWorkspacePagesToRight(
+  state: WorkspaceTabsState,
+  key: string,
+): WorkspaceTabsState {
+  const index = state.tabs.findIndex((page) => page.key === key);
+  if (index < 0 || index === state.tabs.length - 1) return state;
+  const tabs = state.tabs.slice(0, index + 1);
+  return {
+    tabs,
+    activeTabKey: tabs.some((page) => page.key === state.activeTabKey)
+      ? state.activeTabKey
+      : key,
   };
 }
 

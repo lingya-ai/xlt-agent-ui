@@ -46,15 +46,18 @@ Element.prototype.scrollIntoView = vi.fn();
 const selectSkill = vi.fn();
 const selectKnowledge = vi.fn();
 const selectTool = vi.fn();
+const selectConversation = vi.fn();
 const openGoal = vi.fn();
 const disabledAction = vi.fn();
 
 function Harness({
   conversationId = "first",
   disabled = false,
+  extraGroups = [],
 }: {
   conversationId?: string;
   disabled?: boolean;
+  extraGroups?: AgentsChatInputSuggestionGroup[];
 }) {
   const [text, setText] = useState("");
   const [cursor, setCursor] = useState({ start: 0, end: 0 });
@@ -78,7 +81,7 @@ function Harness({
     {
       id: "skills",
       label: "skills",
-      triggers: ["/", "@"],
+      triggers: ["/"],
       items: [
         {
           id: "skill",
@@ -96,7 +99,7 @@ function Harness({
     {
       id: "knowledge",
       label: "knowledge",
-      triggers: ["/", "#"],
+      triggers: ["/"],
       items: [
         {
           id: "knowledge-a",
@@ -109,13 +112,28 @@ function Harness({
     {
       id: "tools",
       label: "tools",
-      triggers: ["/", "$"],
+      triggers: ["/"],
       items: [
         {
           id: "tool-a",
           label: "Tool Alpha",
+          description: "工具能力说明",
+          searchDescription: "工具能力说明",
           searchText: "tool alpha",
           onSelect: selectTool,
+        },
+      ],
+    },
+    {
+      id: "conversations",
+      label: "conversations",
+      triggers: ["@"],
+      items: [
+        {
+          id: "conversation-a",
+          label: "Conversation Alpha",
+          searchText: "conversation alpha",
+          onSelect: selectConversation,
         },
       ],
     },
@@ -134,6 +152,7 @@ function Harness({
         },
       ],
     },
+    ...extraGroups,
   ];
   const menu = useInputSuggestionMenu({
     groups,
@@ -208,18 +227,15 @@ describe("统一输入菜单", () => {
     ).not.toBeNull();
   });
 
-  it.each([
-    ["@", "Skill Alpha"],
-    ["#", "Knowledge Alpha"],
-    ["$", "Tool Alpha"],
-  ])("%s 只显示对应能力，选择仅移除当前 token", async (trigger, label) => {
+  it("@ 独占会话引用分组，选择仅移除当前 token", async () => {
     render(createElement(Harness));
-    typeDraft(`请使用 ${trigger}alpha 完成任务`);
+    typeDraft("请使用 @alpha 完成任务");
     draft().focus();
     draft().setSelectionRange(6, 6);
     fireEvent.select(draft());
     expect(screen.getAllByRole("option")).toHaveLength(1);
-    fireEvent.click(screen.getByText(label));
+    fireEvent.click(screen.getByText("Conversation Alpha"));
+    expect(selectConversation).toHaveBeenCalledTimes(1);
     expect(draft().value).toBe("请使用 完成任务");
     await waitFor(() => expect(document.activeElement).toBe(draft()));
   });
@@ -306,6 +322,88 @@ describe("统一输入菜单", () => {
     typeDraft("");
     typeDraft("/");
     expect(screen.getByRole("listbox")).toBeDefined();
+  });
+
+  it("工具说明展示在名称下方，没有说明的选项保持单行", () => {
+    render(createElement(Harness));
+    openMenu();
+    const toolItem = screen.getByText("Tool Alpha").closest("[cmdk-item]");
+    const description = screen.getByText("工具能力说明");
+    expect(toolItem?.contains(description)).toBe(true);
+    expect(toolItem?.textContent).toContain("Tool Alpha");
+    expect(
+      screen.getByText("Skill Alpha").closest("[cmdk-item]")?.textContent,
+    ).toBe("Skill Alpha");
+  });
+
+  it("标题与说明一起参与搜索，多个关键词分别命中时仍保留选项", () => {
+    render(createElement(Harness));
+    openMenu();
+    const search = screen.getByLabelText("search");
+    // searchText 未包含说明，说明自身也必须可被搜索到。
+    fireEvent.change(search, { target: { value: "工具" } });
+    expect(screen.queryByRole("option")?.textContent).toContain("Tool Alpha");
+    expect(screen.queryByText("Skill Alpha")).toBeNull();
+    // 一个关键词来自标题，另一个来自说明。
+    fireEvent.change(search, { target: { value: "alpha 说明" } });
+    expect(screen.queryByText("Tool Alpha")).not.toBeNull();
+    expect(screen.queryByText("Skill Alpha")).toBeNull();
+    // 任一关键词不匹配时整体不匹配。
+    fireEvent.change(search, { target: { value: "tool 不存在" } });
+    expect(screen.queryByRole("option")).toBeNull();
+  });
+
+  it("搜索后分组顺序保持不变", () => {
+    render(createElement(Harness));
+    typeDraft("/");
+    const headings = Array.from(
+      document.querySelectorAll("[cmdk-group-heading]"),
+    ).map((element) => element.textContent);
+    expect(headings).toEqual(["actions", "skills", "knowledge", "tools", "goals"]);
+  });
+
+  it("标题命中优先于说明命中", () => {
+    render(
+      createElement(Harness, {
+        extraGroups: [
+          {
+            id: "ranking",
+            label: "ranking",
+            triggers: ["/"],
+            items: [
+              {
+                id: "ranking-title",
+                label: "标题命中",
+                searchTitle: "报表",
+                searchText: "报表",
+                onSelect: vi.fn(),
+              },
+              {
+                id: "ranking-description",
+                label: "说明命中",
+                description: "报表",
+                searchDescription: "报表",
+                searchText: "说明命中",
+                onSelect: vi.fn(),
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    typeDraft("/报表");
+    expect(screen.getAllByRole("option")[0]?.textContent).toContain("标题命中");
+  });
+
+  it("说明命中词以 mark 高亮，未命中说明时不渲染 mark", () => {
+    render(createElement(Harness));
+    typeDraft("/工具");
+    const matched = screen.getByText("Tool Alpha").closest("[cmdk-item]");
+    expect(matched?.querySelector("mark")?.textContent).toBe("工具");
+
+    typeDraft("/alpha");
+    const unmatched = screen.getByText("Tool Alpha").closest("[cmdk-item]");
+    expect(unmatched?.querySelector("mark")).toBeNull();
   });
 
   it("移除当前 token 后不会自动执行或展开紧邻的下一条命令", () => {

@@ -480,6 +480,34 @@ export const messages = {
       }
     }
   },
+  "agents-chat-conversation-schedules": {
+    "title": {
+      "locales": {
+        "zh": "定时调度",
+        "en": "Scheduled tasks"
+      }
+    },
+    "enabled": {
+      "locales": {
+        "zh": "{{count}} 个激活",
+        "en": "{{count}} active"
+      },
+      "insert": true
+    },
+    "paused": {
+      "locales": {
+        "zh": "{{count}} 个暂停",
+        "en": "{{count}} paused"
+      },
+      "insert": true
+    },
+    "open": {
+      "locales": {
+        "zh": "打开定时调度",
+        "en": "Open scheduled tasks"
+      }
+    }
+  },
   "agents-chat-input": {
     "planMode": {
       "locales": {
@@ -1615,6 +1643,14 @@ export const messages = {
       }
     }
   },
+  "ai-generated-label": {
+    "notice": {
+      "locales": {
+        "zh": "内容由 AI 生成，请仔细甄别",
+        "en": "AI-generated content — verify before relying on it"
+      }
+    }
+  },
   "ask": {
     "singleChoice": {
       "locales": {
@@ -1977,6 +2013,100 @@ export const messages = {
       }
     }
   },
+  "conversation-schedule-edit-dialog": {
+    "title": {
+      "locales": {
+        "zh": "编辑定时调度",
+        "en": "Edit scheduled task"
+      }
+    },
+    "description": {
+      "locales": {
+        "zh": "修改只影响后续触发，类型不可切换",
+        "en": "Changes affect future runs only; the schedule type cannot change"
+      }
+    },
+    "titleLabel": {
+      "locales": {
+        "zh": "标题",
+        "en": "Title"
+      }
+    },
+    "promptLabel": {
+      "locales": {
+        "zh": "提醒正文",
+        "en": "Instruction"
+      }
+    },
+    "timeLabel": {
+      "locales": {
+        "zh": "触发时间",
+        "en": "Run at"
+      }
+    },
+    "frequencyLabel": {
+      "locales": {
+        "zh": "频率",
+        "en": "Frequency"
+      }
+    },
+    "runTimeLabel": {
+      "locales": {
+        "zh": "执行时间",
+        "en": "Run time"
+      }
+    },
+    "weekdayLabel": {
+      "locales": {
+        "zh": "星期（可多选）",
+        "en": "Weekdays"
+      }
+    },
+    "monthDayLabel": {
+      "locales": {
+        "zh": "日期（1–28）",
+        "en": "Days (1–28)"
+      }
+    },
+    "cronLabel": {
+      "locales": {
+        "zh": "Cron 表达式",
+        "en": "Cron expression"
+      }
+    },
+    "timeZoneHelp": {
+      "locales": {
+        "zh": "按日程创建时的时区解释：{{zone}}",
+        "en": "Interpreted in the schedule's time zone: {{zone}}"
+      },
+      "insert": true
+    },
+    "cronHelp": {
+      "locales": {
+        "zh": "周期表达式生效于时区 {{zone}}，相邻触发间隔不少于 1 分钟",
+        "en": "Runs in {{zone}}; consecutive runs must be at least one minute apart"
+      },
+      "insert": true
+    },
+    "cancel": {
+      "locales": {
+        "zh": "取消",
+        "en": "Cancel"
+      }
+    },
+    "save": {
+      "locales": {
+        "zh": "保存",
+        "en": "Save"
+      }
+    },
+    "saving": {
+      "locales": {
+        "zh": "保存中",
+        "en": "Saving"
+      }
+    }
+  },
   "cron-expression-editor": {
     "segmentedMode": {
       "locales": {
@@ -2274,6 +2404,89 @@ export const messages = {
       "locales": {
         "zh": "下一页",
         "en": "Next page"
+      }
+    }
+  },
+  "excel-preview-too-large": {
+    "title": {
+      "locales": {
+        "zh": "文件过大，已停止在线预览",
+        "en": "File too large for online preview"
+      }
+    },
+    "description": {
+      "locales": {
+        "zh": "{{fileName}} 大小为 {{size}}，超过在线预览上限 {{limit}}。直接解析会让浏览器占用数 GB 内存并卡死页面，请下载后查看",
+        "en": "{{fileName}} is {{size}}, which exceeds the {{limit}} online preview limit. Parsing it would exhaust several GB of browser memory and freeze the page. Please download it"
+      },
+      "insert": true
+    },
+    "unknownFileName": {
+      "locales": {
+        "zh": "该文件",
+        "en": "This file"
+      }
+    },
+    "download": {
+      "locales": {
+        "zh": "下载文件",
+        "en": "Download file"
+      }
+    }
+  },
+  "execution-origin-notice": {
+    "asyncFollowup": {
+      "locales": {
+        "zh": "异步任务后续回复",
+        "en": "Async task follow-up"
+      }
+    },
+    "goalContinuation": {
+      "locales": {
+        "zh": "目标续跑",
+        "en": "Goal continuation"
+      }
+    },
+    "subagentTask": {
+      "locales": {
+        "zh": "子智能体任务",
+        "en": "Subagent task"
+      }
+    },
+    "subagentAsync": {
+      "locales": {
+        "zh": "子智能体异步执行结果",
+        "en": "Subagent async result"
+      }
+    },
+    "collaboration": {
+      "locales": {
+        "zh": "协作子智能体执行轮已结束",
+        "en": "Collaboration run finished"
+      }
+    },
+    "subagentReply": {
+      "locales": {
+        "zh": "子智能体回复",
+        "en": "Subagent reply"
+      }
+    },
+    "subagentSteer": {
+      "locales": {
+        "zh": "子智能体插话",
+        "en": "Subagent interjection"
+      }
+    },
+    "contextCompression": {
+      "locales": {
+        "zh": "上下文压缩",
+        "en": "Compacting context"
+      }
+    },
+    "scheduleWakeup": {
+      "locales": {
+        "zh": "定时调度",
+        "en": "Scheduled task"
       }
     }
   },
@@ -2614,6 +2827,50 @@ export const messages = {
       "locales": {
         "en": "Fact",
         "zh": "事实"
+      }
+    }
+  },
+  "link-safety": {
+    "title": {
+      "locales": {
+        "en": "Open external link?",
+        "zh": "打开外部链接？"
+      }
+    },
+    "description": {
+      "locales": {
+        "en": "You are about to leave this page for an external site; make sure the link comes from a trusted source",
+        "zh": "即将离开当前页面访问外部链接，请确认该链接来自可信来源"
+      }
+    },
+    "copyLink": {
+      "locales": {
+        "en": "Copy link",
+        "zh": "复制链接"
+      }
+    },
+    "copySuccess": {
+      "locales": {
+        "en": "Link copied",
+        "zh": "链接已复制"
+      }
+    },
+    "copyFailed": {
+      "locales": {
+        "en": "Failed to copy the link, please try again",
+        "zh": "复制链接失败，请重试"
+      }
+    },
+    "openLink": {
+      "locales": {
+        "en": "Open link",
+        "zh": "打开链接"
+      }
+    },
+    "close": {
+      "locales": {
+        "en": "Close",
+        "zh": "关闭"
       }
     }
   },
@@ -4450,6 +4707,26 @@ export const messages = {
       }
     }
   },
+  "use-chat-stop": {
+    "stopFailed": {
+      "locales": {
+        "zh": "停止请求失败",
+        "en": "Failed to request stop"
+      }
+    },
+    "stopRetryHint": {
+      "locales": {
+        "zh": "请刷新确认执行状态后重试",
+        "en": "Refresh the execution status before retrying"
+      }
+    },
+    "stopUnconfirmed": {
+      "locales": {
+        "zh": "停止已提交，暂未确认执行结束，可刷新或重试",
+        "en": "Stop requested, but completion is not confirmed; refresh or retry"
+      }
+    }
+  },
   "use-check-prompt-variables": {
     "requiredField": {
       "locales": {
@@ -4503,6 +4780,14 @@ export const messages = {
       "locales": {
         "en": "Image Preview",
         "zh": "图片预览"
+      }
+    }
+  },
+  "user-message-references": {
+    "referencesLabel": {
+      "locales": {
+        "en": "Referenced conversations",
+        "zh": "引用会话"
       }
     }
   },
@@ -4627,6 +4912,86 @@ export const messages = {
       "locales": {
         "en": "WARNING",
         "zh": "警告"
+      }
+    }
+  },
+  "workspace-collaboration-detail": {
+    "title": {
+      "locales": {
+        "zh": "协作子智能体",
+        "en": "Collaboration agent"
+      }
+    },
+    "agentId": {
+      "locales": {
+        "zh": "会话 ID",
+        "en": "Agent ID"
+      }
+    },
+    "lifecycle": {
+      "locales": {
+        "zh": "生命周期",
+        "en": "Lifecycle"
+      }
+    },
+    "execution": {
+      "locales": {
+        "zh": "执行状态",
+        "en": "Execution state"
+      }
+    },
+    "queued": {
+      "locales": {
+        "zh": "排队消息",
+        "en": "Queued messages"
+      }
+    },
+    "latestRun": {
+      "locales": {
+        "zh": "最近运行",
+        "en": "Latest run"
+      }
+    },
+    "updated": {
+      "locales": {
+        "zh": "更新时间",
+        "en": "Updated"
+      }
+    },
+    "description": {
+      "locales": {
+        "zh": "只读会话历史，不提供中断、恢复或关闭操作",
+        "en": "Read-only conversation history; interrupt, resume, and close are unavailable"
+      }
+    },
+    "historyLoading": {
+      "locales": {
+        "zh": "正在加载协作子会话历史",
+        "en": "Loading collaboration history"
+      }
+    },
+    "historyEmpty": {
+      "locales": {
+        "zh": "该协作子会话暂无消息",
+        "en": "No messages in this collaboration agent yet"
+      }
+    },
+    "historyError": {
+      "locales": {
+        "zh": "协作子会话历史加载失败",
+        "en": "Unable to load collaboration history"
+      }
+    },
+    "historyRetry": {
+      "locales": {
+        "zh": "重试",
+        "en": "Retry"
+      }
+    },
+    "unavailable": {
+      "locales": {
+        "zh": "协作子已不在当前列表中",
+        "en": "Collaboration agent is no longer in the list"
       }
     }
   },
@@ -4804,6 +5169,404 @@ export const messages = {
       "locales": {
         "zh": "定时调度",
         "en": "Scheduled tasks"
+      }
+    }
+  },
+  "workspace-conversation-schedules": {
+    "title": {
+      "locales": {
+        "zh": "定时调度",
+        "en": "Scheduled tasks"
+      }
+    },
+    "counts": {
+      "locales": {
+        "zh": "{{enabled}} 个激活 · {{paused}} 个暂停",
+        "en": "{{enabled}} active · {{paused}} paused"
+      },
+      "insert": true
+    },
+    "refresh": {
+      "locales": {
+        "zh": "刷新定时调度",
+        "en": "Refresh scheduled tasks"
+      }
+    },
+    "showTerminal": {
+      "locales": {
+        "zh": "显示已结束",
+        "en": "Show finished"
+      }
+    },
+    "loadError": {
+      "locales": {
+        "zh": "定时调度加载失败",
+        "en": "Failed to load scheduled tasks"
+      }
+    },
+    "retry": {
+      "locales": {
+        "zh": "重试",
+        "en": "Retry"
+      }
+    },
+    "empty": {
+      "locales": {
+        "zh": "当前会话没有等待中的定时调度",
+        "en": "No scheduled tasks"
+      }
+    },
+    "emptyTerminal": {
+      "locales": {
+        "zh": "没有历史定时调度",
+        "en": "No finished schedules"
+      }
+    },
+    "emptyDescription": {
+      "locales": {
+        "zh": "在对话中让助手登记提醒即可",
+        "en": "Ask the assistant in the conversation to schedule a reminder"
+      }
+    },
+    "loadMore": {
+      "locales": {
+        "zh": "加载更多",
+        "en": "Load more"
+      }
+    },
+    "statusEnabled": {
+      "locales": {
+        "zh": "已启用",
+        "en": "Enabled"
+      }
+    },
+    "statusPaused": {
+      "locales": {
+        "zh": "已暂停",
+        "en": "Paused"
+      }
+    },
+    "statusCompleted": {
+      "locales": {
+        "zh": "已完成",
+        "en": "Completed"
+      }
+    },
+    "statusCancelled": {
+      "locales": {
+        "zh": "已取消",
+        "en": "Cancelled"
+      }
+    },
+    "statusMissed": {
+      "locales": {
+        "zh": "已错过",
+        "en": "Missed"
+      }
+    },
+    "onceLabel": {
+      "locales": {
+        "zh": "触发时间",
+        "en": "Runs at"
+      }
+    },
+    "cronLabel": {
+      "locales": {
+        "zh": "周期",
+        "en": "Cron"
+      }
+    },
+    "zoneLabel": {
+      "locales": {
+        "zh": "时区 {{zone}}",
+        "en": "Time zone {{zone}}"
+      },
+      "insert": true
+    },
+    "nextFireLabel": {
+      "locales": {
+        "zh": "下次触发 {{time}}",
+        "en": "Next run {{time}}"
+      },
+      "insert": true
+    },
+    "lastFireLabel": {
+      "locales": {
+        "zh": "最近触发 {{time}}",
+        "en": "Last run {{time}}"
+      },
+      "insert": true
+    },
+    "missedLabel": {
+      "locales": {
+        "zh": "错过时刻 {{time}}",
+        "en": "Missed at {{time}}"
+      },
+      "insert": true
+    },
+    "lastFireStatus": {
+      "locales": {
+        "zh": "最近触发状态：{{status}}",
+        "en": "Last run: {{status}}"
+      },
+      "insert": true
+    },
+    "pause": {
+      "locales": {
+        "zh": "暂停",
+        "en": "Pause"
+      }
+    },
+    "resume": {
+      "locales": {
+        "zh": "恢复",
+        "en": "Resume"
+      }
+    },
+    "edit": {
+      "locales": {
+        "zh": "编辑",
+        "en": "Edit"
+      }
+    },
+    "cancel": {
+      "locales": {
+        "zh": "取消",
+        "en": "Cancel"
+      }
+    },
+    "fires": {
+      "locales": {
+        "zh": "触发历史",
+        "en": "Run history"
+      }
+    },
+    "firesEmpty": {
+      "locales": {
+        "zh": "暂无触发记录",
+        "en": "No runs yet"
+      }
+    },
+    "firesLoadError": {
+      "locales": {
+        "zh": "触发历史加载失败",
+        "en": "Failed to load run history"
+      }
+    },
+    "firePending": {
+      "locales": {
+        "zh": "等待送达",
+        "en": "Pending"
+      }
+    },
+    "fireDelivered": {
+      "locales": {
+        "zh": "已送达",
+        "en": "Delivered"
+      }
+    },
+    "fireMissed": {
+      "locales": {
+        "zh": "已错过",
+        "en": "Missed"
+      }
+    },
+    "fireFailed": {
+      "locales": {
+        "zh": "失败",
+        "en": "Failed"
+      }
+    },
+    "fireCancelled": {
+      "locales": {
+        "zh": "已撤销",
+        "en": "Cancelled"
+      }
+    },
+    "fireCatchUp": {
+      "locales": {
+        "zh": "补发",
+        "en": "Catch-up"
+      }
+    },
+    "fireLate": {
+      "locales": {
+        "zh": "延迟 {{minutes}} 分钟",
+        "en": "{{minutes}} min late"
+      },
+      "insert": true
+    },
+    "wakePrompt": {
+      "locales": {
+        "zh": "提示注入",
+        "en": "Prompt reminder"
+      }
+    },
+    "wakeInContext": {
+      "locales": {
+        "zh": "在途插入",
+        "en": "In-context"
+      }
+    },
+    "wakeStandalone": {
+      "locales": {
+        "zh": "独立轮次",
+        "en": "Standalone turn"
+      }
+    },
+    "wakeInitial": {
+      "locales": {
+        "zh": "首选",
+        "en": "Initial"
+      }
+    },
+    "wakeFallback": {
+      "locales": {
+        "zh": "升级",
+        "en": "Fallback"
+      }
+    },
+    "cancelTitle": {
+      "locales": {
+        "zh": "取消定时调度",
+        "en": "Cancel scheduled task"
+      }
+    },
+    "cancelDescription": {
+      "locales": {
+        "zh": "取消后不再唤醒当前会话：{{title}}",
+        "en": "This schedule will stop waking the conversation: {{title}}"
+      },
+      "insert": true
+    },
+    "cancelBack": {
+      "locales": {
+        "zh": "返回",
+        "en": "Back"
+      }
+    },
+    "cancelConfirm": {
+      "locales": {
+        "zh": "确认取消",
+        "en": "Cancel schedule"
+      }
+    },
+    "cancelSuccess": {
+      "locales": {
+        "zh": "已取消定时提醒 · {{title}}",
+        "en": "Scheduled reminder cancelled · {{title}}"
+      },
+      "insert": true
+    },
+    "actionFailed": {
+      "locales": {
+        "zh": "操作失败，请重试",
+        "en": "Action failed, try again"
+      }
+    }
+  },
+  "workspace-file-history-sheet": {
+    "title": {
+      "locales": {
+        "zh": "历史版本",
+        "en": "Version history"
+      }
+    },
+    "description": {
+      "locales": {
+        "zh": "查看该文件每次提交的版本记录",
+        "en": "Versions committed for this file"
+      }
+    },
+    "fileName": {
+      "locales": {
+        "zh": "文件",
+        "en": "File"
+      }
+    },
+    "empty": {
+      "locales": {
+        "zh": "暂无历史版本",
+        "en": "No version history yet"
+      }
+    },
+    "emptyDescription": {
+      "locales": {
+        "zh": "该文件可能是用户上传附件，或尚未产生新的提交版本",
+        "en": "This file may be an uploaded attachment or has no committed revisions yet"
+      }
+    },
+    "loadError": {
+      "locales": {
+        "zh": "历史版本加载失败",
+        "en": "Failed to load version history"
+      }
+    },
+    "retry": {
+      "locales": {
+        "zh": "重试",
+        "en": "Retry"
+      }
+    },
+    "loadMore": {
+      "locales": {
+        "zh": "加载更多",
+        "en": "Load more"
+      }
+    },
+    "back": {
+      "locales": {
+        "zh": "返回列表",
+        "en": "Back to list"
+      }
+    },
+    "deleted": {
+      "locales": {
+        "zh": "已删除",
+        "en": "Deleted"
+      }
+    },
+    "create": {
+      "locales": {
+        "zh": "创建",
+        "en": "Created"
+      }
+    },
+    "update": {
+      "locales": {
+        "zh": "更新",
+        "en": "Updated"
+      }
+    },
+    "delete": {
+      "locales": {
+        "zh": "删除",
+        "en": "Deleted"
+      }
+    },
+    "reactivate": {
+      "locales": {
+        "zh": "重新创建",
+        "en": "Reactivated"
+      }
+    },
+    "versionLabel": {
+      "locales": {
+        "zh": "工作区第 {{version}} 次提交",
+        "en": "Workspace commit #{{version}}"
+      },
+      "insert": true
+    },
+    "sourceMessage": {
+      "locales": {
+        "zh": "来源消息",
+        "en": "Source message"
+      }
+    },
+    "historyVersion": {
+      "locales": {
+        "zh": "历史版本",
+        "en": "Historical version"
       }
     }
   },

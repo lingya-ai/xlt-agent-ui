@@ -22,6 +22,8 @@ export enum TurnItemKind {
   ProcessGroup = "process-group",
   Reply = "reply",
   Standalone = "standalone",
+  /** 执行中插入的用户消息，是回答的硬边界。 */
+  Steer = "steer",
 }
 
 export enum ProcessMemberKind {

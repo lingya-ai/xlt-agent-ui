@@ -15,10 +15,14 @@ const MAX_ATTEMPTS = 3;
 
 type MetadataTask = {conversationId: string; messageId: string; generation: number; revision: number; attempts: number};
 
+/** 终态刷新可回填的元数据；时间与统计分开判断，避免统计未落定拖住时间展示。 */
+type MessageMetadataPatch = MessageStatistics &
+  Pick<ChatItem, "messageStatsPending" | "createdTime" | "terminalTime">;
+
 type Options = {
   httpClient: AgentsClient;
   getMessage: (messageId: string) => ChatItem | undefined;
-  patchMessage: (messageId: string, patch: MessageStatistics & Pick<ChatItem, "messageStatsPending">) => void;
+  patchMessage: (messageId: string, patch: MessageMetadataPatch) => void;
 };
 
 /** 仅由真实 End 入队；串行、去重、有界重试，不扫描消息表，也不持续轮询。 */
@@ -60,8 +64,17 @@ export function useSettledMessageMetadata({httpClient, getMessage, patchMessage}
       const item = getMessage(task.messageId);
       if (!item || item.loading || message.messageId !== task.messageId) return;
       if (hasSettledMessageStatistics(message)) {
-        patchMessage(task.messageId, {...pickMessageStatistics(message), messageStatsPending: false});
+        patchMessage(task.messageId, {
+          createdTime: message.createdTime,
+          terminalTime: message.terminalTime ?? null,
+          ...pickMessageStatistics(message),
+          messageStatsPending: false,
+        });
       } else {
+        patchMessage(task.messageId, {
+          createdTime: message.createdTime,
+          terminalTime: message.terminalTime ?? null,
+        });
         retry = true;
       }
     } catch (error) {

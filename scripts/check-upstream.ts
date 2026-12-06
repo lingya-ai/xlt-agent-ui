@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
 import {existsSync, readFileSync} from "node:fs";
 import path from "node:path";
-import {targetToSource} from "./upstream/rules";
+import {reachableUpstream} from "./upstream/reachable";
 import {materialize} from "./upstream/source-tree";
 
 // 只读检测：区分「未同步」「目标侧被本地改过」「上游新增」，不修改任何文件。
@@ -42,28 +42,7 @@ const registry = JSON.parse(readFileSync(path.join(root, "registry.json"), "utf8
   items: {files?: {path: string}[]}[];
 };
 const tracked = new Set(manifest.entries.map(entry => entry.source));
-const queue: string[] = [];
-for (const item of registry.items) {
-  for (const file of item.files ?? []) {
-    const source = targetToSource(file.path);
-    if (source && existsTree(source)) queue.push(source);
-  }
-}
-const visited = new Set(queue);
-const missing: string[] = [];
-const IMPORT = /(?:from\s*|import\s*\(\s*|import\s*)["'](\.[^"']+)["']/g;
-while (queue.length > 0) {
-  const current = queue.pop()!;
-  const content = readTree(current);
-  for (const match of content.matchAll(IMPORT)) {
-    const base = path.posix.normalize(path.posix.join(path.posix.dirname(current), match[1]!)).replace(/\.(?:tsx?)$/, "");
-    const resolved = [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`].find(existsTree);
-    if (!resolved || visited.has(resolved)) continue;
-    visited.add(resolved);
-    if (!tracked.has(resolved)) missing.push(resolved);
-    queue.push(resolved);
-  }
-}
+const missing = reachableUpstream(tree, registry).filter(source => !tracked.has(source));
 
 const changedMessages = manifest.messages
   .filter(message => existsTree(message.source) && sha256(lf(readTree(message.source))) !== message.sourceSha256)

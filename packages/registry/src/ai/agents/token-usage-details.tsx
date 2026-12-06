@@ -16,8 +16,6 @@ export type TokenUsageDetailsProps = {
   variant?: 'compact' | 'detail'
   /** 嵌套在可点击父元素中时使用 span，避免产生嵌套按钮。 */
   compactTrigger?: 'button' | 'span'
-  /** 仅覆盖紧凑触发器的文本，详情面板继续使用统一格式。 */
-  compactLabel?: ReactNode
   /** 紧凑触发器是否显示 Token 图标，默认显示。 */
   showIcon?: boolean
   className?: string
@@ -88,7 +86,6 @@ export function TokenUsageDetails({
   usage,
   variant = 'detail',
   compactTrigger = 'button',
-  compactLabel,
   showIcon = true,
   className,
 }: TokenUsageDetailsProps): ReactElement {
@@ -113,7 +110,7 @@ export function TokenUsageDetails({
   const triggerContent = (
     <>
       {showIcon && <CoinsIcon className="size-3" />}
-      {compactLabel ?? formatCompactToken(usage.totalTokens)}
+      {formatCompactToken(usage.totalTokens)}
     </>
   )
 

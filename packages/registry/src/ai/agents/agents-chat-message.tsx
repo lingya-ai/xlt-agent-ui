@@ -14,6 +14,7 @@ import {
   ChevronUpIcon,
   ClockIcon,
   CopyIcon,
+  CornerDownRightIcon,
   Loader2,
   PauseIcon,
   XCircleIcon,
@@ -45,11 +46,18 @@ import {
   useCitationData,
 } from "../hooks/use-chat/citation-context";
 import { ConversationMessageStatus } from "../hooks/use-chat/conversation-message";
+import {
+  AgentMessagePlacement,
+  AgentMessageSteerFailure,
+  resolveAgentMessageSteerFailure,
+} from "../hooks/use-chat/agent-message-placement";
 import { isTerminalMessageStatus } from "../hooks/use-chat/conversation-message-status";
-import { resolveConversationExecutionType } from "../hooks/use-chat/conversation-execution-type";
+import { describeExecution } from "../hooks/use-chat/conversation-execution-type";
+import type { ConversationExecutionContext } from "../hooks/use-chat/conversation-execution-type";
 import {
   AiChatEventTypeEnum,
   CompactorWarningLevelEnum,
+  type AiChatUserSteerEvent,
 } from "../hooks/use-chat/schema";
 import type { AssistantChatMessage, ChatItem } from "../hooks/use-chat/types";
 import { useCitationMetadata } from "../hooks/use-chat/use-citation-metadata";
@@ -57,9 +65,10 @@ import type {
   UserInputAnswerMessageParams,
   UserInputAnswerOutput,
 } from "../hooks/use-chat/use-hitl";
-import { formatWorkingDuration, MS_PER_SECOND } from "../lib/time";
+import { formatMessageClock, formatWorkingDuration, MS_PER_SECOND } from "../lib/time";
 import { AssistantMessageArtifacts } from "./assistant-message-artifacts";
-import { useAiChatContext } from "./context";
+import { useAiChatContext, useOptionalAiChatContext } from "./context";
+import { ExecutionOriginNotice } from "./execution-origin-notice";
 import {
   AiChatContextEventProvider,
   useAiChatContextEvent,
@@ -82,6 +91,7 @@ import {
 } from "./use-message-disclosure-state";
 import { TurnExecutionStats } from "./turn-execution-stats";
 import { UserMessageAttachments } from "./user-message-attachments";
+import { UserMessageReferences } from "./user-message-references";
 import { VirtualizedMessageList } from "./virtualized-message-list";
 
 /**
@@ -90,6 +100,9 @@ import { VirtualizedMessageList } from "./virtualized-message-list";
 export type AgentsChatMessageProps = {
   /** 聊天消息列表 */
   chatList: ChatItem[];
+
+  /** 当前会话是否正在执行；未传时根据消息执行状态判断 */
+  isExecuting?: boolean;
 
   /** 会话 ID */
   conversationId?: string;
@@ -128,14 +141,29 @@ export type AgentsChatMessageProps = {
   /** 是否显示页面级消息导航器，嵌套聊天默认关闭 */
   showMessageNavigator?: boolean;
 
+  /**
+   * 当前视图的会话角色，默认 `root`（主聊天）。
+   * 子会话视图（工作区子任务、协作子会话）必须传 `child`，否则协作消息方向会判反。
+   */
+  conversationRole?: ConversationExecutionContext;
+
   /** 是否显示消息执行中的状态提示，默认显示 */
   showWorkingIndicator?: boolean;
 
   /** 消息展示策略，默认使用重点模式；切换入口由 switchable 控制。 */
   messageView?: AgentsChatMessageViewOptions;
 
+  /** 消息时间格式化；未提供时使用包内浏览器本地时区兜底。 */
+  formatMessageTime?: (value: string) => string;
+
   /** 取消尚未开始执行的排队消息。 */
   onCancelQueuedMessage?: (messageId: string) => Promise<void>;
+
+  /** 把尚未开始执行的排队消息插入当前正在执行的回合。 */
+  onSteerQueuedMessage?: (messageId: string) => Promise<void>;
+
+  /** 需要定位高亮的插队消息 ID；命中时该插话会滚动到可视区域并高亮。 */
+  highlightSteerId?: string;
 
   /** 在每条助手消息内容末尾渲染业务扩展区域。 */
   renderAssistantMessageFooter?: (
@@ -152,6 +180,23 @@ export type AgentsChatMessageProps = {
 export interface AgentsChatAssistantMessageFooterContext {
   chatItem: ChatItem;
   conversationId?: string;
+}
+
+/**
+ * 将文本写入剪贴板，并给出统一的成功/失败提示。
+ *
+ * 复制属于纯前端行为，不进入业务请求链路，因此这里直接使用 Clipboard API。
+ */
+async function copyMessageText(
+  text: string,
+  labels: { success: React.ReactNode; failure: React.ReactNode },
+): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success(labels.success);
+  } catch {
+    toast.error(labels.failure);
+  }
 }
 
 /**
@@ -173,12 +218,10 @@ function ChatEndMetrics({
 
   const handleCopy = async () => {
     if (!copyText) return;
-    try {
-      await navigator.clipboard.writeText(copyText);
-      toast.success(t.copied);
-    } catch {
-      toast.error(t.copyFailed);
-    }
+    await copyMessageText(copyText, {
+      success: t.copied,
+      failure: t.copyFailed,
+    });
   };
 
   return (
@@ -236,6 +279,7 @@ function AgentsChatMessageWithFallbackEventContext(
 
 function AgentsChatMessageContent({
   chatList,
+  isExecuting = chatList.some((item) => item.status === ConversationMessageStatus.PENDING),
   className,
   contentClassName,
   conversationId,
@@ -245,12 +289,19 @@ function AgentsChatMessageContent({
   isLoadingOlder,
   onLoadOlderMessages,
   showMessageNavigator = false,
+  conversationRole = "root",
   showWorkingIndicator = true,
   messageView,
+  formatMessageTime,
   onCancelQueuedMessage,
+  onSteerQueuedMessage,
+  highlightSteerId,
   renderAssistantMessageFooter,
   renderAssistantMessageStatsActions,
 }: AgentsChatMessageProps) {
+  const chatContext = useOptionalAiChatContext();
+  const resolvedFormatMessageTime =
+    formatMessageTime ?? chatContext?.formatMessageTime;
   const {
     mode: viewMode,
     canSwitch: canSwitchMessageView,
@@ -328,26 +379,36 @@ function AgentsChatMessageContent({
       <ChatMessageRow
         item={item}
         conversationId={conversationId}
+        conversationRole={conversationRole}
         onUserInputAnswer={onUserInputAnswer}
         onPlanApproval={onPlanApproval}
         showWorkingIndicator={showWorkingIndicator}
         viewMode={activeMessageViewOverrides?.get(item.id) ?? viewMode}
         onMessageViewModeChange={handleMessageViewModeChange}
         disclosure={disclosure}
+        formatMessageTime={resolvedFormatMessageTime}
         onCancelQueuedMessage={onCancelQueuedMessage}
+        onSteerQueuedMessage={onSteerQueuedMessage}
+        canSteer={isExecuting}
+        highlightSteerId={highlightSteerId}
         renderAssistantMessageFooter={renderAssistantMessageFooter}
         renderAssistantMessageStatsActions={renderAssistantMessageStatsActions}
       />
     ),
     [
       conversationId,
+      conversationRole,
       onCancelQueuedMessage,
+      onSteerQueuedMessage,
+      isExecuting,
+      highlightSteerId,
       onPlanApproval,
       onUserInputAnswer,
       showWorkingIndicator,
       viewMode,
       activeMessageViewOverrides,
       handleMessageViewModeChange,
+      resolvedFormatMessageTime,
       renderAssistantMessageFooter,
       renderAssistantMessageStatsActions,
       disclosure,
@@ -373,12 +434,14 @@ function AgentsChatMessageContent({
       )}
       <VirtualizedMessageList
         items={chatList}
+        isExecuting={isExecuting}
         className="relative min-h-0 min-w-0 flex-1"
         contentClassName={contentClassName}
         hasOlderMessages={hasOlderMessages}
         isLoadingOlder={isLoadingOlder}
         onLoadOlderMessages={onLoadOlderMessages}
         showMessageNavigator={showMessageNavigator}
+        conversationRole={conversationRole}
         renderItem={renderMessage}
       />
     </div>
@@ -401,6 +464,7 @@ function AgentsChatMessageContent({
 const ChatMessageRow = memo(function ChatMessageRow({
   item,
   conversationId,
+  conversationRole,
   onUserInputAnswer,
   onPlanApproval,
   showWorkingIndicator,
@@ -408,11 +472,17 @@ const ChatMessageRow = memo(function ChatMessageRow({
   onMessageViewModeChange,
   disclosure,
   onCancelQueuedMessage,
+  onSteerQueuedMessage,
+  canSteer,
+  highlightSteerId,
+  formatMessageTime,
   renderAssistantMessageFooter,
   renderAssistantMessageStatsActions,
 }: {
   item: ChatItem;
   conversationId?: string;
+  /** 当前视图的会话角色，决定协作消息的渲染方向。 */
+  conversationRole: ConversationExecutionContext;
   onUserInputAnswer?: (
     params: UserInputAnswerMessageParams,
   ) => Promise<UserInputAnswerOutput>;
@@ -429,6 +499,12 @@ const ChatMessageRow = memo(function ChatMessageRow({
   ) => void;
   disclosure: MessageDisclosureState;
   onCancelQueuedMessage?: (messageId: string) => Promise<void>;
+  onSteerQueuedMessage?: (messageId: string) => Promise<void>;
+  /** 当前是否存在活动回合；插入当前执行只在这种情况下可用。 */
+  canSteer: boolean;
+  /** 需要定位高亮的插队消息 ID。 */
+  highlightSteerId?: string;
+  formatMessageTime?: (value: string) => string;
   renderAssistantMessageFooter?: (
     context: AgentsChatAssistantMessageFooterContext,
   ) => React.ReactNode;
@@ -438,6 +514,8 @@ const ChatMessageRow = memo(function ChatMessageRow({
 }) {
   const access = useAiChatAccess();
   const t = useAgentMessages("agents-chat-message");
+  const formatTime: (value: string) => string =
+    formatMessageTime ?? ((value) => formatMessageClock(value));
   const ref = useRef<HTMLDivElement>(null);
   const { messageLoadRequestEvent } = useAiChatContextEvent();
   const {
@@ -449,13 +527,23 @@ const ChatMessageRow = memo(function ChatMessageRow({
     status,
     streamRecoveryState,
     renderVersion,
+    createdTime,
+    placement,
   } = item;
   const projection = buildAssistantTurnProjection(assistant, loading);
-  const executionType = resolveConversationExecutionType(user, item.executionType);
-  const isAsyncNotification = executionType === "ASYNC_TASK_NOTIFICATION";
-  const isGoalContinuation = executionType === "GOAL_CONTINUATION";
-  const isInternalFollowup = isAsyncNotification || isGoalContinuation;
+  const presentation = describeExecution(
+    user,
+    item.executionType,
+    conversationRole,
+  );
+  const badgeLabel = presentation.badge
+    ? {
+        "parent-turn": t.parentTurn,
+        "parent-steer": t.parentSteer,
+      }[presentation.badge]
+    : undefined;
   const [cancellingQueue, setCancellingQueue] = useState(false);
+  const [steeringQueue, setSteeringQueue] = useState(false);
   const statsViewAction = (
     <MessageViewToggle
       value={viewMode}
@@ -474,6 +562,32 @@ const ChatMessageRow = memo(function ChatMessageRow({
       toast.error(t.cancelQueuedFailed);
     } finally {
       setCancellingQueue(false);
+    }
+  };
+
+  /** 失败原因由后端业务码决定，拿不到业务码时退回通用文案。 */
+  const steerFailureMessage = (error: unknown) => {
+    switch (resolveAgentMessageSteerFailure(error)) {
+      case AgentMessageSteerFailure.NOT_RUNNING:
+        return t.notRunning;
+      case AgentMessageSteerFailure.NOT_STEERABLE:
+        return t.steerNotSteerable;
+      default:
+        return t.steerFailed;
+    }
+  };
+
+  const steerQueue = async () => {
+    if (!onSteerQueuedMessage || steeringQueue) return;
+    access.requireAccess("execute");
+    setSteeringQueue(true);
+    try {
+      await onSteerQueuedMessage(id);
+    } catch (error) {
+      console.error("插入排队消息失败", error);
+      toast.error(steerFailureMessage(error));
+    } finally {
+      setSteeringQueue(false);
     }
   };
 
@@ -499,50 +613,124 @@ const ChatMessageRow = memo(function ChatMessageRow({
     return () => io.disconnect();
   }, [loaded, id, conversationId, messageLoadRequestEvent]);
 
+  // 内部来源消息在排队阶段没有可展示内容（用户也无法操作），整行隐藏，避免空标签块。
+  if (
+    status === ConversationMessageStatus.QUEUED &&
+    !presentation.queueable
+  ) {
+    return null;
+  }
+
+  const badgeNode = badgeLabel ? (
+    <span className="mb-1.5 flex items-center gap-1 text-xs text-muted-foreground">
+      <CornerDownRightIcon className="size-3 shrink-0" aria-hidden="true" />
+      {badgeLabel}
+    </span>
+  ) : null;
+
+  // 仅当存在可见正文时才提供复制入口；纯附件消息没有可复制内容。
+  const copyableUserText =
+    user?.text && user.text.trim() ? user.text : undefined;
+
   const messageContent = (
     <div className="flex flex-col gap-4">
-      {isAsyncNotification && (
-        <div className="text-xs text-muted-foreground">{t.asyncFollowup}</div>
+      {presentation.label && (
+        <ExecutionOriginNotice label={presentation.label} />
       )}
-      {isGoalContinuation && (
-        <div className="text-xs text-muted-foreground">{t.goalContinuation}</div>
-      )}
-      {user && !isInternalFollowup && (
-        <Message from="user">
-          <MessageContent>
-            <UserMessageText text={user.text} />
-          </MessageContent>
+      {presentation.surface === "user-bubble" && user && (
+        <Message from="user" className="items-end">
+          {/* 附件放在正文上方，并随消息整体右对齐。 */}
           <UserMessageAttachments attachments={user.attachments ?? []} />
+          <UserMessageReferences references={user.referenceConversations ?? []} />
+          {(copyableUserText || badgeNode) && (
+            <MessageContent>
+              {badgeNode}
+              <UserMessageText text={copyableUserText} />
+            </MessageContent>
+          )}
+          {/* 时间与复制入口共用 hover 行，时间在按钮之前。 */}
+          {(createdTime || copyableUserText) && (
+            <div className="-mt-1 flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1 self-end opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 max-sm:opacity-100">
+              {createdTime ? (
+                <time
+                  dateTime={createdTime}
+                  className="px-1 text-[11px] leading-none text-muted-foreground tabular-nums whitespace-nowrap"
+                >
+                  {formatTime(createdTime)}
+                </time>
+              ) : null}
+              {copyableUserText ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void copyMessageText(copyableUserText, {
+                      success: t.copied,
+                      failure: t.copyFailed,
+                    })
+                  }
+                  aria-label={t.copyUserMessage.value}
+                  title={t.copyUserMessage.value}
+                  className="rounded p-1 text-muted-foreground transition-opacity hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <CopyIcon size={14} />
+                </button>
+              ) : null}
+            </div>
+          )}
         </Message>
       )}
-      {status === ConversationMessageStatus.QUEUED && (
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <ClockIcon className="size-3.5" />
-          <span>{t.queued}</span>
-          {access.decisionFor("execute") && (
-            <PermissionExplanation
-              decision={access.decisionFor("execute")!}
-              subject={t.cancelQueued.value}
-            />
-          )}
-          {onCancelQueuedMessage && !isInternalFollowup && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={cancellingQueue || !access.canExecute}
-              aria-label={t.cancelQueued.value}
-              onClick={() => void cancelQueue()}
-            >
-              {cancellingQueue ? (
-                <Loader2 className="size-3 animate-spin" />
-              ) : (
-                t.cancelQueued
-              )}
-            </Button>
-          )}
-        </div>
-      )}
+      {/* 等待插入当前回合的消息只以用户气泡出现在正文末尾，不叠加排队标签与操作。 */}
+      {status === ConversationMessageStatus.QUEUED &&
+        presentation.queueable &&
+        placement !== AgentMessagePlacement.STEERING && (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <ClockIcon className="size-3.5" />
+            <span>{t.queued}</span>
+            {access.decisionFor("execute") && (
+              <PermissionExplanation
+                decision={access.decisionFor("execute")!}
+                subject={t.cancelQueued.value}
+              />
+            )}
+            {onSteerQueuedMessage && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={
+                  steeringQueue ||
+                  cancellingQueue ||
+                  !access.canExecute ||
+                  !canSteer
+                }
+                aria-label={t.steerQueued.value}
+                onClick={() => void steerQueue()}
+              >
+                {steeringQueue ? (
+                  <Loader2 className="size-3 animate-spin" />
+                ) : (
+                  t.steerQueued
+                )}
+              </Button>
+            )}
+            {onCancelQueuedMessage && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={cancellingQueue || !access.canExecute}
+                aria-label={t.cancelQueued.value}
+                onClick={() => void cancelQueue()}
+              >
+                {cancellingQueue ? (
+                  <Loader2 className="size-3 animate-spin" />
+                ) : (
+                  t.cancelQueued
+                )}
+              </Button>
+            )}
+          </div>
+        )}
       {status === ConversationMessageStatus.CANCELLED && (
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <XCircleIcon className="size-3.5" />
@@ -564,6 +752,8 @@ const ChatMessageRow = memo(function ChatMessageRow({
             statsViewAction={statsViewAction}
             chatItem={item}
             disclosure={disclosure}
+            formatMessageTime={formatMessageTime}
+            highlightSteerId={highlightSteerId}
             footer={renderAssistantMessageFooter?.({
               chatItem: item,
               conversationId,
@@ -577,10 +767,16 @@ const ChatMessageRow = memo(function ChatMessageRow({
       ) : (
         <Message from="assistant">
           <MessageContent>
-            <div className="flex items-center gap-2 text-muted-foreground text-sm">
-              <Loader2 className="size-4 animate-spin" />
-              <span>{t.messageLoading}</span>
+            {/* 未加载事件的行按最终布局渲染骨架，避免单行 spinner 展开成整段回答时的二次跳变。 */}
+            <div
+              aria-hidden="true"
+              className="flex w-full max-w-xl flex-col gap-2 py-1"
+            >
+              <span className="h-3 w-2/5 rounded bg-muted/60" />
+              <span className="h-3 w-4/5 rounded bg-muted/60" />
+              <span className="h-3 w-3/5 rounded bg-muted/60" />
             </div>
+            <span className="sr-only">{t.messageLoading}</span>
           </MessageContent>
         </Message>
       )}
@@ -608,6 +804,14 @@ interface UserMessageTextProps {
   text?: string;
 }
 
+/**
+ * 用户正文按原文保留换行。
+ *
+ * Markdown 把段内单个换行当作软换行，只输出一个 `\n` 文本节点；Streamdown 根节点
+ * 默认带 `whitespace-normal`，浏览器会把它折叠成空格，用户按 Shift+Enter 输入的换行
+ * 就全部挤成一行。用户气泡追加 `whitespace-pre-wrap`（覆盖 Streamdown 该默认值），
+ * 助手回复仍保持 Markdown 软换行语义不变。
+ */
 function UserMessageText({ text }: UserMessageTextProps) {
   const t = useAgentMessages("agents-chat-message");
   const contentRef = useRef<HTMLDivElement>(null);
@@ -650,7 +854,7 @@ function UserMessageText({ text }: UserMessageTextProps) {
           !isExpanded && "max-h-40 overflow-hidden",
         )}
       >
-        <MessageResponse>{text}</MessageResponse>
+        <MessageResponse className="whitespace-pre-wrap">{text}</MessageResponse>
       </div>
       {isOverflowing && (
         <div
@@ -682,6 +886,63 @@ function UserMessageText({ text }: UserMessageTextProps) {
           </Button>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * 执行中插入的用户消息气泡。
+ *
+ * 事件自带正文、附件、引用与时间，因此不按 steerMessageId 回查消息，避免逐条消息的事件请求。
+ */
+function UserSteerMessage({
+  event,
+  formatTime,
+  highlighted = false,
+}: {
+  event: AiChatUserSteerEvent;
+  formatTime: (value: string) => string;
+  highlighted?: boolean;
+}) {
+  const text = event.query.trim() ? event.query : undefined;
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  // 从消息详情或回放跳转过来时，把命中的插话滚动到可视区域。
+  useEffect(() => {
+    if (!highlighted) return;
+    rootRef.current?.scrollIntoView({ block: "center" });
+  }, [highlighted]);
+
+  return (
+    <div
+      ref={rootRef}
+      id={`steer-${event.steerMessageId}`}
+      className={cn(
+        "flex flex-col gap-4 rounded-xl transition-shadow",
+        highlighted && "ring-2 ring-primary/60",
+      )}
+    >
+      <Message from="user" className="items-end">
+        <UserMessageAttachments attachments={event.attachments ?? []} />
+        <UserMessageReferences
+          references={event.referenceConversations ?? []}
+        />
+        {text && (
+          <MessageContent>
+            <UserMessageText text={text} />
+          </MessageContent>
+        )}
+        {event.createdTime && (
+          <div className="-mt-1 flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1 self-end opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 max-sm:opacity-100">
+            <time
+              dateTime={event.createdTime}
+              className="px-1 text-[11px] leading-none text-muted-foreground tabular-nums whitespace-nowrap"
+            >
+              {formatTime(event.createdTime)}
+            </time>
+          </div>
+        )}
+      </Message>
     </div>
   );
 }
@@ -771,6 +1032,8 @@ function AssistantMessageBlock({
   statsActions,
   chatItem,
   disclosure,
+  formatMessageTime,
+  highlightSteerId,
 }: {
   assistant: AssistantChatMessage[];
   projection: AssistantTurnProjection;
@@ -791,10 +1054,15 @@ function AssistantMessageBlock({
   statsActions?: React.ReactNode;
   chatItem: ChatItem;
   disclosure: MessageDisclosureState;
+  formatMessageTime?: (value: string) => string;
+  /** 需要定位高亮的插队消息 ID。 */
+  highlightSteerId?: string;
 }) {
   const t = useAgentMessages("agents-chat-message");
   const { httpClient } = useAiChatContext();
   const fetchMetadata = useCitationMetadata(httpClient);
+  const formatTime: (value: string) => string =
+    formatMessageTime ?? ((value) => formatMessageClock(value));
   const [citationSheetOpen, setCitationSheetOpen] = useState(false);
   const [activeCitationKeys, setActiveCitationKeys] = useState<CitationKey[]>(
     [],
@@ -833,6 +1101,8 @@ function AssistantMessageBlock({
       item={chatItem}
       endDuration={endEvent?.executionTimeMillis}
       usage={endEvent?.totalUsage}
+      terminalTime={chatItem.terminalTime}
+      formatMessageTime={formatMessageTime}
     />
   );
 
@@ -871,6 +1141,13 @@ function AssistantMessageBlock({
               statsActions={event === endEvent ? statsActions : undefined}
             />
           )}
+          renderSteer={(event) => (
+            <UserSteerMessage
+              event={event}
+              formatTime={formatTime}
+              highlighted={event.steerMessageId === highlightSteerId}
+            />
+          )}
         />
         {showInterruptIndicator && (
           <div className="flex items-center gap-1.5 pt-1 text-xs text-muted-foreground">
@@ -881,16 +1158,14 @@ function AssistantMessageBlock({
             {assistantText && (
               <button
                 type="button"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(assistantText);
-                    toast.success(t.copied);
-                  } catch {
-                    toast.error(t.copyFailed);
-                  }
-                }}
+                onClick={() =>
+                  copyMessageText(assistantText, {
+                    success: t.copied,
+                    failure: t.copyFailed,
+                  })
+                }
                 aria-label={t.copyReply.value}
-                className="ml-1 rounded p-0.5 transition-colors hover:text-foreground"
+                className="ml-1 rounded p-0.5 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <CopyIcon size={12} />
               </button>

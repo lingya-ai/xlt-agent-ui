@@ -44,7 +44,7 @@ describe("Subagent 独立游标同步", () => {
       "task-1",
       "pending",
     ]);
-    expect(hook.result.current.activeCount).toBe(1);
+    expect(hook.result.current.activeCount).toBe(2);
   });
   beforeEach(() => {
     vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");

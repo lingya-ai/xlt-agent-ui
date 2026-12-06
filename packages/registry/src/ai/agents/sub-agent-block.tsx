@@ -64,6 +64,19 @@ export function SubAgentBlock({
     previouslyControlled.current = messagesOpen !== undefined
   }, [messagesOpen, viewMode])
   const expanded = messagesOpen ?? localExpanded
+  const wasControlledRef = useRef(messagesOpen !== undefined)
+  useEffect(() => {
+    if (messagesOpen !== undefined) {
+      wasControlledRef.current = true
+      setLocalExpanded(messagesOpen)
+      return
+    }
+    if (wasControlledRef.current) {
+      // 父级清除覆盖后恢复当前视图的默认开合，不保留上一次受控展开状态。
+      wasControlledRef.current = false
+      setLocalExpanded(viewMode === "full")
+    }
+  }, [messagesOpen, viewMode])
   const handleMessagesOpenChange = (next: boolean) => {
     if (messagesOpen === undefined) setLocalExpanded(next)
     onMessagesOpenChange?.(next)
@@ -138,6 +151,7 @@ export function SubAgentBlock({
                 <AgentsChatMessage
                   chatList={chatList}
                   conversationId={subAgentInfo.conversationId}
+                  conversationRole="child"
                   showMessageNavigator={false}
                   messageView={{mode: viewMode, switchable: false}}
                 />

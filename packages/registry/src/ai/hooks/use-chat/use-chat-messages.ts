@@ -33,6 +33,10 @@ import {
 } from "./chat-stream-render-batcher";
 import { ConversationMessageStatus } from "./conversation-message";
 import {
+  readConversationReferences,
+  type ConversationReference,
+} from "./conversation-reference";
+import {
   type AiChatEvent,
   AiChatEventTypeEnum,
 } from "./schema";
@@ -152,8 +156,13 @@ type StartStreamSessionResult = {
 
 /**
  * 创建占位消息。
+ *
+ * 引用会话随占位一起带上，避免用户在消息回流前看不到自己引用了哪些会话。
  */
-function createPlaceholderMessage(query?: string): {
+function createPlaceholderMessage(
+  query?: string,
+  referenceConversations: readonly ConversationReference[] = [],
+): {
   placeholderId: string;
   chatItem: ChatItem;
 } {
@@ -163,7 +172,16 @@ function createPlaceholderMessage(query?: string): {
     loading: true,
     loaded: true,
     startedAt: Date.now(),
-    user: query ? { text: query } : undefined,
+    createdTime: new Date().toISOString(),
+    terminalTime: null,
+    user: query
+      ? {
+          text: query,
+          ...(referenceConversations.length
+            ? { referenceConversations: [...referenceConversations] }
+            : {}),
+        }
+      : undefined,
     assistant: [],
     status: ConversationMessageStatus.PENDING,
     renderVersion: 0,
@@ -825,7 +843,10 @@ export function useChatMessages({
         onConversationComplete,
       } = params;
 
-      const { placeholderId, chatItem } = createPlaceholderMessage(query);
+      const { placeholderId, chatItem } = createPlaceholderMessage(
+        query,
+        readConversationReferences(requestData?.referenceConversations),
+      );
       const initialChatItem: ChatItem = { ...chatItem, id: messageId };
       updateChatList([...chatListRef.current, initialChatItem]);
       updateIsResponding(true);

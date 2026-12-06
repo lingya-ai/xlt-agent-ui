@@ -2,13 +2,12 @@
 
 import {type ComponentProps, memo, useMemo} from "react"
 import {Streamdown} from "streamdown"
-import {code} from "@streamdown/code"
-import {mermaid} from "@streamdown/mermaid"
-import {math} from "@streamdown/math"
-import {cjk} from "@streamdown/cjk"
 import {cn} from "../../ui/lib/utils"
 import {rehypeKnowledgeCitation} from "../lib/rehype-knowledge-citation"
 import {KnowledgeCitationBadge} from "./knowledge-citation-badge"
+import {detectRichMarkdown, useStreamdownPlugins} from "./streamdown-plugins"
+import {useMermaidOptions} from "./mermaid-options"
+import {linkSafetyConfig} from "./link-safety"
 
 export type CitationMessageResponseProps = ComponentProps<typeof Streamdown>
 
@@ -45,8 +44,14 @@ export const CitationMessageResponse: React.MemoExoticComponent<
 > = memo(
   function CitationMessageResponse({
                                      className,
+                                     children,
                                      ...props
                                    }: CitationMessageResponseProps) {
+    const features = detectRichMarkdown(children)
+    const plugins = useStreamdownPlugins(features)
+    const {theme: mermaidTheme, options: mermaidOptions} = useMermaidOptions()
+    const remountKey = features.mermaid ? `md-${mermaidTheme}` : undefined
+
     const rehypePlugins = useMemo(
       () => [rehypeKnowledgeCitation],
       []
@@ -58,16 +63,20 @@ export const CitationMessageResponse: React.MemoExoticComponent<
     )
 
     return (
-      <Streamdown
+      <Streamdown key={remountKey}
         className={cn(
-          "size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
+          "sd-compact size-full",
           className
         )}
-        plugins={{code, mermaid, math, cjk}}
+        plugins={plugins}
+        mermaid={mermaidOptions}
+        linkSafety={linkSafetyConfig}
         rehypePlugins={rehypePlugins}
         components={components}
         {...props}
-      />
+      >
+        {children}
+      </Streamdown>
     )
   },
   (prevProps, nextProps) => prevProps.children === nextProps.children

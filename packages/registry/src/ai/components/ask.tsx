@@ -210,10 +210,22 @@ export function Ask({
 export type AskTitleProps = ComponentProps<typeof AlertTitle>;
 
 export function AskTitle({ className, ...props }: AskTitleProps) {
-  const { question } = useAsk();
+  const { question, multiple } = useAsk();
+  const t = useAgentMessages("ask");
   return (
-    <AlertTitle className={cn("text-sm font-medium", className)} {...props}>
-      {question}
+    // AlertTitle 默认 line-clamp-1 会把含换行的问题压成一行，这里取消截断。
+    <AlertTitle
+      className={cn("line-clamp-none text-sm font-medium", className)}
+      {...props}
+    >
+      <div className="flex items-start gap-2">
+        <Badge variant="outline">
+          {multiple ? t.multipleChoice : t.singleChoice}
+        </Badge>
+        <span className="min-w-0 whitespace-pre-wrap break-words">
+          {question}
+        </span>
+      </div>
     </AlertTitle>
   );
 }

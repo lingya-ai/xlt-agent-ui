@@ -1,5 +1,8 @@
 import { ConversationMessageStatus } from "./conversation-message";
-import { resolveConversationExecutionType } from "./conversation-execution-type";
+import {
+  describeExecution,
+  resolveConversationExecutionType,
+} from "./conversation-execution-type";
 import { type AiChatEvent, AiChatEventTypeEnum } from "./schema";
 import type { ChatItem } from "./types";
 
@@ -20,16 +23,18 @@ export function consumeChatEvent(
     case AiChatEventTypeEnum.UserQuery: {
       const executionType = resolveConversationExecutionType(chatItem.user, chatItem.executionType);
       // 内部后续轮只更新来源标识，不将执行指令作为用户输入展示。
-      if (executionType === "ASYNC_TASK_NOTIFICATION" || executionType === "GOAL_CONTINUATION") {
+      if (!describeExecution(undefined, executionType).showInstruction) {
         return {
           ...chatItem,
           executionType,
+          createdTime: data.createdTime ?? chatItem.createdTime,
           user: { ...chatItem.user, text: chatItem.user?.text ?? "", executionType },
         };
       }
       nextChatItem = {
         ...chatItem,
         executionType,
+        createdTime: data.createdTime ?? chatItem.createdTime,
         user: {
           ...chatItem.user,
           executionType,
@@ -80,5 +85,6 @@ export function consumeChatEvent(
     ...nextChatItem,
     loading: false,
     status: ConversationMessageStatus.COMPLETED,
+    terminalTime: data.createdTime ?? chatItem.terminalTime ?? null,
   };
 }

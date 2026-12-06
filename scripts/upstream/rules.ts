@@ -88,6 +88,8 @@ function registryTargetOf(spec: string, fromFile: string): string | null {
   const [pkg, ...tail] = spec.slice("@workspace/".length).split("/");
   if (pkg === "access") return `${REGISTRY_ROOT}/integration/access`;
   if (pkg === "client-telemetry") return `${REGISTRY_ROOT}/integration/telemetry`;
+  // Registry 用 SDK 的 AgentsClient 取代宿主 HttpClient，调用点必须人工改写。
+  if (pkg === "api" && tail[0] === "client") return null;
   const root = ROOTS.find(item => item.prefix === pkg);
   return root ? `${REGISTRY_ROOT}/${pkg}/${packageRelativePath(pkg!, tail.join("/"))}` : null;
 }

@@ -28,7 +28,7 @@ beforeEach(() =>
   }),
 );
 function setup(id: string | undefined, enabled = true) {
-  const get = vi.fn().mockResolvedValue(goalFixture());
+  const get = vi.fn().mockResolvedValue({ goal: goalFixture() });
   const post = vi.fn().mockResolvedValue({
     ...goalFixture(),
     phase: AgentGoalPhase.Paused,
@@ -65,7 +65,7 @@ it("新会话不读取目标，目标创建通过发送消息完成", () => {
 it("暂停携带版本，旧查询不能覆盖成功结果，相同版本刷新有效激活", async () => {
   const { hook, get, post } = setup("c1");
   await waitFor(() => expect(hook.result.current.goal).not.toBeNull());
-  const stale = deferred<ReturnType<typeof goalFixture>>();
+  const stale = deferred<{ goal: ReturnType<typeof goalFixture> }>();
   get.mockReturnValueOnce(stale.promise);
   let reading!: Promise<unknown>;
   act(() => {
@@ -80,13 +80,15 @@ it("暂停携带版本，旧查询不能覆盖成功结果，相同版本刷新�
     expect.objectContaining({signal: undefined}),
   );
   await act(async () => {
-    stale.resolve(goalFixture());
+    stale.resolve({ goal: goalFixture() });
     await reading;
   });
   expect(hook.result.current.goal?.phase).toBe(AgentGoalPhase.Paused);
   get.mockResolvedValue({
-    ...hook.result.current.goal,
-    effectivelyArmed: true,
+    goal: {
+      ...hook.result.current.goal,
+      effectivelyArmed: true,
+    },
   });
   await act(async () => {
     await hook.result.current.refresh();
@@ -122,9 +124,11 @@ it.each([409, 410])(
     await waitFor(() => expect(hook.result.current.goal).not.toBeNull());
     patch.mockRejectedValue(new ApiError("PATCH", "/goal", status, JSON.stringify({message: "目标已变更"})));
     get.mockResolvedValue({
-      ...goalFixture(),
-      goalRevision: 2,
-      statusVersion: 2,
+      goal: {
+        ...goalFixture(),
+        goalRevision: 2,
+        statusVersion: 2,
+      },
     });
     await act(async () => {
       await expect(
@@ -139,15 +143,15 @@ it.each([409, 410])(
 it("切换会话隔离旧读取；只读或能力关闭不读取控制面", async () => {
   const { hook, get } = setup("c1", false);
   expect(get).not.toHaveBeenCalled();
-  const old = deferred<ReturnType<typeof goalFixture>>();
+  const old = deferred<{ goal: ReturnType<typeof goalFixture> }>();
   get
     .mockReturnValueOnce(old.promise)
-    .mockResolvedValue({ ...goalFixture(), goalId: "g2" });
+    .mockResolvedValue({ goal: { ...goalFixture(), goalId: "g2" } });
   hook.rerender({ id: "c1", enabled: true });
   hook.rerender({ id: "c2", enabled: true });
   await waitFor(() => expect(hook.result.current.goal?.goalId).toBe("g2"));
   await act(async () => {
-    old.resolve(goalFixture());
+    old.resolve({ goal: goalFixture() });
   });
   expect(hook.result.current.goal?.goalId).toBe("g2");
 });

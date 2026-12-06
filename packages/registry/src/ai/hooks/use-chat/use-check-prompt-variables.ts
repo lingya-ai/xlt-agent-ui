@@ -1,6 +1,6 @@
 'use client';
 
-import {useCallback} from "react";
+import {useMemoizedFn} from "ahooks";
 import {useAgentMessages} from "../../../i18n/runtime";
 import {type Inputs, type PromptVariable, VariableTypeEnum} from "./types";
 import {toast} from "sonner";
@@ -11,7 +11,8 @@ import {toast} from "sonner";
 export const useCheckPromptVariables = () => {
   const t = useAgentMessages("use-check-prompt-variables")
 
-  return useCallback((promptVariablesConfig: {
+  // t 为当前语言字典代理，随语言变化；用 useMemoizedFn 保持回调引用稳定且始终读取最新字典。
+  return useMemoizedFn((promptVariablesConfig: {
     inputs: Inputs
     promptVariables: PromptVariable[]
   }) => {
@@ -38,7 +39,7 @@ export const useCheckPromptVariables = () => {
       toast.error(t.requiredField({field: hasEmptyInput}))
       return false
     }
-  }, [])
+  })
 }
 
 // 匹配 {variable} 格式

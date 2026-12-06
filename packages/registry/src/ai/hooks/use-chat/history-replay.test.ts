@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 
 
 
+import { AgentMessagePlacement } from "./agent-message-placement";
+
 import {
   ConversationMessageStatus,
   type ConversationMessageOutput,
@@ -145,6 +147,23 @@ describe("conversation replay projection", () => {
       AiChatEventTypeEnum.End,
     ]);
     expect(source.steps).toHaveLength(6);
+  });
+
+  it("透传排队投递方式，回放视图与实时视图保持一致", () => {
+    const message = {
+      ...createMessage("message-steering"),
+      status: ConversationMessageStatus.QUEUED,
+      placement: AgentMessagePlacement.STEERING,
+    };
+    const source = buildConversationReplaySource(
+      [message],
+      new Map([[message.messageId, [createUserQueryEvent(1), createEndEvent(2)]]]),
+    );
+
+    expect(source.messages[0]?.placement).toBe(AgentMessagePlacement.STEERING);
+    expect(projectConversationReplay(source)[0]?.placement).toBe(
+      AgentMessagePlacement.STEERING,
+    );
   });
 
   it("历史 End 事件保留事件自身 Usage，不使用 REST Usage 覆盖", () => {

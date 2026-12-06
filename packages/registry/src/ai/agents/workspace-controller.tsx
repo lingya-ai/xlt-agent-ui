@@ -7,8 +7,10 @@ import {
   useEffect,
   useRef,
   useState,
+  type MutableRefObject,
   type ReactNode,
 } from "react";
+import { useIsomorphicLayoutEffect, useMemoizedFn } from "ahooks";
 import { useApiRequest } from "../../api/hooks/use-api-request";
 import { useAiChatContext } from "./context";
 import { useAiChatContextEvent } from "./events";
@@ -23,7 +25,22 @@ import {
 import type { AgentGoalConfig } from "../hooks/use-chat/agent-goal-schema";
 import type { AgentGoalController } from "../hooks/use-chat/use-agent-goal";
 import type { SubagentTasksState } from "../hooks/use-chat/use-subagent-tasks";
+import type { ConversationScheduleController } from "../hooks/use-chat/use-conversation-schedules";
 
+import {
+  createChatUiStatePayload,
+  hasChatUiStateByKey,
+  isPristineChatUiState,
+  readChatUiState,
+  serializeForCompare,
+  writeChatUiState,
+  writeChatUiStateByKey,
+  type ChatUiStatePayload,
+} from "./chat-ui-state";
+import {
+  useChatUiStateIdentity,
+  useChatUiStateScope,
+} from "./chat-ui-state-scope";
 import { useWorkspaceTabs } from "./use-workspace-tabs";
 import {
   WorkspacePageKind,
@@ -54,33 +71,54 @@ export type WorkspaceControllerValue = {
   closeWorkspace: () => void;
   activateTab: (key: string) => void;
   closeTab: (key: string) => void;
+  /** 关闭除开始页与指定标签以外的全部标签。 */
+  closeOtherTabs: (key: string) => void;
+  /** 关闭指定标签右侧的全部标签。 */
+  closeTabsToRight: (key: string) => void;
   showHome: () => void;
   openFilePreview: (file: WorkspaceFilePreviewInput) => void;
   subagents?: SubagentTasksState;
   goal?: WorkspaceGoalState;
+  /** 会话日程控制器；为空表示当前入口不提供该面板。 */
+  schedules?: ConversationScheduleController;
   readOnly: boolean;
   setTab: (
     tab:
       | WorkspacePageKind.Home
       | WorkspacePageKind.Artifacts
       | WorkspacePageKind.Subagents
-      | WorkspacePageKind.GoalHistory,
+      | WorkspacePageKind.GoalHistory
+      | WorkspacePageKind.Schedules,
   ) => void;
   showSubagents: () => void;
   selectSubagent: (taskId: string) => void;
+  selectCollaborationChild: (agentId: string) => void;
   refreshFiles: () => Promise<void>;
   selectFile: (file: WorkspaceFile) => void;
   openArtifact: (artifact: Artifacts, conversationId?: string) => void;
   openNonFileArtifact: (artifact: WorkspaceNonFileArtifact) => void;
   refreshCurrentPreview: () => void;
+  /** 当前会话是否存在有效工作区快照并已恢复。 */
+  workspaceStateRestored: boolean;
+  /** 布局 effect 同步读取，避免与 passive 默认打开 effect 的时序竞争。 */
+  workspaceStateRestoredRef: MutableRefObject<boolean>;
 };
 
 type WorkspaceControllerProviderProps = {
-  children: ReactNode;
+  children?: ReactNode;
   enabled?: boolean;
   subagents?: SubagentTasksState;
   goal?: WorkspaceGoalState;
+  schedules?: ConversationScheduleController;
+  /** 日程面板可用性，与控制器是否已加载无关；config 加载中传 unknown。 */
+  schedulesAvailability?: "unknown" | "available" | "unavailable";
   readOnly?: boolean;
+  /** 显式覆盖持久化身份；Web 渠道等没有 AccessProvider 的入口使用。 */
+  workspaceStateIdentity?: string;
+  /** 聊天入口标识；必填，避免不同入口共用同一个作用域。 */
+  workspaceStateKey: string;
+  /** auto 默认持久化；off 用于测试、灰度或嵌入式场景。 */
+  workspaceStateMode?: "auto" | "off";
 };
 
 type WorkspaceRequestFlight = {
@@ -109,7 +147,12 @@ export function WorkspaceControllerProvider({
   enabled = true,
   subagents,
   goal,
+  schedules,
+  schedulesAvailability = schedules ? "available" : "unavailable",
   readOnly = false,
+  workspaceStateIdentity,
+  workspaceStateKey,
+  workspaceStateMode = "auto",
 }: WorkspaceControllerProviderProps) {
   const { httpClient } = useAiChatContext();
   const fetchWorkspaceFiles = useWorkspaceFiles({ httpClient });
@@ -123,13 +166,41 @@ export function WorkspaceControllerProvider({
   const [loadedConversationId, setLoadedConversationId] = useState<string>();
   const [listErrorState, setListErrorState] =
     useState<WorkspaceListErrorState>();
-  const [selectedPath, setSelectedPath] = useState<string>();
-  const { tabs, activeTabKey, openTab, activateTab, closeTab, updateTabs } =
-    useWorkspaceTabs(
-      conversationId,
-      Boolean(subagents),
-      Boolean(goal) && !readOnly,
-    );
+  const [selectedState, setSelectedState] = useState<{
+    conversationId?: string;
+    path?: string;
+  }>({});
+  const selectedPath =
+    selectedState.conversationId === conversationId
+      ? selectedState.path
+      : undefined;
+  const setSelectedPath = useCallback(
+    (path?: string) => setSelectedState({ conversationId, path }),
+    [conversationId],
+  );
+  const subagentsAvailability = subagents
+    ? subagents.loaded
+      ? "available"
+      : "unknown"
+    : "unavailable";
+  const goalAvailability =
+    goal && !readOnly ? "available" : "unavailable";
+  const {
+    tabs,
+    activeTabKey,
+    restoreTabs,
+    openTab,
+    activateTab,
+    closeTab,
+    closeOtherTabs,
+    closeTabsToRight,
+    updateTabs,
+  } = useWorkspaceTabs(
+    conversationId,
+    subagentsAvailability,
+    goalAvailability,
+    schedulesAvailability,
+  );
   const [panelState, setPanelState] = useState<{
     conversationId?: string;
     open: boolean;
@@ -144,13 +215,185 @@ export function WorkspaceControllerProvider({
     () => setPanelState({ conversationId, open: false }),
     [conversationId],
   );
+  const accessIdentity = useChatUiStateIdentity();
+  const resolvedIdentity = workspaceStateIdentity ?? accessIdentity;
+  const scope = useChatUiStateScope(resolvedIdentity, workspaceStateKey);
+  const targetKey =
+    workspaceStateMode !== "off" && scope && conversationId && enabled
+      ? `${scope}:${conversationId}`
+      : undefined;
+  const [readyKey, setReadyKey] = useState<string>();
+  const [workspaceStateRestored, setWorkspaceStateRestored] = useState(false);
+  const workspaceStateRestoredRef = useRef(false);
+  const pendingStateRef = useRef<
+    | {
+        key: string;
+        snapshot: ChatUiStatePayload;
+        serialized: string;
+      }
+    | undefined
+  >(undefined);
+  const lastWrittenRef = useRef<
+    { key: string; serialized: string } | undefined
+  >(undefined);
+  const hadSnapshotRef = useRef(false);
+  const draftStateRef = useRef<ChatUiStatePayload | undefined>(undefined);
+  const lastConversationIdRef = useRef<string | undefined>(undefined);
+  const stateReady = readyKey === targetKey;
+
+  const flushPending = useMemoizedFn(() => {
+    const pending = pendingStateRef.current;
+    if (!pending) return;
+    pendingStateRef.current = undefined;
+    const last = lastWrittenRef.current;
+    const unchanged =
+      last?.key === pending.key && last.serialized === pending.serialized;
+    const pristineWithoutRecord =
+      !hasChatUiStateByKey(pending.key) &&
+      isPristineChatUiState(pending.snapshot);
+    if (unchanged || pristineWithoutRecord) return;
+    writeChatUiStateByKey(pending.key, pending.snapshot);
+    lastWrittenRef.current = {
+      key: pending.key,
+      serialized: pending.serialized,
+    };
+  });
+
+  useIsomorphicLayoutEffect(() => {
+    if (!targetKey || !scope || !conversationId) {
+      lastConversationIdRef.current = conversationId;
+      workspaceStateRestoredRef.current = false;
+      setWorkspaceStateRestored(false);
+      setPanelState({ conversationId, open: false });
+      setSelectedState({ conversationId });
+      return;
+    }
+
+    flushPending();
+    const snapshot = readChatUiState(scope, conversationId);
+    hadSnapshotRef.current = Boolean(snapshot);
+    workspaceStateRestoredRef.current = false;
+    setWorkspaceStateRestored(false);
+
+    const restored = snapshot;
+    if (restored) {
+      restoreTabs(restored.workspace.tabsState);
+      setPanelState({
+        conversationId,
+        open: restored.workspace.open,
+      });
+      setSelectedState({
+        conversationId,
+        path: restored.workspace.selectedPath,
+      });
+      lastWrittenRef.current = {
+        key: targetKey,
+        serialized: serializeForCompare(restored),
+      };
+      workspaceStateRestoredRef.current = true;
+      setWorkspaceStateRestored(true);
+    } else {
+      const draft = draftStateRef.current;
+      const canAdoptDraft =
+        lastConversationIdRef.current === undefined &&
+        draft !== undefined &&
+        !isPristineChatUiState(draft);
+      if (canAdoptDraft) {
+        // 新会话创建前用户已经打开了工作区：把草稿现场迁移到新会话。
+        restoreTabs(draft.workspace.tabsState);
+        setPanelState({
+          conversationId,
+          open: draft.workspace.open,
+        });
+        setSelectedState({
+          conversationId,
+          path: draft.workspace.selectedPath,
+        });
+        workspaceStateRestoredRef.current = true;
+        setWorkspaceStateRestored(true);
+      } else {
+        setPanelState({ conversationId, open: false });
+        setSelectedState({ conversationId });
+      }
+      draftStateRef.current = undefined;
+    }
+    lastConversationIdRef.current = conversationId;
+    setReadyKey(targetKey);
+  }, [
+    conversationId,
+    flushPending,
+    restoreTabs,
+    scope,
+    targetKey,
+  ]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (targetKey) {
+      draftStateRef.current = undefined;
+      return;
+    }
+    draftStateRef.current = createChatUiStatePayload({
+      open: workspaceOpen,
+      tabsState: { tabs, activeTabKey },
+      selectedPath,
+    });
+  }, [activeTabKey, selectedPath, tabs, targetKey, workspaceOpen]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (!stateReady || !targetKey) return;
+    const snapshot = createChatUiStatePayload({
+      open: workspaceOpen,
+      tabsState: { tabs, activeTabKey },
+      selectedPath,
+    });
+    pendingStateRef.current = {
+      key: targetKey,
+      snapshot,
+      serialized: serializeForCompare(snapshot),
+    };
+  }, [
+    activeTabKey,
+    selectedPath,
+    stateReady,
+    tabs,
+    targetKey,
+    workspaceOpen,
+  ]);
+
+  useEffect(
+    () => () => {
+      flushPending();
+    },
+    [flushPending],
+  );
+
   useEffect(() => {
-    setPanelState((current) =>
-      current.conversationId === conversationId
-        ? current
-        : { conversationId, open: false },
-    );
-  }, [conversationId]);
+    if (!stateReady || !targetKey || !scope || !conversationId) return;
+    const next = createChatUiStatePayload({
+      open: workspaceOpen,
+      tabsState: { tabs, activeTabKey },
+      selectedPath,
+    });
+    const serialized = serializeForCompare(next);
+    if (
+      lastWrittenRef.current?.key === targetKey &&
+      lastWrittenRef.current.serialized === serialized
+    ) {
+      return;
+    }
+    if (!hadSnapshotRef.current && isPristineChatUiState(next)) return;
+    writeChatUiState(scope, conversationId, next);
+    lastWrittenRef.current = { key: targetKey, serialized };
+  }, [
+    activeTabKey,
+    conversationId,
+    scope,
+    selectedPath,
+    stateReady,
+    tabs,
+    targetKey,
+    workspaceOpen,
+  ]);
   const generationRef = useRef(0);
   const flightRef = useRef<WorkspaceRequestFlight | undefined>(undefined);
   const trailingRefreshRef = useRef(false);
@@ -244,17 +487,19 @@ export function WorkspaceControllerProvider({
               : new Error("Workspace request failed"),
         });
       } finally {
-        if (flightRef.current?.token !== requestToken) return;
-
-        flightRef.current = undefined;
-        if (
-          trailingRefreshRef.current &&
-          generation === generationRef.current &&
-          activeContextRef.current.conversationId === targetConversationId &&
-          activeContextRef.current.enabled
-        ) {
-          trailingRefreshRef.current = false;
-          void refreshFilesRef.current();
+        // 只处理当前这次请求的收尾；已被更新的请求接管时直接跳过。
+        // 不能在 finally 里 return，否则会吞掉上面的 return / 异常。
+        if (flightRef.current?.token === requestToken) {
+          flightRef.current = undefined;
+          if (
+            trailingRefreshRef.current &&
+            generation === generationRef.current &&
+            activeContextRef.current.conversationId === targetConversationId &&
+            activeContextRef.current.enabled
+          ) {
+            trailingRefreshRef.current = false;
+            void refreshFilesRef.current();
+          }
         }
       }
     })();
@@ -280,7 +525,6 @@ export function WorkspaceControllerProvider({
     setNonFileArtifacts([]);
     setFileTotal(0);
     setLoadedConversationId(undefined);
-    setSelectedPath(undefined);
     setListErrorState(undefined);
 
     let effectActive = true;
@@ -303,7 +547,8 @@ export function WorkspaceControllerProvider({
   const setTab: WorkspaceControllerValue["setTab"] = (kind) => {
     if (
       (kind === WorkspacePageKind.Subagents && !subagents) ||
-      (kind === WorkspacePageKind.GoalHistory && (!goal || readOnly))
+      (kind === WorkspacePageKind.GoalHistory && (!goal || readOnly)) ||
+      (kind === WorkspacePageKind.Schedules && !schedules)
     )
       return;
     openTab({ key: kind, kind });
@@ -316,6 +561,20 @@ export function WorkspaceControllerProvider({
       key: `subagent:${taskId}`,
       kind: WorkspacePageKind.SubagentDetail,
       taskId,
+    });
+    openWorkspace();
+  };
+  const selectCollaborationChild = (agentId: string) => {
+    if (
+      !subagents?.collaborationChildren.some(
+        (child) => child.agentId === agentId,
+      )
+    )
+      return;
+    openTab({
+      key: `collaboration:${agentId}`,
+      kind: WorkspacePageKind.CollaborationDetail,
+      agentId,
     });
     openWorkspace();
   };
@@ -418,18 +677,24 @@ export function WorkspaceControllerProvider({
     openFilePreview,
     activateTab,
     closeTab,
+    closeOtherTabs,
+    closeTabsToRight,
     showHome,
     refreshFiles,
     subagents,
     goal: readOnly ? undefined : goal,
+    schedules: readOnly ? undefined : schedules,
     readOnly,
     setTab,
     showSubagents,
     selectSubagent,
+    selectCollaborationChild,
     selectFile,
     openArtifact,
     openNonFileArtifact,
     refreshCurrentPreview,
+    workspaceStateRestored,
+    workspaceStateRestoredRef,
   };
 
   return (

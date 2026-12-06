@@ -23,6 +23,8 @@ export enum AssistantTurnSegmentKind {
   SpecialRenderTool = "special-render-tool",
   Reply = "reply",
   Standalone = "standalone",
+  /** 执行中插入的用户消息，两种模式都不折叠。 */
+  Steer = "steer",
 }
 
 export type AssistantTurnReply = Extract<
@@ -69,6 +71,11 @@ export type AssistantTurnSegment =
         UnifiedTurnItem,
         { kind: TurnItemKind.Standalone }
       >["event"];
+    }
+  | {
+      kind: AssistantTurnSegmentKind.Steer;
+      key: string;
+      event: Extract<UnifiedTurnItem, { kind: TurnItemKind.Steer }>["event"];
     };
 
 interface AssistantTurnSegmentOptions {
@@ -173,6 +180,16 @@ export function buildAssistantTurnSegments(
         members.push(member);
         preview = undefined;
       }
+      continue;
+    }
+    // 插队消息是可见边界，必须先收掉当前过程组，两种模式都不参与折叠。
+    if (item.kind === TurnItemKind.Steer) {
+      flush();
+      segments.push({
+        kind: AssistantTurnSegmentKind.Steer,
+        key: item.key,
+        event: item.event,
+      });
       continue;
     }
     if (item.kind === TurnItemKind.Reply) {
@@ -281,6 +298,16 @@ function buildFullAssistantTurnSegments(
           member,
         });
       }
+      continue;
+    }
+    // 完整模式同样保留插队边界，只把当前连续工具组收尾。
+    if (item.kind === TurnItemKind.Steer) {
+      flush();
+      segments.push({
+        kind: AssistantTurnSegmentKind.Steer,
+        key: item.key,
+        event: item.event,
+      });
       continue;
     }
     if (item.kind === TurnItemKind.Reply) {

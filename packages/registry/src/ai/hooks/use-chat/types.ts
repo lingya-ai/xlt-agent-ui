@@ -1,6 +1,8 @@
 import type {AiChatEvent} from './schema';
 import type {AiChatInput, ConversationUserMessage, ConversationMessage} from '@lingya-ai/agents-sdk/browser';
 import type {AgentsClient} from "@lingya-ai/agents-sdk/browser";
+import type {ConversationReference} from './conversation-reference';
+import type {AgentMessagePlacement} from './agent-message-placement';
 
 import type { ChatStreamTransport } from "./chat-stream-transport";
 
@@ -51,7 +53,11 @@ export type PromptVariable = {
 };
 
 /** 尚未提交的 UI 消息允许缺少服务端生成的元数据 */
-export type UserChatMessage = Pick<ConversationUserMessage, 'text' | 'attachments'> & Partial<Pick<ConversationUserMessage, 'executionType'>>;
+export type UserChatMessage = Pick<ConversationUserMessage, 'text' | 'attachments'> &
+  Partial<Pick<ConversationUserMessage, 'executionType'>> & {
+    /** 本条用户消息显式引用的历史会话；只表达意图，不授予读取权限。 */
+    referenceConversations?: ConversationReference[] | null;
+  };
 export type AssistantChatMessage = AiChatEvent;
 
 /**
@@ -64,6 +70,12 @@ export type ChatStreamRecoveryState = "reconnecting" | "rebuilding";
 
 export type ChatItem = {
   executionType?: string;
+  /** 用户消息发送时间或助手本轮终态时间（ISO 8601）。 */
+  createdTime?: string;
+  /** 助手本轮首次进入终态的时间；未终态或旧数据为空。 */
+  terminalTime?: string | null;
+  /** 提交位置：STEER 表示插入当前执行，缺省按排队处理。 */
+  placement?: AgentMessagePlacement;
   parentMessageId?: string | null;
   /** 服务端权威统计；缺失时不可将本地估算伪装为最终值。 */
   processingSteps?: number;

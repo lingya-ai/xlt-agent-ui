@@ -89,6 +89,7 @@ export const conversationPageInputSchema = conversationQueryInputSchema.extend({
   size: z.number().int().min(1).max(100).default(30),
   groupFilter: conversationGroupFilterSchema.default("ALL"),
   groupId: z.number().int().positive().optional(),
+  pinned: z.boolean().optional(),
 });
 export type ConversationPageInput = z.input<typeof conversationPageInputSchema>;
 

@@ -6,15 +6,14 @@ import {cn} from "../../ui/lib/utils";
 import {toast} from "../../ui/components/sonner";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "../../ui/components/tooltip";
 import {useAgentMessages} from "../../i18n/runtime";
-import {cjk} from "@streamdown/cjk";
-import {code} from "@streamdown/code";
-import {math} from "@streamdown/math";
-import {mermaid} from "@streamdown/mermaid";
 import {type ChatItemMessageRole} from "../hooks/use-chat/types";
 import {ChevronLeftIcon, ChevronRightIcon, CopyIcon} from "lucide-react";
 import type {ComponentProps, HTMLAttributes, ReactElement} from "react";
 import {createContext, memo, useContext, useEffect, useState} from "react";
 import {Streamdown} from "streamdown";
+import {detectRichMarkdown, useStreamdownPlugins} from "./streamdown-plugins";
+import {useMermaidOptions} from "./mermaid-options";
+import {linkSafetyConfig} from "./link-safety";
 
 export type MessageProps = HTMLAttributes<HTMLDivElement> & {
   from: ChatItemMessageRole;
@@ -41,6 +40,9 @@ export const MessageContent = ({
   <div
     className={cn(
       "is-user:dark flex w-fit min-w-0 max-w-full flex-col gap-2 overflow-hidden text-sm",
+      // 助手消息里的表格/代码块要能铺满内容列宽，否则会被 w-fit 挤成窄卡片；
+      // 用户气泡保持 w-fit，让短消息仍然贴着文字宽度。
+      "group-[.is-assistant]:w-full",
       "group-[.is-user]:ml-auto group-[.is-user]:rounded-lg group-[.is-user]:bg-secondary group-[.is-user]:px-4 group-[.is-user]:py-3 group-[.is-user]:text-foreground",
       "group-[.is-assistant]:text-foreground",
       className
@@ -185,10 +187,12 @@ export const MessageBranchContent = ({
 
   // Use useEffect to update branches when they change
   useEffect(() => {
-    if (branches.length !== childrenArray.length) {
-      setBranches(childrenArray);
+    // 在副作用内重新归一化 children，避免把每次渲染新建的数组放进依赖。
+    const nextBranches = Array.isArray(children) ? children : [children];
+    if (branches.length !== nextBranches.length) {
+      setBranches(nextBranches);
     }
-  }, [childrenArray, branches, setBranches]);
+  }, [children, branches, setBranches]);
 
   return childrenArray.map((branch, index) => (
     <div
@@ -302,16 +306,31 @@ export const MessageBranchPage = ({
 export type MessageResponseProps = ComponentProps<typeof Streamdown>;
 
 export const MessageResponse = memo(
-  ({className, ...props}: MessageResponseProps) => (
-    <Streamdown
-      className={cn(
-        "size-full [&>*:first-child]:mt-0 [&>*:last-child]:mb-0",
-        className
-      )}
-      plugins={{code, mermaid, math, cjk}}
-      {...props}
-    />
-  ),
+  ({className, children, ...props}: MessageResponseProps) => {
+    // 普通文本消息只挂 cjk；命中代码围栏/公式/流程图特征后才异步补齐重插件。
+    const features = detectRichMarkdown(children);
+    const plugins = useStreamdownPlugins(features);
+    // mermaid 主题跟随应用主题；它是唯一需要重挂载的块（上游按节点缓存图表），
+    // 代码块/公式/表格都是 CSS 变量驱动，换主题不需要重挂载。
+    const {theme: mermaidTheme, options: mermaidOptions} = useMermaidOptions();
+    const remountKey = features.mermaid ? `md-${mermaidTheme}` : undefined;
+
+    return (
+      <Streamdown
+        key={remountKey}
+        className={cn(
+          "sd-compact size-full",
+          className
+        )}
+        plugins={plugins}
+        mermaid={mermaidOptions}
+        linkSafety={linkSafetyConfig}
+        {...props}
+      >
+        {children}
+      </Streamdown>
+    );
+  },
   (prevProps, nextProps) => prevProps.children === nextProps.children
 );
 

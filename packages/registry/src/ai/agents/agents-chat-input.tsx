@@ -1,4 +1,6 @@
 "use client";
+
+import { ChatStopState } from "../hooks/use-chat/chat-control-policy";
 import { AgentGoalBar } from "./agent-goal-bar";
 import {
   AgentGoalPhase,
@@ -31,6 +33,7 @@ import {
   ListIcon,
   ListFilterIcon,
   Loader2Icon,
+  MessageSquareIcon,
   Minimize2Icon,
   XIcon,
   TargetIcon,
@@ -39,6 +42,7 @@ import {
   SquarePenIcon,
 } from "lucide-react";
 import { useAgentMessages } from "../../i18n/runtime";
+import { AiGeneratedLabel } from "../components/ai-generated-label";
 import {
   Attachment,
   AttachmentHoverCard,
@@ -55,6 +59,7 @@ import {
   PromptInputBody,
   PromptInputButton,
   PromptInputFooter,
+  type PromptInputExistingAttachment,
   type PromptInputHandle,
   PromptInputHeader,
   PromptInputMessage,
@@ -63,20 +68,39 @@ import {
   PromptInputTools,
   usePromptInputAttachments,
 } from "../components/prompt-input";
-import { SpeechInput } from "../components/speech-input";
 import { ChatStatusEnum, type FileUIPart } from "../components/types";
+import { VoiceInputButton } from "../components/voice-input-button";
+import { VoiceKeyboardButton } from "../components/voice-keyboard-button";
+import { VoiceRecordingBar } from "../components/voice-recording-bar";
 import {
   type ChatItem,
   type SendCallback,
   type UserChatQuery,
 } from "../hooks/use-chat/types";
+import { AgentMessagePlacementIntent } from "../hooks/use-chat/agent-message-placement";
 import type { TaskProgressContent } from "../hooks/use-chat/schema";
+import { countActiveSubagents } from "../hooks/use-chat/subagent-schema";
 import type { AgentAsyncTask } from "../hooks/use-chat/use-agent-async-tasks";
 import {
   getDefaultModelSelectionKey,
+  type AgentsSpeechConfig,
   type AttachmentExt,
 } from "../hooks/use-chat/use-agents-config";
 import { useUploadChatAttachment } from "../hooks/use-chat/use-upload-chat-attachment";
+import { useChatInputDraft } from "../hooks/use-chat/use-chat-input-draft";
+import { useVoiceInput } from "../hooks/use-chat/use-voice-input";
+import { transcribeSpeech } from "../hooks/use-chat/voice-transcribe-api";
+import type { ChatInputDraftAttachment } from "../lib/chat-input-draft";
+import {
+  DEFAULT_CONVERSATION_REFERENCE_CANDIDATE_LIMIT,
+  MAX_CONVERSATION_REFERENCES,
+  fetchConversationReferenceCandidates,
+  getConversationReferenceLabel,
+  normalizeConversationReferences,
+  toConversationReference,
+  type ConversationReference,
+  type ConversationReferenceCandidate,
+} from "../hooks/use-chat/conversation-reference";
 import { formatTokenRate } from "../lib/token-usage";
 import { usePromptInputFooterLayout } from "./use-prompt-input-footer-layout";
 import { InputSuggestionMenu } from "./input-suggestion-menu";
@@ -84,6 +108,7 @@ import {
   InputMenuSource,
   useInputSuggestionMenu,
 } from "./use-input-suggestion-menu";
+import { findActiveInputSyntax } from "./input-syntax";
 import type {
   AgentsChatInputSuggestionGroup,
   AgentsChatInputSuggestions,
@@ -95,6 +120,7 @@ export type {
 } from "./input-suggestion-types";
 import { AgentModelSelector, type SelectedModel } from "./agent-model-selector";
 import { AgentsChatAsyncTasks } from "./agents-chat-async-tasks";
+import { AgentsChatConversationSchedules } from "./agents-chat-conversation-schedules";
 import { AgentsChatSubagents } from "./agents-chat-subagents";
 import { useOptionalWorkspaceController } from "./workspace-controller";
 import { AgentsChatQueue } from "./agents-chat-queue";
@@ -127,6 +153,9 @@ import { useAiChatContextEvent } from "./events";
 import { TaskProgressPanel } from "./task-progress-panel";
 import { ChatInputMode, useChatInputMode } from "./use-chat-input-mode";
 import { prepareChatAttachmentFiles } from "./chat-attachment-file-name";
+
+/** 引用会话候选的防抖等待：避免每个按键都打一次候选接口。 */
+const REFERENCE_CANDIDATE_DEBOUNCE_MS = 250;
 
 /** 聊天配置：当前选中的模型与是否开启深度思考 */
 export type AgentsChatConfig = {
@@ -175,11 +204,19 @@ export type AgentsChatInputProps = {
   /** 是否在统一菜单中显示通用上下文压缩命令，默认显示。 */
   showContextCompactionCommand?: boolean;
   /** 停止生成时的回调 */
-  onStop?: () => void;
-  /** 清空当前会话并开启新对话 */
-  onRestart?: () => void;
+  onStop?: () => void | Promise<void>;
+  stopPending?: boolean;
+  stopState?: ChatStopState;
+  /**
+   * 菜单「新对话」的动作；缺省时回退实例内部重置（由 `AgentsChat` 注入）。
+   *
+   * 生成中会先调用 `onStop` 再执行本回调，避免只丢弃本地流而后端继续执行。
+   */
+  onNewConversation?: () => void | Promise<void>;
   /** 是否启用语音输入 */
   enableSpeech?: boolean;
+  /** 语音输入能力；包含 ASR 配置 ID 与录音上限 */
+  speechConfig?: AgentsSpeechConfig | null;
   /** 支持的附件上传格式 */
   attachments?: Array<AttachmentExt>;
   /** 当前消息上下文占模型上下文窗口的比例。 */
@@ -203,16 +240,32 @@ export type AgentsChatInputProps = {
   asyncTasks?: readonly AgentAsyncTask[];
   /** 用于在切换会话时重置异步任务贴片的展开状态。 */
   conversationId?: string;
+  /**
+   * 新会话输入框的草稿作用域。
+   *
+   * 新会话没有会话标识，同一个 origin 下若存在多个聊天入口，必须给出能区分入口的稳定值，
+   * 否则不同入口会共用同一份未发送内容。缺省不缓存新会话草稿。
+   */
+  draftScopeKey?: string;
   /** 取消一条仍在等待执行的消息。 */
   onCancelQueuedMessage?: (messageId: string) => Promise<void>;
+  /** 把一条仍在排队的消息插入当前正在执行的回合。 */
+  onSteerQueuedMessage?: (messageId: string) => Promise<void>;
+  /** 是否允许插入当前执行，默认关闭；打开后仍需后端存在活动回合。 */
+  canSteer?: boolean;
   /** 当前会话的最新任务进度快照。 */
   taskProgress?: TaskProgressContent;
   /** 是否显示模型选择器，默认显示。 */
   showModelSelector?: boolean;
   /** 是否显示深度思考开关，默认显示。 */
   showThinkingToggle?: boolean;
-  /** 是否显示菜单内的新对话入口，默认显示。 */
-  showRestart?: boolean;
+  /**
+   * 是否在 `/` 菜单暴露「新对话」，默认关闭。
+   *
+   * 会话级动作应只有一个实现：宿主通过 `onNewConversation` 注入与标题栏按钮相同的处理。
+   * 只有确实没有其他新建入口的页面（例如知识库检索调试）才开启并沿用内部重置。
+   */
+  showNewConversation?: boolean;
   /** 是否显示附件入口，默认显示。 */
   showAttachments?: boolean;
   /** 是否显示工作区入口，默认显示。 */
@@ -225,6 +278,9 @@ export type AgentsChatInputProps = {
 export type UploadResult = {
   status: "uploading" | "success" | "error" | "removed";
   fileId?: number;
+  /** 上传成功时一并记录的名称与类型，草稿恢复时用于重建附件条目。 */
+  filename?: string;
+  mediaType?: string;
 };
 
 /**
@@ -244,8 +300,11 @@ export const AgentsChatInput = ({
   showContextWindowUsage = false,
   showContextCompactionCommand = true,
   onStop,
-  onRestart,
-  enableSpeech = true,
+  stopPending = false,
+  stopState = ChatStopState.Idle,
+  onNewConversation,
+  enableSpeech = false,
+  speechConfig = null,
   attachments,
   messageContextUsageRatio,
   contextUsageLoading = false,
@@ -256,11 +315,14 @@ export const AgentsChatInput = ({
   queuedMessages = [],
   asyncTasks = [],
   conversationId,
+  draftScopeKey,
   onCancelQueuedMessage,
+  onSteerQueuedMessage,
+  canSteer = false,
   taskProgress,
   showModelSelector = true,
   showThinkingToggle = true,
-  showRestart = true,
+  showNewConversation = false,
   showAttachments = true,
   showWorkspace = true,
   workspaceLabel,
@@ -272,6 +334,7 @@ export const AgentsChatInput = ({
   const { chatInputTextInsertEvent } = useAiChatContextEvent();
   const workspaceController = useOptionalWorkspaceController();
   const subagents = workspaceController?.subagents;
+  const schedules = workspaceController?.schedules;
   const handleOpenSubagents = () => {
     workspaceController?.showSubagents();
     void subagents?.refresh();
@@ -323,6 +386,61 @@ export const AgentsChatInput = ({
     new Map(),
   );
 
+  // 本条消息要引用的历史会话：只影响提交字段，不授予读取权限。
+  const [referencedConversations, setReferencedConversations] = useState<
+    ConversationReference[]
+  >([]);
+
+  // PromptInput 的命令式句柄，用于在 onConversationStart 中清空附件
+  const promptInputRef = useRef<PromptInputHandle>(null);
+
+  // 草稿里的附件引用：只有上传成功的附件才能在不重新上传的情况下恢复。
+  const draftAttachments = Array.from(uploadResults.values()).flatMap(
+    (result): ChatInputDraftAttachment[] =>
+      result.status === "success" && result.fileId != null && result.filename
+        ? [
+            {
+              fileId: result.fileId,
+              filename: result.filename,
+              mediaType: result.mediaType ?? "",
+            },
+          ]
+        : [],
+  );
+
+  /**
+   * 恢复草稿附件：先移除当前附件，再把服务端文件引用补回输入框。
+   *
+   * 切换会话时同样走这里，目标会话没有附件草稿就清空，避免上一个会话的附件串台。
+   */
+  const restoreDraftAttachments = useCallback(
+    (restored: readonly ChatInputDraftAttachment[]) => {
+      promptInputRef.current?.clear();
+      uploadResultsRef.current.clear();
+      activeUploadsRef.current.clear();
+      setIsUploading(false);
+      const entries: PromptInputExistingAttachment[] = [];
+      for (const attachment of restored) {
+        const id = `draft:${attachment.fileId}`;
+        entries.push({
+          id,
+          fileId: attachment.fileId,
+          filename: attachment.filename,
+          mediaType: attachment.mediaType,
+        });
+        uploadResultsRef.current.set(id, {
+          status: "success",
+          fileId: attachment.fileId,
+          filename: attachment.filename,
+          mediaType: attachment.mediaType,
+        });
+      }
+      setUploadResults(new Map(uploadResultsRef.current));
+      promptInputRef.current?.addExistingAttachments(entries);
+    },
+    [],
+  );
+
   const { mode, planMode, goalMode, selectMode, markSubmitted } =
     useChatInputMode(
       conversationId,
@@ -330,8 +448,19 @@ export const AgentsChatInput = ({
       Boolean(text.trim()) || uploadResults.size > 0,
     );
 
-  // PromptInput 的命令式句柄，用于在 onConversationStart 中清空附件
-  const promptInputRef = useRef<PromptInputHandle>(null);
+  // 输入框草稿缓存：切换会话或刷新后恢复未发送内容，发送成功后失效。
+  const { clearDraft, flushDraft } = useChatInputDraft({
+    conversationId,
+    draftScope: draftScopeKey,
+    text,
+    attachments: draftAttachments,
+    onRestore: (restored) => {
+      setText(restored);
+      setCursor({ start: restored.length, end: restored.length });
+    },
+    onRestoreAttachments: restoreDraftAttachments,
+  });
+
   const inputContainerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const compactingContextRef = useRef(false);
@@ -355,9 +484,9 @@ export const AgentsChatInput = ({
   const hasContextUsage =
     messageContextUsageRatio != null &&
     Number.isFinite(messageContextUsageRatio);
+  // 直接展示后端返回的比例，不做归一化：上下文超出模型窗口时会大于 100%。
   const contextUsagePercentage = hasContextUsage
-    ? (formatTokenRate(Math.min(Math.max(messageContextUsageRatio, 0), 1)) ??
-      "0%")
+    ? (formatTokenRate(messageContextUsageRatio) ?? "0%")
     : null;
   const contextUsagePending = !hasContextUsage && contextUsageLoading;
   const contextCommandState = getContextCompactionCommandState({
@@ -396,37 +525,104 @@ export const AgentsChatInput = ({
           },
         ]
       : [];
+
+  // `@` 独占引用会话：触发符之外的 query 一律不查询候选接口。
+  const referenceSyntax = findActiveInputSyntax(text, cursor.start, cursor.end);
+  const referenceQuery =
+    referenceSyntax?.trigger === "@" ? referenceSyntax.query : null;
+  const referenceKeyword = referenceQuery?.trim() ?? "";
+  const [referenceCandidates, setReferenceCandidates] = useState<
+    ConversationReferenceCandidate[]
+  >([]);
+
+  useEffect(() => {
+    if (referenceQuery === null || !access.canWrite) {
+      // 保留同一引用，避免无候选时因空数组身份变化触发多余渲染。
+      setReferenceCandidates((current) => (current.length === 0 ? current : []));
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      void fetchConversationReferenceCandidates(httpClient, {
+        ...(conversationId ? { currentConversationId: conversationId } : {}),
+        ...(referenceKeyword ? { query: referenceKeyword } : {}),
+        limit: DEFAULT_CONVERSATION_REFERENCE_CANDIDATE_LIMIT,
+      })
+        .then((response) => {
+          if (!cancelled) setReferenceCandidates(response.records);
+        })
+        .catch(() => {
+          // 候选读取失败时保持空列表，输入框与既有关闭态不受影响。
+          if (!cancelled) setReferenceCandidates([]);
+        });
+    }, REFERENCE_CANDIDATE_DEBOUNCE_MS);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [referenceQuery, referenceKeyword, conversationId, httpClient, access.canWrite]);
+
+  const toggleReferencedConversation = useCallback(
+    (candidate: ConversationReferenceCandidate) => {
+      const reference = toConversationReference(candidate);
+      setReferencedConversations((current) => {
+        if (current.some((item) => item.id === reference.id)) {
+          return current.filter((item) => item.id !== reference.id);
+        }
+        if (current.length >= MAX_CONVERSATION_REFERENCES) return current;
+        return [...current, reference];
+      });
+    },
+    [],
+  );
+
+  const removeReferencedConversation = useCallback((id: string) => {
+    setReferencedConversations((current) =>
+      current.filter((item) => item.id !== id),
+    );
+  }, []);
+
+  // 引用是逐条消息的意图，切换会话后不保留上一条消息的选择。
+  useEffect(() => {
+    setReferencedConversations([]);
+  }, [conversationId]);
+
+  const referenceSuggestionGroup: AgentsChatInputSuggestionGroup | null =
+    referenceQuery === null
+      ? null
+      : {
+          id: "conversation-references",
+          label: t.referenceGroup,
+          triggers: ["@"],
+          items: referenceCandidates.map((candidate) => {
+            const selected = referencedConversations.some(
+              (item) => item.id === candidate.conversationId,
+            );
+            const reachLimit =
+              !selected &&
+              referencedConversations.length >= MAX_CONVERSATION_REFERENCES;
+            const label =
+              candidate.title.trim() || candidate.conversationId;
+            return {
+              id: `conversation:${candidate.conversationId}`,
+              label,
+              description: candidate.conversationId,
+              searchTitle: label,
+              searchDescription: candidate.conversationId,
+              // 服务端已按 query 过滤过，把原词并入关键词可避免本地搜索二次误筛。
+              searchKeywords: referenceKeyword ? [referenceKeyword] : undefined,
+              searchText: `${candidate.title} ${candidate.conversationId}`,
+              selected,
+              disabled: isGenerating || !access.canWrite || reachLimit,
+              onSelect: () => toggleReferencedConversation(candidate),
+            };
+          }),
+        };
+
   const suggestionGroups: AgentsChatInputSuggestionGroup[] = [
-    ...(showRestart && onRestart
-      ? [
-          {
-            id: "conversation-actions",
-            label: t.conversationGroup,
-            triggers: ["/" as const],
-            items: [
-              {
-                id: "new-conversation",
-                label: t.newConversation,
-                searchText: `${t.newConversation.value} new conversation restart`,
-                icon: <SquarePenIcon aria-hidden="true" />,
-                disabled: !access.canSubmit,
-                focusInputAfterSelect: false,
-                onSelect: () => {
-                  access.requireAccess("submit");
-                  onRestart();
-                },
-              },
-            ],
-          },
-        ]
-      : []),
-    ...(inputSuggestions?.groups ?? []).map((group) => ({
-      ...group,
-      items: group.items.map((item) => ({
-        ...item,
-        disabled: item.disabled || capabilityControlsDisabled,
-      })),
-    })),
+    ...(referenceSuggestionGroup ? [referenceSuggestionGroup] : []),
     {
       id: "message-mode",
       label: t.modeForNextMessage,
@@ -463,6 +659,46 @@ export const AgentsChatInput = ({
       ],
     },
     ...contextSuggestionGroups,
+    ...(showNewConversation && onNewConversation
+      ? [
+          {
+            id: "conversation-actions",
+            label: t.conversationGroup,
+            triggers: ["/" as const],
+            items: [
+              {
+                id: "new-conversation",
+                label: t.newConversation,
+                searchText: `${t.newConversation.value} new conversation restart`,
+                icon: <SquarePenIcon aria-hidden="true" />,
+                disabled: !access.canSubmit,
+                focusInputAfterSelect: false,
+                onSelect: () => {
+                  access.requireAccess("submit");
+                  // 生成中先发停止请求，避免只丢弃本地流而后端继续执行同一条回复。
+                  void (async () => {
+                    if (isResponding && onStop) await onStop();
+                    await onNewConversation();
+                  })().catch((error: unknown) => {
+                    toast.error(
+                      error instanceof Error && error.message
+                        ? error.message
+                        : t.newConversationFailed.value,
+                    );
+                  });
+                },
+              },
+            ],
+          },
+        ]
+      : []),
+    ...(inputSuggestions?.groups ?? []).map((group) => ({
+      ...group,
+      items: group.items.map((item) => ({
+        ...item,
+        disabled: item.disabled || capabilityControlsDisabled,
+      })),
+    })),
     ...(messageView
       ? [
           {
@@ -632,13 +868,67 @@ export const AgentsChatInput = ({
     setText((prev) => (prev ? `${prev} ${transcript}` : transcript));
   }, []);
 
+  // 录音转文字：资源在手势内准备，长按开始、松手提交；成功后回填输入框并退出录音态。
+  const uploadVoiceFile = useUploadChatAttachment(
+    httpClient,
+    () => access.requireAccess("attachmentWrite"),
+    "ai-chat-voice",
+  );
+  const [voiceMode, setVoiceMode] = useState(false);
+  const speechAvailable = enableSpeech && Boolean(speechConfig);
+  const voice = useVoiceInput({
+    maxDurationMillis: speechConfig?.maxDurationMillis ?? 60_000,
+    upload: uploadVoiceFile,
+    transcribe: async ({ fileId, audio }) => {
+      const output = await transcribeSpeech(httpClient, {
+        fileId,
+        asrConfigId: speechConfig?.asrConfigId ?? null,
+        audio,
+        clientRequestId: createVoiceRequestId(),
+      });
+      return output.text ?? "";
+    },
+    onResult: (transcript) => {
+      handleTranscriptionChange(transcript);
+      setVoiceMode(false);
+    },
+  });
+  const {
+    release: releaseVoice,
+    prepare: prepareVoice,
+    cancel: cancelVoice,
+  } = voice;
+  useEffect(() => {
+    if (!voiceMode) releaseVoice();
+  }, [voiceMode, releaseVoice]);
+  const handleEnterVoiceMode = useCallback(async () => {
+    access.requireAccess("execute");
+    const prepared = await prepareVoice();
+    if (prepared) setVoiceMode(true);
+  }, [access, prepareVoice]);
+  const handleExitVoiceMode = useCallback(() => {
+    cancelVoice();
+    releaseVoice();
+    setVoiceMode(false);
+    // 切回键盘后由输入框接管焦点，用户不必再点一次才能打字。
+    requestAnimationFrame(() => textareaRef.current?.focus());
+  }, [cancelVoice, releaseVoice]);
   // 防重复提交标记（ref 同步读取，避免 React 批量更新期间多次触发）
   const submittingRef = useRef(false);
+  /**
+   * 本次提交是否要求「若进入排队则插入当前执行」。
+   *
+   * 只在真正触发提交时置位，并由 `handleSubmit` 首行消费，避免脏意图串到下一次发送。
+   */
+  const steerNextSubmitRef = useRef(false);
 
-  // 提交消息：query 必须包含非空白文本，更新状态并调用 onSubmit，清空输入
+  // 提交消息：文本或附件至少一个；只有附件时 query 为空串，仍按合法消息提交。
   const handleSubmit = async (
     message: PromptInputMessage,
   ): Promise<void | false> => {
+    // 意图必须最先消费：后续任何 early return 都不能把它留给下一次提交。
+    const steerRequested = steerNextSubmitRef.current;
+    steerNextSubmitRef.current = false;
     access.requireAccess("submit");
     if (submissionBlocked) return false;
     if (submittingRef.current || awaitingPlanApproval) return;
@@ -652,7 +942,7 @@ export const AgentsChatInput = ({
     const query = message.text.trim();
     const hasAttachments = Boolean(message.files?.length);
 
-    if (!query) return;
+    if (!query && !hasAttachments) return;
 
     // 确保无附件正在上传
     if (activeUploadsRef.current.size > 0) return;
@@ -684,6 +974,17 @@ export const AgentsChatInput = ({
         {
           query,
           files,
+          ...(referencedConversations.length > 0
+            ? {
+                referenceConversations: normalizeConversationReferences(
+                  referencedConversations,
+                ),
+              }
+            : {}),
+          // 缺省不发送该字段，普通发送的请求体保持与改造前一致。
+          ...(steerRequested
+            ? { placement: AgentMessagePlacementIntent.STEER }
+            : {}),
         },
         {
           model: selectedModel,
@@ -702,16 +1003,21 @@ export const AgentsChatInput = ({
       );
 
       markSubmitted();
-      // POST 被后端接纳即清空本次快照；排队和流式执行继续由 useChat 在后台管理。
+      // 后端已接纳本条消息：先让草稿缓存失效，再清空输入快照。
+      // 排队和流式执行继续由 useChat 在后台管理。
+      clearDraft();
       setText("");
       setCursor({ start: 0, end: 0 });
       uploadResultsRef.current.clear();
       activeUploadsRef.current.clear();
       setUploadResults(new Map());
+      setReferencedConversations([]);
       promptInputRef.current?.clear();
       setStatus(ChatStatusEnum.READY);
     } catch (error) {
       setStatus(ChatStatusEnum.READY);
+      // 发送失败保留输入，并立即回写草稿，切走再回来仍可继续编辑。
+      flushDraft();
       throw error;
     } finally {
       submittingRef.current = false;
@@ -720,18 +1026,47 @@ export const AgentsChatInput = ({
 
   // 提交状态只覆盖当前 POST；Agent 执行期间仍保留正常发送能力。
   const effectiveStatus = status;
+  // 草稿内容 = 非空白文本或已上传附件：只有附件时也允许发送。
   const hasDraftContent = Boolean(text.trim()) || uploadResults.size > 0;
-  const hasQuery = Boolean(text.trim());
   const shouldShowStop = isResponding && !hasDraftContent && Boolean(onStop);
   const isSubmitDisabled = useMemo(
     () =>
       submissionBlocked ||
       !access.canSubmit ||
       isGenerating ||
-      !hasQuery ||
+      !hasDraftContent ||
       isUploading,
-    [submissionBlocked, access.canSubmit, isGenerating, hasQuery, isUploading],
+    [submissionBlocked, access.canSubmit, isGenerating, hasDraftContent, isUploading],
   );
+
+  // 插队属于 execute 动作；宿主可用 canSteer 关闭。
+  const canSteerSubmitted = canSteer && access.canExecute;
+
+  /**
+   * 输入框键盘入口：菜单优先，其次处理「Ctrl/Cmd+Enter 发送并请求插入当前执行」。
+   *
+   * 只接管按键，不复制发送逻辑：置位意图后仍走 `form.requestSubmit()` 的同一条提交链路，
+   * 附件转换、清空草稿等行为保持不变。
+   */
+  const handleTextareaKeyDown: React.KeyboardEventHandler<
+    HTMLTextAreaElement
+  > = (event) => {
+    menu.handleKeyDown(event);
+    // 菜单已处理（含 Enter 选中候选项）时不再触发发送。
+    if (event.defaultPrevented) return;
+
+    if (!canSteerSubmitted) return;
+    if (event.key !== "Enter" || event.shiftKey) return;
+    if (!(event.metaKey || event.ctrlKey)) return;
+    // 输入法组字中的回车用于确认候选，不能当作提交。
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    // 与发送按钮共用同一套禁用判定，避免出现第二套门禁。
+    if (isSubmitDisabled) return;
+
+    event.preventDefault();
+    steerNextSubmitRef.current = true;
+    event.currentTarget.form?.requestSubmit();
+  };
 
   // 附件类型限制：将 AttachmentExt[] 转为 HTML accept 属性格式（MIME 类型列表）
   const accept = useMemo(
@@ -774,13 +1109,21 @@ export const AgentsChatInput = ({
 
   const hasQueuedMessages = queuedMessages.length > 0;
   const hasAsyncTasks = asyncTasks.length > 0;
-  const hasSubagents = (subagents?.activeCount ?? 0) > 0;
+  const hasSchedules = Boolean(schedules?.available && schedules.waitingCount > 0);
+  // 只有存在仍在执行（含等待）的子智能体或协作子会话时才显示贴片；
+  // 全部结束后贴片隐藏，终态历史仍可在工作区中查看。
+  const hasSubagents =
+    countActiveSubagents(
+      subagents?.tasks ?? [],
+      subagents?.collaborationChildren ?? [],
+    ) > 0;
   const hasGoalBar = Boolean(
     goalAvailable &&
       goalController?.goal &&
       goalController.goal.phase !== AgentGoalPhase.Complete,
   );
   const hasStatusPanel =
+    hasSchedules ||
     hasQueuedMessages ||
     hasAsyncTasks ||
     hasSubagents ||
@@ -794,6 +1137,14 @@ export const AgentsChatInput = ({
         hidden={!hasStatusPanel}
         className="mx-2 rounded-t-lg border border-b-0 border-input bg-background pb-2"
       >
+        <AgentsChatConversationSchedules />
+        {hasSchedules &&
+          (hasAsyncTasks ||
+            hasSubagents ||
+            Boolean(taskProgress) ||
+            hasGoalBar ||
+            Boolean(goalController?.error) ||
+            hasQueuedMessages) && <Separator />}
         <AgentsChatAsyncTasks
           key={`async-tasks:${conversationId ?? "new"}`}
           tasks={asyncTasks}
@@ -838,6 +1189,8 @@ export const AgentsChatInput = ({
           messages={queuedMessages}
           canCancel={access.canExecute}
           onCancel={onCancelQueuedMessage}
+          canSteer={canSteer}
+          onSteer={onSteerQueuedMessage}
           variant="embedded"
         />
       </div>
@@ -847,8 +1200,10 @@ export const AgentsChatInput = ({
             type="button"
             variant="outline"
             size="sm"
-            disabled={!access.canExecute}
-            onClick={onStop}
+            disabled={!access.canExecute || stopPending}
+            onClick={() => {
+              void Promise.resolve(onStop()).catch(() => undefined);
+            }}
           >
             <SquareIcon aria-hidden="true" />
             {t.stopGeneration}
@@ -886,15 +1241,21 @@ export const AgentsChatInput = ({
                     uploadResults={uploadResults}
                   />
                 </Suspense>
+                <PromptInputReferencesDisplay
+                  references={referencedConversations}
+                  onRemove={removeReferencedConversation}
+                  disabled={capabilityControlsDisabled}
+                />
                 {renderHeader?.({ disabled: isGenerating || !access.canWrite })}
                 <PromptInputBody>
                   <PromptInputTextarea
                     maxHeight={200}
                     placeholder={placeholder}
                     ref={textareaRef}
+                    hidden={voiceMode}
                     onChange={handleTextChange}
                     onClick={handleTextSelection}
-                    onKeyDown={menu.handleKeyDown}
+                    onKeyDown={handleTextareaKeyDown}
                     onKeyUp={handleTextSelection}
                     onSelect={handleTextSelection}
                     value={text}
@@ -912,6 +1273,19 @@ export const AgentsChatInput = ({
                         : undefined
                     }
                   />
+                  {voiceMode && (
+                    <VoiceRecordingBar
+                      state={voice.state}
+                      elapsedMillis={voice.elapsedMillis}
+                      maxDurationMillis={speechConfig?.maxDurationMillis ?? 60_000}
+                      error={voice.error}
+                      onStart={voice.start}
+                      onEnd={() => {
+                        void voice.stop();
+                      }}
+                      onAbort={voice.cancel}
+                    />
+                  )}
                 </PromptInputBody>
                 <PromptInputFooter
                   ref={footerRef}
@@ -1037,14 +1411,6 @@ export const AgentsChatInput = ({
                           className="min-w-28 max-w-40 shrink-0"
                         />
                       )}
-                      {enableSpeech && (
-                        <SpeechInput
-                          className="shrink-0"
-                          onTranscriptionChange={handleTranscriptionChange}
-                          size="icon-sm"
-                          variant="ghost"
-                        />
-                      )}
                       {showContextWindowUsage && hasContextUsage && (
                         <MessageContextUsageRing
                           isResponding={isResponding}
@@ -1055,26 +1421,65 @@ export const AgentsChatInput = ({
                           }
                         />
                       )}
-                      {shouldShowStop ? (
+                      {voiceMode ? (
+                        // 录音态占住原语音入口的位置：点这里的键盘按钮即退出录音态回到文字输入。
+                        <VoiceKeyboardButton
+                          label={t.voiceSwitchToKeyboard.value}
+                          onClick={handleExitVoiceMode}
+                        />
+                      ) : shouldShowStop ? (
                         <PromptInputButton
                           type="button"
-                          aria-label={t.stopGeneration.value}
-                          title={t.stopGeneration.value}
-                          disabled={!access.canExecute}
+                          aria-label={
+                            stopState === ChatStopState.Requesting
+                              ? t.stopRequesting.value
+                              : stopState === ChatStopState.AwaitingTerminal
+                                ? t.stopSubmitted.value
+                                : t.stopGeneration.value
+                          }
+                          title={
+                            stopState === ChatStopState.Requesting
+                              ? t.stopRequesting.value
+                              : stopState === ChatStopState.AwaitingTerminal
+                                ? t.stopSubmitted.value
+                                : t.stopGeneration.value
+                          }
+                          disabled={!access.canExecute || stopPending}
+                          aria-busy={stopPending}
                           onClick={() => {
                             access.requireAccess("execute");
-                            onStop?.();
+                            void Promise.resolve(onStop?.()).catch(
+                              () => undefined,
+                            );
                           }}
                           size="icon-sm"
                           variant="outline"
                         >
-                          <SquareIcon className="size-4" />
+                          {stopPending ? (
+                            <Loader2Icon className="size-4 animate-spin" />
+                          ) : (
+                            <SquareIcon className="size-4" />
+                          )}
                         </PromptInputButton>
+                      ) : !hasDraftContent && speechAvailable ? (
+                        <VoiceInputButton
+                          label={t.voiceInput.value}
+                          disabled={!access.canExecute}
+                          onClick={() => {
+                            void handleEnterVoiceMode();
+                          }}
+                        />
                       ) : (
                         <PromptInputSubmit
                           disabled={isSubmitDisabled}
                           status={effectiveStatus}
                           variant="brand"
+                          // 只有插队能力可用时才提示组合键，避免出现按了也没效果的说明。
+                          title={
+                            canSteerSubmitted
+                              ? t.submitWithSteer.value
+                              : undefined
+                          }
                         />
                       )}
                     </div>
@@ -1145,6 +1550,11 @@ export const AgentsChatInput = ({
           )}
         </Popover>
       </div>
+      {/*
+        GB 45438—2025 交互场景界面显式标识：放在输入框底部、且不受「等待计划审批时隐藏输入框」影响，
+        保证对话界面持续可见。不提供关闭入口，也不随生成状态切换。
+      */}
+      <AiGeneratedLabel />
       <AlertDialog
         open={compactConfirmOpen}
         onOpenChange={handleCompactConfirmOpenChange}
@@ -1202,6 +1612,9 @@ function AttachmentUploadTracker({
   const t = useAgentMessages("agents-chat-input");
   const attachments = usePromptInputAttachments();
   const seenRef = useRef(new Set<string>());
+  // 上传期间附件可能被移除：异步结果只在附件仍然存在时回写
+  const currentIdsRef = useRef<Set<string>>(new Set());
+  currentIdsRef.current = new Set(attachments.files.map((file) => file.id));
 
   useEffect(() => {
     if (!uploadFileAttachment) {
@@ -1217,6 +1630,17 @@ function AttachmentUploadTracker({
       if (seenRef.current.has(file.id)) continue;
       seenRef.current.add(file.id);
 
+      // 草稿恢复的附件已经在服务端，直接沿用文件 ID，不再重复上传
+      if (file.fileId != null) {
+        onStateChange(file.id, {
+          status: "success",
+          fileId: file.fileId,
+          filename: file.filename,
+          mediaType: file.mediaType,
+        });
+        continue;
+      }
+
       onStateChange(file.id, { status: "uploading" });
 
       // 从 blob URL 恢复 File 对象并上传
@@ -1228,9 +1652,17 @@ function AttachmentUploadTracker({
         )
         .then((fileObj) => uploadFileAttachment(fileObj))
         .then((fileId) => {
-          onStateChange(file.id, { status: "success", fileId });
+          if (!currentIdsRef.current.has(file.id)) return;
+          onStateChange(file.id, {
+            status: "success",
+            fileId,
+            filename: file.filename,
+            mediaType: file.mediaType,
+          });
         })
         .catch((error) => {
+          // 附件已被移除时不再提示失败，避免为已放弃的文件弹错误
+          if (!currentIdsRef.current.has(file.id)) return;
           console.error("文件上传失败:", error);
           toast.error(t.fileUploadError);
           onStateChange(file.id, { status: "error" });
@@ -1344,6 +1776,61 @@ const PromptInputAttachmentsDisplay = ({
     </PromptInputHeader>
   );
 };
+
+/** 在输入框头部展示本条消息引用的历史会话，支持单个移除 */
+const PromptInputReferencesDisplay = ({
+  references,
+  onRemove,
+  disabled,
+}: {
+  references: readonly ConversationReference[];
+  onRemove: (id: string) => void;
+  disabled: boolean;
+}) => {
+  const t = useAgentMessages("agents-chat-input");
+
+  if (references.length === 0) {
+    return null;
+  }
+
+  return (
+    <PromptInputHeader className="items-start gap-2 pb-0">
+      <div
+        aria-label={t.referenceGroup.value}
+        className="flex flex-wrap items-center gap-1"
+        role="group"
+      >
+        {references.map((reference) => {
+          const label = getConversationReferenceLabel(reference);
+          return (
+            <span
+              className="inline-flex max-w-48 items-center gap-1 rounded-md border border-border bg-muted px-2 py-1 text-xs text-foreground"
+              key={reference.id}
+              title={label}
+            >
+              <MessageSquareIcon
+                aria-hidden="true"
+                className="size-3 shrink-0"
+              />
+              <span className="truncate">{label}</span>
+              <button
+                aria-label={t.removeReference.value}
+                className="shrink-0 rounded p-0.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={disabled}
+                onClick={() => onRemove(reference.id)}
+                title={t.removeReference.value}
+                type="button"
+              >
+                <XIcon aria-hidden="true" className="size-3" />
+              </button>
+            </span>
+          );
+        })}
+      </div>
+    </PromptInputHeader>
+  );
+};
+
 /** 单个附件项：预览 + 上传状态 + 删除按钮，图片/视频支持 HoverCard 悬停预览 */
 const AttachmentItem = ({
   attachment,
@@ -1365,8 +1852,11 @@ const AttachmentItem = ({
   const isUploading = uploadStatus === "uploading";
   const isError = uploadStatus === "error";
   const mediaCategory = getMediaCategory(attachment);
+  // 草稿恢复的附件只有服务端引用，没有本地预览地址，不再提供悬停预览
   const isPreviewable =
-    (mediaCategory === "image" || mediaCategory === "video") && !isError;
+    (mediaCategory === "image" || mediaCategory === "video") &&
+    !isError &&
+    Boolean(attachment.url);
 
   const content = (
     <Attachment
@@ -1417,3 +1907,13 @@ const AttachmentItem = ({
     </AttachmentHoverCard>
   );
 };
+
+/**
+ * 生成转写幂等键；仅在浏览器支持时提供。
+ */
+function createVoiceRequestId(): string | undefined {
+  if (typeof crypto === "undefined" || !("randomUUID" in crypto)) {
+    return undefined;
+  }
+  return crypto.randomUUID();
+}

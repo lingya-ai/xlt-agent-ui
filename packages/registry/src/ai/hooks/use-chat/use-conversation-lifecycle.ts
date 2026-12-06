@@ -94,6 +94,8 @@ export function useConversationLifecycle({
   const status =
     snapshot && snapshot.id === conversationId ? snapshot.status : undefined;
   return {
+    /** 是否已拿到该会话的权威状态；未拿到时执行入口与输入框都只能保守处理。 */
+    resolved: status !== undefined,
     unavailable: enabled && failed && status !== ConversationStatus.ARCHIVED,
     archived: status === ConversationStatus.ARCHIVED,
     blocked:

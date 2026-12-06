@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  closeOtherWorkspacePages,
+  closeWorkspacePage,
+  closeWorkspacePagesToRight,
   createWorkspaceTabsState,
   openWorkspacePage,
-  closeWorkspacePage,
   updateWorkspaceNonFilePages,
   WorkspacePageKind,
   type WorkspacePage,
@@ -112,5 +114,62 @@ describe("工作区标签状态", () => {
     expect(state.activeTabKey).toBe("home");
     state = closeWorkspacePage(state, "non-file:HTML_PAGE:1");
     expect(updateWorkspaceNonFilePages(state, [artifact]).tabs).toHaveLength(1);
+  });
+});
+
+/** 构造开始页、列表页和两个文件标签的初始状态。 */
+function createTabsState(activeTabKey: string) {
+  let state = openWorkspacePage(
+    createWorkspaceTabsState(),
+    page(WorkspacePageKind.Artifacts),
+  );
+  state = openWorkspacePage(state, file(1));
+  state = openWorkspacePage(state, file(2));
+  return { ...state, activeTabKey };
+}
+
+describe("工作区标签的批量关闭", () => {
+  it("关闭其他只保留开始页与目标标签，焦点回到目标标签", () => {
+    const next = closeOtherWorkspacePages(createTabsState("file:2"), "file:1");
+    expect(next.tabs.map((item) => item.key)).toEqual(["home", "file:1"]);
+    expect(next.activeTabKey).toBe("file:1");
+  });
+
+  it("关闭其他时保留仍然存在的活动标签", () => {
+    const next = closeOtherWorkspacePages(createTabsState("file:1"), "file:1");
+    expect(next.tabs.map((item) => item.key)).toEqual(["home", "file:1"]);
+    expect(next.activeTabKey).toBe("file:1");
+  });
+
+  it("没有其他标签或目标标签不存在时返回原状态", () => {
+    const state = createTabsState("home");
+    let onlyHome = closeWorkspacePage(
+      closeWorkspacePage(state, "file:2"),
+      "file:1",
+    );
+    onlyHome = closeWorkspacePage(onlyHome, "artifacts");
+    expect(closeOtherWorkspacePages(onlyHome, "home")).toBe(onlyHome);
+    expect(closeOtherWorkspacePages(state, "missing")).toBe(state);
+  });
+
+  it("关闭右侧只保留目标标签及其左侧标签，焦点回退到目标标签", () => {
+    const next = closeWorkspacePagesToRight(
+      createTabsState("file:2"),
+      "artifacts",
+    );
+    expect(next.tabs.map((item) => item.key)).toEqual(["home", "artifacts"]);
+    expect(next.activeTabKey).toBe("artifacts");
+  });
+
+  it("关闭右侧时保留仍存在的活动标签", () => {
+    const next = closeWorkspacePagesToRight(createTabsState("home"), "artifacts");
+    expect(next.tabs.map((item) => item.key)).toEqual(["home", "artifacts"]);
+    expect(next.activeTabKey).toBe("home");
+  });
+
+  it("目标标签已在最右侧或不存在时返回原状态", () => {
+    const state = createTabsState("file:2");
+    expect(closeWorkspacePagesToRight(state, "file:2")).toBe(state);
+    expect(closeWorkspacePagesToRight(state, "missing")).toBe(state);
   });
 });

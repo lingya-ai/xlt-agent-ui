@@ -5,7 +5,7 @@ import {useAiChatRequestSignal} from "../../agents/context";
 import type { ConversationConfig } from "./use-conversation-config";
 
 import type {AgentsConfig, DefaultModel} from "@lingya-ai/agents-sdk/browser";
-export type {AgentsConfig, DefaultModel, ModelKeyGroup, ChatModelConfig as AiChatModelConfig, ModelConfig as AgentsModelConfig, AttachmentExtension as AttachmentExt} from "@lingya-ai/agents-sdk/browser";
+export type {AgentsConfig, DefaultModel, ModelKeyGroup, ChatModelConfig as AiChatModelConfig, ModelConfig as AgentsModelConfig, AttachmentExtension as AttachmentExt, AgentsSpeechConfig, ConversationScheduleConfig} from "@lingya-ai/agents-sdk/browser";
 
 /**
  * 将会话最近使用的模型与当前 Agent 可用模型合并为前端实际配置。

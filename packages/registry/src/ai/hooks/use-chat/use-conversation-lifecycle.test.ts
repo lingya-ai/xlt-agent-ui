@@ -34,7 +34,9 @@ it("归档历史先关闭发送，取消归档确认后恢复可写", async () =
     }),
   );
   expect(result.current.blocked).toBe(true);
+  expect(result.current.resolved).toBe(false);
   await waitFor(() => expect(result.current.archived).toBe(true));
+  expect(result.current.resolved).toBe(true);
   expect(get).toHaveBeenCalledWith(
     "a",
     {signal: undefined},

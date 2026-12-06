@@ -110,6 +110,7 @@ export function ToolAwaitingInput({
     useState(questionDetails);
   const [currentOptions, setCurrentOptions] = useState<(AskUserQuestionOption | string)[]>(options);
   const [currentMultiple, setCurrentMultiple] = useState(multiple);
+  const selectionModeLabel = currentMultiple ? t.multipleChoice : t.singleChoice;
   const [answeredSelectedOptions, setAnsweredSelectedOptions] = useState(
     completedSelectedOptions ?? [],
   );
@@ -231,6 +232,7 @@ export function ToolAwaitingInput({
         <QuestionHeading
           question={currentQuestion}
           questionDetails={currentQuestionDetails}
+          selectionModeLabel={selectionModeLabel}
         />
         <ReadonlyQuestionOptions
           options={options}
@@ -255,6 +257,7 @@ export function ToolAwaitingInput({
         <QuestionHeading
           question={currentQuestion}
           questionDetails={currentQuestionDetails}
+          selectionModeLabel={selectionModeLabel}
         />
         <ReadonlyQuestionOptions
           options={options}
@@ -275,6 +278,7 @@ export function ToolAwaitingInput({
         <QuestionHeading
           question={currentQuestion}
           questionDetails={currentQuestionDetails}
+          selectionModeLabel={selectionModeLabel}
         />
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Loader2 className="size-4 animate-spin" />
@@ -290,6 +294,7 @@ export function ToolAwaitingInput({
         <QuestionHeading
           question={currentQuestion}
           questionDetails={currentQuestionDetails}
+          selectionModeLabel={selectionModeLabel}
         />
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <ClockIcon className="size-4 shrink-0" />
@@ -305,6 +310,7 @@ export function ToolAwaitingInput({
         <QuestionHeading
           question={currentQuestion}
           questionDetails={currentQuestionDetails}
+          selectionModeLabel={selectionModeLabel}
         />
         <div className="flex items-center gap-2 text-sm text-destructive">
           <TriangleAlertIcon className="size-4 shrink-0" />
@@ -389,13 +395,22 @@ function ReadonlyQuestionOptions({
 function QuestionHeading({
   question,
   questionDetails,
+  selectionModeLabel,
 }: {
   question: string;
   questionDetails: string;
+  selectionModeLabel: ReactNode;
 }) {
   return (
     <>
-      <AlertTitle className="text-sm font-medium">{question}</AlertTitle>
+      <AlertTitle className="line-clamp-none text-sm font-medium">
+        <div className="flex items-start gap-2">
+          <Badge variant="outline">{selectionModeLabel}</Badge>
+          <span className="min-w-0 whitespace-pre-wrap break-words">
+            {question}
+          </span>
+        </div>
+      </AlertTitle>
       {Boolean(questionDetails.trim()) && (
         <AlertDescription className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
           {questionDetails}

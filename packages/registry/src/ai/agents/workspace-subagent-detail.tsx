@@ -62,7 +62,7 @@ export function WorkspaceSubagentDetail({
   );
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-col gap-2 border-b px-3 pb-3">
+      <div className="flex shrink-0 flex-col gap-2 border-b px-4 pb-3 pt-3">
         <div className="flex items-center gap-2">
           <h3 className="min-w-0 flex-1 break-words text-sm font-medium">
             {task.description}
@@ -110,6 +110,7 @@ export function WorkspaceSubagentDetail({
             httpClient: context.httpClient,
             accessPolicies: context.accessPolicies,
             streamTransport: context.streamTransport,
+            formatMessageTime: context.formatMessageTime,
             initialConversationId: task.childConversationId ?? undefined,
           }}
         >
@@ -164,6 +165,7 @@ function SubagentConversation({ task }: { task: SubagentTask }) {
           <AgentsChatMessage
             chatList={state.chatList}
             conversationId={task.childConversationId ?? undefined}
+            conversationRole="child"
             showMessageNavigator={false}
             messageView={{ defaultMode: "full", switchable: false }}
           />

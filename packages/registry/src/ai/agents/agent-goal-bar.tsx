@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { useAgentMessages } from "../../i18n/runtime";
 import { useApiRequest } from "../../api/hooks/use-api-request";
@@ -63,13 +63,31 @@ export function AgentGoalClear({
 }) {
   const t = useAgentMessages("agent-goal-clear");
   const [open, setOpen] = useState(false);
-  const request = useApiRequest(() => controller.clear(), {
-    manual: true,
-    onSuccess: () => {
-      setOpen(false);
-      toast.success(t.cleared);
+  const scope = useRef(controller.scopeKey);
+  scope.current = controller.scopeKey;
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const request = useApiRequest(
+    async () => {
+      const captured = scope.current;
+      try {
+        await controller.clear();
+        if (mounted.current && captured === scope.current) {
+          setOpen(false);
+          toast.success(t.cleared);
+        }
+      } catch {
+        if (mounted.current && captured === scope.current)
+          toast.error(t.failed.value);
+      }
     },
-  });
+    { manual: true, disableErrorNotification: true },
+  );
   const loading = request.loading || controller.loading || disabled;
   return (
     <AlertDialog
@@ -128,12 +146,15 @@ export function AgentGoalBar({
     <Dialog
       open={editingGoal !== null}
       onOpenChange={(open) => {
-        if (!controller.loading && !submitting) setEditingGoal(open ? goal : null);
+        if (!submitting) setEditingGoal(open ? goal : null);
       }}
     >
       <div className="flex h-8 min-w-0 items-center gap-2 px-3" data-goal-bar>
         <AgentGoalStatus goal={goal} />
-        <span className="min-w-0 flex-1 truncate text-xs" title={goal.objective}>
+        <span
+          className="min-w-0 flex-1 truncate text-xs"
+          title={goal.objective}
+        >
           {goal.objective}
         </span>
         <div className="flex shrink-0 items-center gap-1">
@@ -142,7 +163,7 @@ export function AgentGoalBar({
               type="button"
               size="icon-sm"
               variant="ghost"
-              disabled={controller.loading}
+              disabled={submitting}
               aria-label={t.edit.value}
               title={t.edit.value}
             >
@@ -167,9 +188,12 @@ export function AgentGoalBar({
             onSuccess={() => setEditingGoal(null)}
             onCancel={() => setEditingGoal(null)}
             onSubmittingChange={setSubmitting}
-            showSaveAndStart
             footerStart={
-              <AgentGoalClear controller={controller} showLabel disabled={submitting} />
+              <AgentGoalClear
+                controller={controller}
+                showLabel
+                disabled={submitting}
+              />
             }
           />
         )}

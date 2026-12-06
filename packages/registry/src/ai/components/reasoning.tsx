@@ -8,15 +8,14 @@ import {
   CollapsibleTrigger,
 } from "../../ui/components/collapsible";
 import { useAgentMessages } from "../../i18n/runtime";
-import { cjk } from "@streamdown/cjk";
-import { code } from "@streamdown/code";
-import { math } from "@streamdown/math";
-import { mermaid } from "@streamdown/mermaid";
 import { BrainIcon, ChevronDownIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { createContext, memo, useContext, useEffect, useState } from "react";
 import { Streamdown } from "streamdown";
 import { Shimmer } from "./shimmer";
+import { detectRichMarkdown, useStreamdownPlugins } from "./streamdown-plugins";
+import { useMermaidOptions } from "./mermaid-options";
+import { linkSafetyConfig } from "./link-safety";
 
 interface ReasoningContextValue {
   isStreaming: boolean;
@@ -175,18 +174,33 @@ export type ReasoningContentProps = ComponentProps<
 };
 
 export const ReasoningContent = memo(
-  ({ className, children, ...props }: ReasoningContentProps) => (
-    <CollapsibleContent
-      className={cn(
-        "mt-4 text-sm",
-        "data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 text-muted-foreground outline-none data-[state=closed]:animate-out data-[state=open]:animate-in",
-        className,
-      )}
-      {...props}
-    >
-      <Streamdown plugins={{ code, mermaid, math, cjk }}>{children}</Streamdown>
-    </CollapsibleContent>
-  ),
+  ({ className, children, ...props }: ReasoningContentProps) => {
+    const features = detectRichMarkdown(children);
+    const plugins = useStreamdownPlugins(features);
+    const {theme: mermaidTheme, options: mermaidOptions} = useMermaidOptions();
+    const remountKey = features.mermaid ? `md-${mermaidTheme}` : undefined;
+
+    return (
+      <CollapsibleContent
+        className={cn(
+          "mt-4 text-sm",
+          "data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 text-muted-foreground outline-none data-[state=closed]:animate-out data-[state=open]:animate-in",
+          className,
+        )}
+        {...props}
+      >
+        <Streamdown
+          key={remountKey}
+          className="sd-compact"
+          plugins={plugins}
+          mermaid={mermaidOptions}
+          linkSafety={linkSafetyConfig}
+        >
+          {children}
+        </Streamdown>
+      </CollapsibleContent>
+    );
+  },
 );
 
 Reasoning.displayName = "Reasoning";

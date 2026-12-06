@@ -80,9 +80,63 @@ import {
 // Provider Context & Types
 // ============================================================================
 
+/** 输入框附件：`fileId` 表示该文件已经在服务端存在，可直接提交而不重新上传。 */
+export type PromptInputAttachment = FileUIPart & {
+  id: string;
+  fileId?: number;
+};
+
+/** 从草稿恢复的附件引用；只携带服务端文件信息，没有本地预览地址。 */
+export type PromptInputExistingAttachment = {
+  id: string;
+  fileId: number;
+  filename?: string;
+  mediaType?: string;
+};
+
+/** 恢复附件时的兜底类型与文件名，避免草稿里缺字段导致展示为空。 */
+const FALLBACK_ATTACHMENT_MEDIA_TYPE = "application/octet-stream";
+const FALLBACK_ATTACHMENT_FILENAME = "file";
+
+/**
+ * 合并从草稿恢复的附件。
+ *
+ * 按 `id` 与 `fileId` 双向去重：同一份草稿可能被重复恢复，或用户已重新选中同一文件。
+ * 恢复的附件没有本地预览地址，`url` 留空后由预览组件回退到类型图标。
+ */
+function mergeExistingAttachments(
+  current: PromptInputAttachment[],
+  incoming: readonly PromptInputExistingAttachment[],
+): PromptInputAttachment[] {
+  if (incoming.length === 0) return current;
+  const ids = new Set(current.map((file) => file.id));
+  const fileIds = new Set(
+    current
+      .map((file) => file.fileId)
+      .filter((fileId): fileId is number => fileId != null),
+  );
+  const next: PromptInputAttachment[] = [];
+  for (const item of incoming) {
+    if (ids.has(item.id) || fileIds.has(item.fileId)) continue;
+    ids.add(item.id);
+    fileIds.add(item.fileId);
+    next.push({
+      id: item.id,
+      type: "file",
+      url: "",
+      mediaType: item.mediaType ?? FALLBACK_ATTACHMENT_MEDIA_TYPE,
+      filename: item.filename ?? FALLBACK_ATTACHMENT_FILENAME,
+      fileId: item.fileId,
+    });
+  }
+  return next.length > 0 ? current.concat(next) : current;
+}
+
 export interface AttachmentsContext {
-  files: (FileUIPart & { id: string })[];
+  files: PromptInputAttachment[];
   add: (files: File[] | FileList, source?: PromptInputFileSource) => void;
+  /** 恢复草稿中已经上传成功的附件引用，不触发重新上传。 */
+  addExisting: (items: readonly PromptInputExistingAttachment[]) => void;
   remove: (id: string) => void;
   clear: () => void;
   openFileDialog: () => void;
@@ -157,7 +211,7 @@ export function PromptInputProvider({
 
   // ----- attachments state (global when wrapped)
   const [attachmentFiles, setAttachmentFiles] = useState<
-    (FileUIPart & { id: string })[]
+    PromptInputAttachment[]
   >([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const openRef = useRef<() => void>(() => undefined);
@@ -190,6 +244,14 @@ export function PromptInputProvider({
       return prev.filter((f) => f.id !== id);
     });
   }, []);
+
+  const addExisting = useCallback(
+    (items: readonly PromptInputExistingAttachment[]) => {
+      if (items.length === 0) return;
+      setAttachmentFiles((prev) => mergeExistingAttachments(prev, items));
+    },
+    [],
+  );
 
   const clear = useCallback(() => {
     setAttachmentFiles((prev) => {
@@ -226,12 +288,13 @@ export function PromptInputProvider({
     () => ({
       files: attachmentFiles,
       add,
+      addExisting,
       remove,
       clear,
       openFileDialog,
       fileInputRef,
     }),
-    [attachmentFiles, add, remove, clear, openFileDialog],
+    [attachmentFiles, add, addExisting, remove, clear, openFileDialog],
   );
 
   const __registerFileInput = useCallback(
@@ -342,6 +405,10 @@ export type PromptInputHandle = {
   clear: () => void;
   /** 使用当前附件上下文的文件选择器，保留上传校验和 Provider 行为。 */
   openFileDialog: () => void;
+  /** 恢复草稿中已上传成功的附件引用，不重新上传、不产生本地预览地址。 */
+  addExistingAttachments: (
+    items: readonly PromptInputExistingAttachment[],
+  ) => void;
 };
 
 export type PromptInputProps = Omit<
@@ -397,7 +464,7 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(
     const formRef = useRef<HTMLFormElement | null>(null);
 
     // ----- Local attachments (only used when no provider)
-    const [items, setItems] = useState<(FileUIPart & { id: string })[]>([]);
+    const [items, setItems] = useState<PromptInputAttachment[]>([]);
     const files = usingProvider ? controller.attachments.files : items;
 
     // ----- Local referenced sources (always local to PromptInput)
@@ -500,7 +567,7 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(
               message: t.tooManyFiles.value,
             });
           }
-          const next: (FileUIPart & { id: string })[] = [];
+          const next: PromptInputAttachment[] = [];
           for (const file of capped) {
             next.push({
               id: nanoid(),
@@ -525,6 +592,14 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(
           }
           return prev.filter((file) => file.id !== id);
         }),
+      [],
+    );
+
+    const addExistingLocal = useCallback(
+      (incoming: readonly PromptInputExistingAttachment[]) => {
+        if (incoming.length === 0) return;
+        setItems((prev) => mergeExistingAttachments(prev, incoming));
+      },
       [],
     );
 
@@ -586,6 +661,9 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(
 
     const add = usingProvider ? addWithProviderValidation : addLocal;
     const remove = usingProvider ? controller.attachments.remove : removeLocal;
+    const addExisting = usingProvider
+      ? controller.attachments.addExisting
+      : addExistingLocal;
     const openFileDialog = usingProvider
       ? controller.attachments.openFileDialog
       : openFileDialogLocal;
@@ -595,7 +673,11 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(
       clearReferencedSources();
     }, [clearAttachments, clearReferencedSources]);
 
-    useImperativeHandle(ref, () => ({ clear, openFileDialog }), [clear, openFileDialog]);
+    useImperativeHandle(
+      ref,
+      () => ({ clear, openFileDialog, addExistingAttachments: addExisting }),
+      [addExisting, clear, openFileDialog],
+    );
 
     // Let provider know about our hidden file input so external menus can call openFileDialog()
     useEffect(() => {
@@ -712,12 +794,13 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(
       () => ({
         files: files.map((item) => ({ ...item, id: item.id })),
         add,
+        addExisting,
         remove,
         clear: clearAttachments,
         openFileDialog,
         fileInputRef: inputRef,
       }),
-      [files, add, remove, clearAttachments, openFileDialog],
+      [files, add, addExisting, remove, clearAttachments, openFileDialog],
     );
 
     const refsCtx = useMemo<ReferencedSourcesContext>(
@@ -848,6 +931,8 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(
   },
 );
 
+PromptInput.displayName = "PromptInput";
+
 export type PromptInputBodyProps = HTMLAttributes<HTMLDivElement>;
 
 export const PromptInputBody = ({
@@ -857,12 +942,59 @@ export const PromptInputBody = ({
   <div className={cn("contents", className)} {...props} />
 );
 
+/**
+ * 是否触屏（无 hover 的粗指针设备）。
+ *
+ * 手机上键盘右下角通常是「前往/发送」，回车键容易被误当成发送：
+ * 在触屏上让回车只换行，发送统一交给输入框右下角的按钮。
+ */
+function useCoarsePointer(): boolean {
+  const [coarse, setCoarse] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const query = window.matchMedia("(pointer: coarse)");
+    const update = () => setCoarse(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  return coarse;
+}
+
 export type PromptInputTextareaProps = ComponentProps<
   typeof InputGroupTextarea
 > & {
   /** textarea 自动伸高的最大高度，单位为像素 */
   maxHeight?: number;
 };
+
+const COMPACT_PLACEHOLDER_QUERY = "(max-width: 640px)";
+
+/**
+ * 窄屏下压缩占位文案。
+ *
+ * 手机端输入区宽度有限，含快捷键说明的长占位会折成两行、把输入框撑到 117px；
+ * 这里只保留第一个分隔符前的主句（例如「给灵犀发送消息…」）。桌面端原样返回。
+ */
+function useCompactPlaceholder(placeholder?: string): string | undefined {
+  const [narrow, setNarrow] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const query = window.matchMedia(COMPACT_PLACEHOLDER_QUERY);
+    const update = () => setNarrow(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  if (!placeholder || !narrow) return undefined;
+
+  const [head] = placeholder.split(/[，,。；;]/);
+  return head && head.length < placeholder.length ? `${head}…` : placeholder;
+}
 
 export const PromptInputTextarea = ({
   onChange,
@@ -878,6 +1010,11 @@ export const PromptInputTextarea = ({
   const attachments = usePromptInputAttachments();
   const t = useAgentMessages("prompt-input");
   const [isComposing, setIsComposing] = useState(false);
+
+  // 窄屏（手机）下长占位文案会折成两行，把输入区撑到 117px；这里取第一个逗号前的主句。
+  const compactPlaceholder = useCompactPlaceholder(placeholder);
+  // 触屏上回车只换行，发送交给右下角按钮。
+  const isCoarsePointer = useCoarsePointer();
 
   // 受控值（用于驱动 auto-resize 重算高度）
   const rawValue = controller?.textInput.value ?? props.value ?? "";
@@ -914,6 +1051,10 @@ export const PromptInputTextarea = ({
         return;
       }
       if (e.shiftKey) {
+        return;
+      }
+      // 触屏（手机）上回车等于换行，只允许外接键盘的 Ctrl/Cmd+Enter 发送
+      if (isCoarsePointer && !(e.metaKey || e.ctrlKey)) {
         return;
       }
       e.preventDefault();
@@ -980,7 +1121,7 @@ export const PromptInputTextarea = ({
       onCompositionStart={() => setIsComposing(true)}
       onKeyDown={handleKeyDown}
       onPaste={handlePaste}
-      placeholder={placeholder ?? t.placeholder.value}
+      placeholder={compactPlaceholder ?? placeholder ?? t.placeholder.value}
       {...props}
       {...controlledProps}
     />

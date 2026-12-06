@@ -5,6 +5,7 @@ export type {
   ArtifactInfo as Artifacts,
   AiChatSubmission as AiChatBaseResponse,
   AiChatUserQueryBriefEvent as AiChatUserQueryEvent,
+  AiChatUserSteerBriefEvent as AiChatUserSteerEvent,
   AiChatStartBriefEvent as AiChatStartEvent,
   AiChatCompressorContextStartBriefEvent as AiChatCompressorContextStartEvent,
   AiChatCompressorContextEndBriefEvent as AiChatCompressorContextEndEvent,
@@ -62,6 +63,9 @@ export enum AiChatEventTypeEnum {
 
   /** 用户查询 */
   UserQuery = "user-query",
+
+  /** 用户插入当前执行（steer） */
+  UserSteer = "user-steer",
 
   /** 压缩上下文开始 */
   CompressorContextStart = "compressor-context-start",

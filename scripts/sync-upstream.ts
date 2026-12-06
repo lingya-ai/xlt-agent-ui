@@ -2,6 +2,7 @@ import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from "node:fs";
 import path from "node:path";
+import {reachableUpstream} from "./upstream/reachable";
 import {canonicalize, rewriteSource, sourceToTarget, targetToSource} from "./upstream/rules";
 import {materialize} from "./upstream/source-tree";
 import {FORCE_MERGE} from "./upstream/overrides";
@@ -16,7 +17,8 @@ const SYNC_POINT = process.env.UPSTREAM_SYNC_POINT ?? "cc40e4eb6030456b803fb29a1
 const mode = process.argv.includes("--bootstrap") ? "bootstrap"
   : process.argv.includes("--apply") ? "apply"
     : process.argv.includes("--vendor") ? "vendor"
-      : process.argv.includes("--exports") ? "exports" : "report";
+      : process.argv.includes("--exports") ? "exports"
+        : process.argv.includes("--merge") ? "merge" : "report";
 
 interface Entry {
   source: string;
@@ -166,12 +168,27 @@ function apply(manifest: Manifest, force: boolean): void {
 function vendor(manifest: Manifest): void {
   const tree = materialize(root, sourceRoot, manifest.frontendCommit);
   const tracked = new Map(manifest.entries.map(entry => [entry.source, entry]));
+  const registry = JSON.parse(read(path.join(root, "registry.json"))) as {
+    items: {files?: {path: string}[]}[];
+  };
+  // 显式清单优先，再补上「已可达但未纳管」的上游新文件。
+  const sources = [...new Set([
+    ...VENDOR_SOURCES,
+    ...reachableUpstream(tree, registry).filter(source => !tracked.has(source)),
+  ])];
+  const needsAdaptation: {source: string; reason: string}[] = [];
   let written = 0;
-  for (const source of VENDOR_SOURCES) {
+  for (const source of sources) {
     const target = sourceToTarget(source);
-    if (!target) throw new Error(`${source}: 不在可 vendor 的上游包内`);
+    if (!target) { needsAdaptation.push({source, reason: "不在可 vendor 的上游包内"}); continue; }
     const upstream = lf(read(path.join(tree, source)));
-    const rewritten = lf(rewriteSource(upstream, target));
+    let rewritten: string;
+    try {
+      rewritten = lf(rewriteSource(upstream, target));
+    } catch (error) {
+      needsAdaptation.push({source, reason: (error as Error).message});
+      continue;
+    }
     mkdirSync(path.dirname(path.join(root, target)), {recursive: true});
     writeFileSync(path.join(root, target), rewritten);
     const entry = tracked.get(source);
@@ -183,11 +200,75 @@ function vendor(manifest: Manifest): void {
         source, target, strategy: "copy", adaptations: [],
         sourceSha256: sha256(upstream), targetSha256: sha256(rewritten),
       });
+      tracked.set(source, manifest.entries[manifest.entries.length - 1]!);
     }
     written += 1;
   }
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-  console.log(`已 vendor ${written} 个上游文件`);
+  console.log(`已 vendor ${written} 个上游文件；需手工适配 ${needsAdaptation.length} 个`);
+  for (const item of needsAdaptation) console.log(`  adapt\t${item.source}\t${item.reason}`);
+}
+
+/**
+ * 三方合并：base 为改写后的基线、theirs 为改写后的同步点、ours 为当前文件。
+ * 机械改写差异被吸收，只把真正的语义冲突留给人工。
+ */
+function merge(manifest: Manifest, force: boolean): void {
+  const tree = materialize(root, sourceRoot, manifest.frontendCommit);
+  const tmp = path.join(root, "artifacts/sync/tmp");
+  const output = path.join(root, "artifacts/sync");
+  mkdirSync(tmp, {recursive: true});
+  const clean: string[] = [];
+  const conflicted: {target: string; conflicts: number}[] = [];
+  const blocked: {target: string; reason: string}[] = [];
+  for (const entry of manifest.entries.filter(item => item.strategy === "merge")) {
+    const sourceFile = path.join(tree, entry.source);
+    if (!existsSync(sourceFile)) continue;
+    const upstream = lf(read(sourceFile));
+    if (!force && sha256(upstream) === entry.sourceSha256) continue;
+    const current = lf(read(path.join(root, entry.target)));
+    const baseline = gitShow(manifest.frontendBaselineCommit, entry.source);
+    let base: string;
+    let theirs: string;
+    try {
+      base = lf(rewriteSource(baseline ?? "", entry.target));
+      theirs = lf(rewriteSource(upstream, entry.target));
+    } catch (error) {
+      blocked.push({target: entry.target, reason: (error as Error).message});
+      continue;
+    }
+    const baseFile = path.join(tmp, "base.txt");
+    const oursFile = path.join(tmp, "ours.txt");
+    const theirsFile = path.join(tmp, "theirs.txt");
+    writeFileSync(baseFile, base);
+    writeFileSync(oursFile, current);
+    writeFileSync(theirsFile, theirs);
+    let merged = "";
+    let conflicts = 0;
+    try {
+      merged = execFileSync("git", ["merge-file", "-p", "--diff3", oursFile, baseFile, theirsFile], {
+        encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024,
+      });
+    } catch (error) {
+      const failure = error as {stdout?: string; status?: number};
+      merged = failure.stdout ?? "";
+      conflicts = failure.status ?? 1;
+    }
+    if (conflicts === 0) {
+      writeFileSync(path.join(root, entry.target), merged);
+      entry.sourceSha256 = sha256(upstream);
+      entry.targetSha256 = sha256(merged);
+      clean.push(entry.target);
+      continue;
+    }
+    const name = entry.target.replace(/^packages\/registry\/src\//, "").replaceAll("/", "__");
+    writeFileSync(path.join(output, `${name}.merged.txt`), merged);
+    conflicted.push({target: entry.target, conflicts});
+  }
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  console.log(`三方合并自动完成 ${clean.length} 个；冲突 ${conflicted.length} 个；无法机械改写 ${blocked.length} 个`);
+  for (const item of conflicted) console.log(`  conflict(${item.conflicts})\t${item.target}`);
+  for (const item of blocked) console.log(`  manual\t${item.target}\t${item.reason}`);
 }
 
 /** 让 packages/registry/package.json 的 exports 覆盖全部非测试源文件，并清理失效条目。 */
@@ -218,6 +299,7 @@ function syncExports(): void {
 
 const manifest = mode === "bootstrap" ? bootstrap() : mode === "exports" ? null : load();
 if (mode === "apply") apply(manifest!, process.argv.includes("--force"));
+if (mode === "merge") merge(manifest!, process.argv.includes("--force"));
 if (mode === "vendor") vendor(manifest!);
 if (mode === "exports") syncExports();
 if (mode === "report") {

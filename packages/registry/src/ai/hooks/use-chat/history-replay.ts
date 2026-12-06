@@ -12,6 +12,7 @@ import {
   TOOL_EXTENSION_CATEGORY,
 } from "./schema";
 import type { ChatItem } from "./types";
+import type { AgentMessagePlacement } from "./agent-message-placement";
 import {pickMessageStatistics, type MessageStatistics} from "./message-metadata";
 
 export const REPLAY_SPEED_OPTIONS = [0.25, 0.5, 0.75, 1] as const;
@@ -23,8 +24,12 @@ const REPLAY_SPEED_NORMALIZATION = 2;
 export type ConversationReplayMessage = MessageStatistics & {
   executionType?: string;
   parentMessageId?: string | null;
+  /** 服务端权威投递方式，保证回放与分享视图和实时视图一致。 */
+  placement?: AgentMessagePlacement | null;
   id: string;
   startedAt: number;
+  createdTime: string;
+  terminalTime: string | null;
   user: ChatItem["user"];
   finalStatus: ConversationMessageOutput["status"];
   events: AiChatEvent[];
@@ -90,9 +95,12 @@ export function buildConversationReplaySource(
       ...pickMessageStatistics(message),
       id: message.messageId,
       startedAt: new Date(message.createdTime).getTime(),
+      createdTime: message.createdTime,
+      terminalTime: message.terminalTime ?? null,
       user: message.userMessage,
       executionType: resolveConversationExecutionType(message.userMessage, message.executionType),
       parentMessageId: message.parentMessageId,
+      placement: message.placement ?? null,
       finalStatus: message.status,
       events: orderReplayEvents(eventsByMessageId.get(message.messageId) ?? []),
     }),
@@ -118,9 +126,12 @@ function createInitialReplayItem(message: ConversationReplayMessage): ChatItem {
     loading: hasEvents,
     loaded: true,
     startedAt: message.startedAt,
+    createdTime: message.createdTime,
+    terminalTime: message.terminalTime,
     user: message.user,
     executionType: resolveConversationExecutionType(message.user, message.executionType),
     parentMessageId: message.parentMessageId,
+    placement: message.placement,
     assistant: [],
     status: hasEvents ? ConversationMessageStatus.PENDING : message.finalStatus,
   };
