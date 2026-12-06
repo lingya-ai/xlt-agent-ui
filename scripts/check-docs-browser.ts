@@ -14,11 +14,11 @@ page.on("console", message => {if (message.type() === "error") errors.push(messa
 const scenarios: string[] = [];
 try {
   await page.goto(url("/"));
-  await expect(page.locator("textarea")).toBeVisible();
+  await expect(page.locator("textarea:visible")).toBeVisible();
   await expect(page.getByText("配置真实渠道",{exact:true})).toHaveCount(0);
   await expect(page.locator('input[name="baseUrl"], input[name="tokenUrl"]')).toHaveCount(0);
-  await page.locator("textarea").fill("文档改版验证");
-  await page.locator("textarea").press("Enter");
+  await page.locator("textarea:visible").fill("文档改版验证");
+  await page.locator("textarea:visible").press("Enter");
   await expect(page.getByText("你发送了：文档改版验证",{exact:false})).toBeVisible();
   scenarios.push("首页聊天与 SSE");
   await page.getByRole("button",{name:"选择主题",exact:true}).click();
@@ -38,7 +38,7 @@ try {
   scenarios.push("跟随系统主题动态切换");
   await page.getByRole("button",{name:"搜索文档",exact:false}).click();
   const search = page.getByRole("combobox",{name:"搜索文档"});
-  await search.fill("单次使用令牌");
+  await search.fill("短期 token");
   await expect(page.getByRole("option").first()).toBeVisible();
   await search.press("ArrowDown");
   await search.press("Enter");
@@ -51,13 +51,13 @@ try {
   await expect(page.getByRole("button",{name:"搜索文档",exact:false})).toBeFocused();
   scenarios.push("搜索正文、键盘选择、空结果和焦点恢复");
   await page.goto(url("/components/chat"));
-  await expect(page.locator("textarea")).toBeVisible();
+  await expect(page.locator("textarea:visible")).toBeVisible();
   await page.getByRole("tab",{name:"代码",exact:true}).click();
   await expect(page.getByRole("tabpanel")).toContainText("export function ChatExample");
   await page.getByRole("tabpanel").getByRole("button",{name:"复制代码"}).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("ChatExample");
   await page.getByRole("tab",{name:"预览",exact:true}).click();
-  await expect(page.locator("textarea")).toBeVisible();
+  await expect(page.locator("textarea:visible")).toBeVisible();
   await page.getByRole("navigation",{name:"页内目录"}).getByRole("link",{name:"主要参数",exact:true}).click();
   await expect(page.locator("#section-4")).toBeInViewport();
   scenarios.push("预览切换、代码复制和章节定位");
@@ -66,7 +66,7 @@ try {
     await expect(page.locator("h1")).toBeVisible();
     if (slug === "goal") await expect(page.getByLabel("目标正文", {exact:false})).toBeVisible();
     else if (slug === "messages") await expect(page.getByText("如何把 Agent 界面嵌入自己的产品？",{exact:false}).first()).toBeVisible();
-    else await expect(page.locator("textarea")).toBeVisible();
+    else await expect(page.locator("textarea:visible")).toBeVisible();
   }
   scenarios.push("六个核心组件页面与真实组件预览");
   await page.setViewportSize({width:390,height:844});
@@ -88,7 +88,7 @@ try {
         await page.goto(url(path!));
         await expect(page.locator("html")).toHaveClass(new RegExp(theme));
         await expect(page.locator("h1")).toBeVisible();
-        if (name !== "guide") await expect(page.locator("textarea")).toBeVisible();
+        if (name !== "guide") await expect(page.locator("textarea:visible")).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),`${path} ${width} overflow`).toBe(true);
         expect(await page.locator(".brand img").first().evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
         await page.screenshot({path:`${folder}/${name}-${label}-${theme}.png`,fullPage:true});
