@@ -21,115 +21,135 @@ vi.mock("../../integration/access", () => ({
 vi.mock("./use-ai-chat-access", () => ({
   useAiChatAccess: () => ({ canExecute: true, decisionFor: () => undefined }),
 }));
-vi.mock("../../i18n/runtime", () => ({
-  useAgentMessages: (key: string) => {
-    switch (key) {
-      case "agents-chat-message":
-        return {
-          asyncFollowup: "异步任务后续回复",
-          goalContinuation: "目标续跑",
-          queued: "排队中",
-          cancelQueued: { value: "取消排队" },
-          copied: "已复制",
-          expandUserMessage: "展开",
-          collapseUserMessage: "收起",
-          interrupted: "已中断",
-          interruptedDescription: "本轮已停止",
-          copyReply: { value: "复制回复" },
-          thinking: "思考中",
-          running: "运行中",
-          interruptedByUser: "用户中断",
-        };
-      case "execution-origin-notice":
-        return {
-          asyncFollowup: "异步任务后续回复",
-          goalContinuation: "目标续跑",
-          subagentTask: "子智能体任务",
-          subagentAsync: "子智能体异步执行结果",
-          subagentReply: "子智能体回复",
-          subagentSteer: "子智能体插入",
-          collaboration: "协作子智能体执行轮已结束",
-          contextCompression: "上下文压缩",
-          scheduleWakeup: "定时唤醒",
-        };
-      case "message-view-switcher":
-        return {
-          compactViewDescription: {value: "仅显示重要回复、重要工具和工具执行摘要"},
-          fullViewDescription: {value: "显示思考消息、普通回复和完整工具执行过程"},
-        };
-      case "turn-execution-stats":
-        return {
-          roundSteps: ({ rounds, steps }: { rounds: number | string; steps: number | string }) => `${rounds}次${steps}步`,
-          cacheHit: ({ rate }: { rate: string }) => `缓存命中${rate}`,
-        };
-      case "process-group":
-        return {
-          ...Object.fromEntries(
-            Object.entries({
-              search: "搜索",
-              read: "读取",
-              write: "写入",
-              update: "修改",
-              delete: "删除",
-              execute: "执行",
-              interact: "交互",
-              delegate: "委派",
-              default: "调用工具",
-              thinking: "思考过程",
-              thinkingRunning: "正在思考",
-              runningSearch: "正在搜索",
-              runningRead: "正在读取",
-              runningWrite: "正在写入",
-              runningUpdate: "正在修改",
-              runningDelete: "正在删除",
-              runningExecute: "正在执行",
-              runningInteract: "等待你的操作",
-              runningDelegate: "正在协调子智能体",
-              runningDefault: "正在调用工具",
-              preparingSearch: "准备搜索",
-              preparingRead: "准备读取",
-              preparingWrite: "准备写入",
-              preparingUpdate: "准备修改",
-              preparingDelete: "准备删除",
-              preparingExecute: "准备执行",
-              preparingInteract: "准备与你交互",
-              preparingDelegate: "准备协调子智能体",
-              preparingDefault: "准备调用工具",
-              doneRead: "已读取",
-              doneSearch: "已搜索",
-              doneWrite: "已写入",
-              doneUpdate: "已修改",
-              doneDelete: "已删除",
-              doneExecute: "已执行",
-              doneInteract: "已与用户交互",
-              doneDelegate: "已协调子智能体",
-              doneDefault: "已调用工具",
-              doneThinking: "已完成分析",
-              doneSharedPrefix: "已",
-              doneSeparator: "，",
-              separator: "、",
-              more: "等",
-              expand: "展开过程组",
-              collapse: "收起过程组",
-            }).map(([name, value]) => [name, { value }]),
-          ),
-          doneJoinTwo: ({
-            first,
-            second,
-          }: {
-            first: string;
-            second: string;
-          }) => ({ value: `${first}并${second}` }),
-          doneMore: ({ title }: { title: string }) => ({ value: `${title}等` }),
-          attention: ({ activity }: { activity: string }) => ({
-            value: `需要关注 · ${activity}`,
-          }),
-        };
-      default:
-        throw new Error(`测试缺少独立字典mock: ${key}`);
-    }
-  },
-}));
+vi.mock("../../i18n/runtime", async () => {
+  // 与运行时一致：返回既可渲染、又带 .value 的本地化对象。
+  const {createElement, Fragment} = await import("react");
+  const text = (value: string) => ({...createElement(Fragment, null, value), value});
+  const dictionaries: Record<string, Record<string, unknown>> = {
+    "agents-chat-message": {
+      asyncFollowup: text("异步任务后续回复"),
+      goalContinuation: text("目标续跑"),
+      queued: text("排队中"),
+      cancelQueued: text("取消排队"),
+      cancelQueuedFailed: text("取消排队失败"),
+      copied: text("已复制"),
+      copyFailed: text("复制失败"),
+      copyUserMessage: text("复制消息"),
+      copyReply: text("复制回复"),
+      expandUserMessage: text("展开"),
+      collapseUserMessage: text("收起"),
+      interrupted: text("已中断"),
+      interruptedDescription: text("本轮已停止"),
+      messageLoading: text("加载中"),
+      parentTurn: text("本轮"),
+      parentSteer: text("插队"),
+      thinking: text("思考中"),
+      running: text("运行中"),
+      working: text("正在处理"),
+      workingThinking: text("正在思考"),
+      workingCompressingContext: text("正在压缩上下文"),
+      workingExecutingTools: text("正在执行工具"),
+      compressingContext: text("压缩上下文"),
+      compressContext: text("压缩上下文"),
+      executingTools: text("执行工具"),
+      attachments: text("附件"),
+      cancelled: text("已取消"),
+      steerQueued: text("已插入"),
+      steerFailed: text("插入失败"),
+      steerNotSteerable: text("不可插入"),
+      notRunning: text("当前没有执行中的回合"),
+      storageError: text("读取失败"),
+      storageErrorDescription: text("请重试"),
+      compactorWarningDegradeTitle: text("已降低压缩强度"),
+      compactorWarningLockedTitle: text("自动压缩已暂停"),
+    },
+    "execution-origin-notice": {
+      asyncFollowup: text("异步任务后续回复"),
+      goalContinuation: text("目标续跑"),
+      subagentTask: text("子智能体任务"),
+      subagentAsync: text("子智能体异步执行结果"),
+      subagentReply: text("子智能体回复"),
+      subagentSteer: text("子智能体插入"),
+      collaboration: text("协作子智能体执行轮已结束"),
+      contextCompression: text("上下文压缩"),
+      scheduleWakeup: text("定时唤醒"),
+    },
+    "user-message-references": {
+      referencesLabel: text("引用会话"),
+    },
+    "message-view-switcher": {
+      compactViewDescription: text("仅显示重要回复、重要工具和工具执行摘要"),
+      fullViewDescription: text("显示思考消息、普通回复和完整工具执行过程"),
+    },
+    "turn-execution-stats": {
+      roundSteps: ({rounds, steps}: {rounds: number | string; steps: number | string}) =>
+        text(`${rounds}次${steps}步`),
+      cacheHit: ({rate}: {rate: string}) => text(`缓存命中${rate}`),
+    },
+    "process-group": {
+      ...Object.fromEntries(
+        Object.entries({
+          search: "搜索",
+          read: "读取",
+          write: "写入",
+          update: "修改",
+          delete: "删除",
+          execute: "执行",
+          interact: "交互",
+          delegate: "委派",
+          default: "调用工具",
+          thinking: "思考过程",
+          thinkingRunning: "正在思考",
+          runningSearch: "正在搜索",
+          runningRead: "正在读取",
+          runningWrite: "正在写入",
+          runningUpdate: "正在修改",
+          runningDelete: "正在删除",
+          runningExecute: "正在执行",
+          runningInteract: "等待你的操作",
+          runningDelegate: "正在协调子智能体",
+          runningDefault: "正在调用工具",
+          preparingSearch: "准备搜索",
+          preparingRead: "准备读取",
+          preparingWrite: "准备写入",
+          preparingUpdate: "准备修改",
+          preparingDelete: "准备删除",
+          preparingExecute: "准备执行",
+          preparingInteract: "准备与你交互",
+          preparingDelegate: "准备协调子智能体",
+          preparingDefault: "准备调用工具",
+          doneRead: "已读取",
+          doneSearch: "已搜索",
+          doneWrite: "已写入",
+          doneUpdate: "已修改",
+          doneDelete: "已删除",
+          doneExecute: "已执行",
+          doneInteract: "已与用户交互",
+          doneDelegate: "已协调子智能体",
+          doneDefault: "已调用工具",
+          doneThinking: "已完成分析",
+          doneSharedPrefix: "已",
+          doneSeparator: "，",
+          separator: "、",
+          more: "等",
+          expand: "展开过程组",
+          collapse: "收起过程组",
+        }).map(([name, value]) => [name, text(value)]),
+      ),
+      doneJoinTwo: ({first, second}: {first: string; second: string}) =>
+        text(`${first}并${second}`),
+      doneMore: ({title}: {title: string}) => text(`${title}等`),
+      attention: ({activity}: {activity: string}) => text(`需要关注 · ${activity}`),
+    },
+  };
+  return {
+    useAgentMessages: (key: string) => {
+      const dictionary = dictionaries[key];
+      if (!dictionary) throw new Error(`测试缺少独立字典mock: ${key}`);
+      return dictionary;
+    },
+  };
+});
 
 const virtualRows = vi.hoisted(() => ({ hidden: new Set<string>() }));
 vi.mock("./events.ts", () => ({
@@ -986,7 +1006,7 @@ describe("助手整轮与普通组集成", () => {
     };
     render(createElement(AgentsChatMessage, { chatList: [item] }));
     const usage = screen.getByTestId("token-usage");
-    expect(usage.textContent).toBe("74.4k");
+    expect(usage.textContent).toBe("74.4K");
     expect(usage.parentElement?.textContent).toBe("10s · 5次13步 · 74.4k · 缓存命中—");
     for (const label of ["10s", "5次13步"]) {
       const stats = screen.getAllByText(label);
