@@ -5,13 +5,13 @@ import type {ChatItem} from './types';
 
 const event: AiChatUserQueryBriefEvent = {type:'user-query',query:'事件正文',attachments:[]};
 describe('SDK 事件与 UI 消息归并', () => {
-  it.each(['ASYNC_TASK_NOTIFICATION','GOAL_CONTINUATION'])('使用消息元数据中的 %s 隔离内部查询', executionType => {
+  it.each(['ASYNC_TASK_NOTIFICATION','GOAL_CONTINUATION','SUBAGENT'])('使用消息元数据中的 %s 隔离内部查询', executionType => {
     const item: ChatItem = {id:'internal',loading:true,loaded:true,user:{text:'',executionType},assistant:[]};
     const result = consumeChatEvent(item,event);
     expect(result).toEqual({...item,executionType});
     expect(JSON.stringify(result)).not.toContain(event.query);
   });
-  it.each(['USER_MESSAGE','SUBAGENT','FUTURE_TYPE'])('更新 %s 正文且保留来源元数据', executionType => {
+  it.each(['USER_MESSAGE','FUTURE_TYPE'])('更新 %s 正文且保留来源元数据', executionType => {
     const item:ChatItem = {id:'m',loading:true,loaded:true,user:{text:'旧正文',executionType},assistant:[]};
     const result = consumeChatEvent(item,event);
     expect(result.user).toEqual({text:event.query,attachments:[],executionType});

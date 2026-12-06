@@ -175,7 +175,8 @@ export type AgentsChatProps = {
     | "showContextCompactionCommand"
     | "renderHeader"
     | "showModelSelector"
-    | "showRestart"
+    | "showNewConversation"
+    | "onNewConversation"
     | "showThinkingToggle"
     | "showAttachments"
     | "showWorkspace"
@@ -1100,10 +1101,13 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                           requireChatAccess("execute");
                           await handleStop();
                         }}
-                        onRestart={async () => {
-                          requireChatAccess("submit");
-                          await handleRestart();
-                        }}
+                        // 菜单「新对话」默认复用宿主实现；未注入时回退实例内部重置。
+                        onNewConversation={
+                          input.onNewConversation ??
+                          (async () => {
+                            await handleRestart();
+                          })
+                        }
                         onSubmit={onSubmit}
                         queuedMessages={queuedMessages}
                         asyncTasks={asyncTasks}

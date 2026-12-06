@@ -24,6 +24,7 @@ interface VirtualizerOptions {
   scrollEndThreshold: number
   useFlushSync: boolean
   useScrollendEvent: boolean
+  initialOffset?: number | (() => number)
   onChange: (instance: {isAtEnd: (threshold: number) => boolean}) => void
 }
 
@@ -33,9 +34,11 @@ const virtualizerState = vi.hoisted(() => ({
   scrollOffset: 0,
   viewportHeight: 720,
   isAtEnd: true,
+  totalSize: null as number | null,
   measureElement: vi.fn(),
   scrollToEnd: vi.fn(),
   scrollToIndex: vi.fn(),
+  scrollToOffset: vi.fn(),
 }))
 
 vi.mock("@tanstack/react-virtual", () => ({
@@ -43,12 +46,14 @@ vi.mock("@tanstack/react-virtual", () => ({
     virtualizerState.options = options
     return {
       getVirtualItems: () => virtualizerState.items,
-      getTotalSize: () => options.count * options.estimateSize(),
+      getTotalSize: () =>
+        virtualizerState.totalSize ?? options.count * options.estimateSize(),
       measureElement: virtualizerState.measureElement,
       scrollOffset: virtualizerState.scrollOffset,
       scrollRect: {height: virtualizerState.viewportHeight},
       scrollToEnd: virtualizerState.scrollToEnd,
       scrollToIndex: virtualizerState.scrollToIndex,
+      scrollToOffset: virtualizerState.scrollToOffset,
       isAtEnd: () => virtualizerState.isAtEnd,
     }
   },
@@ -56,7 +61,8 @@ vi.mock("@tanstack/react-virtual", () => ({
 
 vi.mock("../../i18n/runtime", () => ({
   useAgentMessages: () => ({
-    scrollToBottom: {...createElement("span", null, "回到底部"), value: "回到底部"},
+    scrollToBottom: {value: "回到底部"},
+    loadingOlderMessages: {value: "正在加载更早的消息..."},
   }),
 }))
 
@@ -99,12 +105,70 @@ function setVirtualWindow(startIndex: number, count: number) {
   })
 }
 
+/**
+ * jsdom 不实现滚动几何，底部判定改由 DOM 距离驱动后必须显式打桩。
+ * 打桩后调用一次 onChange（组件在该回调里重算距离）即可同步状态。
+ */
+function setViewportMetrics(
+  container: HTMLElement,
+  metrics: {scrollHeight: number; clientHeight: number; scrollTop: number},
+) {
+  const viewport = container.querySelector("[data-chat-scroll]")
+    ?.parentElement as HTMLElement
+  Object.defineProperties(viewport, {
+    scrollHeight: {value: metrics.scrollHeight, configurable: true},
+    clientHeight: {value: metrics.clientHeight, configurable: true},
+    scrollTop: {value: metrics.scrollTop, writable: true, configurable: true},
+  })
+  return viewport
+}
+
+/** 触发一次组件的底部状态重算。 */
+function syncScrollState() {
+  act(() => {
+    virtualizerState.options?.onChange({isAtEnd: () => false})
+  })
+}
+
+/** jsdom 没有 ResizeObserver：用可控桩模拟「视口被输入框压缩」。 */
+class MockResizeObserver {
+  static instances: MockResizeObserver[] = []
+  callback: ResizeObserverCallback
+  targets = new Set<Element>()
+
+  constructor(callback: ResizeObserverCallback) {
+    this.callback = callback
+    MockResizeObserver.instances.push(this)
+  }
+
+  observe = (target: Element) => {
+    this.targets.add(target)
+  }
+  unobserve = (target: Element) => {
+    this.targets.delete(target)
+  }
+  disconnect = () => {
+    this.targets.clear()
+  }
+  emit(entries: Array<{target: Element; height: number}>) {
+    this.callback(
+      entries.map((entry) => ({
+        target: entry.target,
+        contentRect: {height: entry.height},
+      })) as unknown as ResizeObserverEntry[],
+      this as unknown as ResizeObserver,
+    )
+  }
+}
+
 beforeEach(() => {
   virtualizerState.options = undefined
   virtualizerState.isAtEnd = true
+  virtualizerState.totalSize = null
   virtualizerState.measureElement.mockClear()
   virtualizerState.scrollToEnd.mockClear()
   virtualizerState.scrollToIndex.mockClear()
+  virtualizerState.scrollToOffset.mockClear()
   setVirtualWindow(95, 5)
 })
 
@@ -136,7 +200,13 @@ describe("动态高度消息虚拟列表", () => {
     expect(virtualizerState.options?.useFlushSync).toBe(false)
     expect(virtualizerState.options?.useScrollendEvent).toBe(false)
     expect(virtualizerState.measureElement).toHaveBeenCalledTimes(5)
-    expect(virtualizerState.scrollToEnd).toHaveBeenCalledWith({behavior: "auto"})
+    // 回归：initialOffset 曾经是 Number.MAX_SAFE_INTEGER，该值会先落进虚拟器的
+    // scrollOffset 记账，首帧就把 9e15 量级的偏移带进 translateY 与容器高度，
+    // Chromium 为超大布局块分配图层后主线程长时间无法返回。
+    expect(virtualizerState.options?.initialOffset).toBeUndefined()
+    // 首屏贴底写的是 DOM 的真实最大偏移；jsdom 里 scrollHeight == clientHeight，
+    // 说明「已经在底部」，此时跳过写入，避免流式输出期间每 32ms 重复写 scrollTop。
+    expect(virtualizerState.scrollToOffset).not.toHaveBeenCalled()
   })
 
   it("接近顶部时只触发一次上一页加载", async () => {
@@ -181,9 +251,8 @@ describe("动态高度消息虚拟列表", () => {
     expect(virtualizerState.scrollToIndex).toHaveBeenCalledTimes(2)
   })
 
-  it("用户离开底部后显示回到底部入口", () => {
-    virtualizerState.isAtEnd = false
-    render(
+  it("用户离开底部后显示回到底部入口", async () => {
+    const view = render(
       createElement(VirtualizedMessageList, {
         items: createMessages(100),
         showMessageNavigator: false,
@@ -191,10 +260,231 @@ describe("动态高度消息虚拟列表", () => {
       }),
     )
 
-    act(() => {
-      virtualizerState.options?.onChange({isAtEnd: () => false})
+    // 距底 80px：超过「离开底部」的滞回阈值（40px），入口应出现。
+    setViewportMetrics(view.container, {
+      scrollHeight: 1000,
+      clientHeight: 400,
+      scrollTop: 520,
     })
+    syncScrollState()
+    // 状态在稳定 AT_BOTTOM_SETTLE_MS 后才提交，等它落定
+    await waitFor(() => expect(screen.getByRole("button", {name: "回到底部"})).toBeTruthy())
     fireEvent.click(screen.getByRole("button", {name: "回到底部"}))
-    expect(virtualizerState.scrollToEnd).toHaveBeenLastCalledWith({behavior: "auto"})
+    // 贴底写入 DOM 的真实最大偏移（scrollHeight 1000 - clientHeight 400 = 600）
+    expect(virtualizerState.scrollToOffset).toHaveBeenLastCalledWith(600, {
+      align: "start",
+    })
+  })
+
+  it("距底 8px 以内视为已在底部，不显示入口", () => {
+    const view = render(
+      createElement(VirtualizedMessageList, {
+        items: createMessages(100),
+        showMessageNavigator: false,
+        renderItem: (item: ChatItem) => createElement("span", null, item.id),
+      }),
+    )
+
+    setViewportMetrics(view.container, {
+      scrollHeight: 1000,
+      clientHeight: 400,
+      scrollTop: 592,
+    })
+    syncScrollState()
+    expect(screen.queryByRole("button", {name: "回到底部"})).toBeNull()
+  })
+
+  it("还有更早消息时顶部常驻加载位，加载中才显示文案", () => {
+    const props = {
+      items: createMessages(100),
+      showMessageNavigator: false,
+      renderItem: (item: ChatItem) => createElement("span", null, item.id),
+    }
+    const view = render(
+      createElement(VirtualizedMessageList, {
+        ...props,
+        hasOlderMessages: true,
+        isLoadingOlder: true,
+      }),
+    )
+    expect(screen.getByText("正在加载更早的消息...")).toBeTruthy()
+
+    view.rerender(
+      createElement(VirtualizedMessageList, {
+        ...props,
+        hasOlderMessages: true,
+        isLoadingOlder: false,
+      }),
+    )
+    expect(screen.queryByText("正在加载更早的消息...")).toBeNull()
+  })
+
+  it("没有更早消息时不渲染顶部加载位", () => {
+    render(
+      createElement(VirtualizedMessageList, {
+        items: createMessages(100),
+        showMessageNavigator: false,
+        hasOlderMessages: false,
+        isLoadingOlder: true,
+        renderItem: (item: ChatItem) => createElement("span", null, item.id),
+      }),
+    )
+    expect(screen.queryByText("正在加载更早的消息...")).toBeNull()
+  })
+
+  it("执行中切换为跳动圆点并保持可点击，结束后恢复箭头，到达底部后隐藏", async () => {
+    const props = {
+      items: createMessages(100),
+      showMessageNavigator: false,
+      renderItem: (item: ChatItem) => createElement("span", null, item.id),
+    }
+    const view = render(
+      createElement(VirtualizedMessageList, {...props, isExecuting: true}),
+    )
+    expect(screen.queryByRole("button", {name: "回到底部"})).toBeNull()
+
+    setViewportMetrics(view.container, {
+      scrollHeight: 1000,
+      clientHeight: 400,
+      scrollTop: 520,
+    })
+    syncScrollState()
+    await waitFor(() => expect(screen.getByRole("button", {name: "回到底部"})).toBeTruthy())
+    const button = screen.getByRole("button", {name: "回到底部"})
+    const dots = button.querySelectorAll(".animate-bounce")
+    expect(dots).toHaveLength(3)
+    for (const dot of dots) {
+      expect(dot.classList.contains("motion-reduce:animate-none")).toBe(true)
+    }
+    expect(button.hasAttribute("disabled")).toBe(false)
+    virtualizerState.scrollToOffset.mockClear()
+    fireEvent.click(button)
+    expect(virtualizerState.scrollToOffset).toHaveBeenCalledExactlyOnceWith(
+      600,
+      {align: "start"},
+    )
+
+    view.rerender(
+      createElement(VirtualizedMessageList, {...props, isExecuting: false}),
+    )
+    expect(button.querySelectorAll(".animate-bounce")).toHaveLength(0)
+    expect(button.querySelector("svg")).not.toBeNull()
+
+    setViewportMetrics(view.container, {
+      scrollHeight: 1000,
+      clientHeight: 400,
+      scrollTop: 600,
+    })
+    syncScrollState()
+    await waitFor(() =>
+      expect(screen.queryByRole("button", {name: "回到底部"})).toBeNull(),
+    )
+  })
+
+  it("输入框长高压缩视口时立即贴底，不等 settle 静默期", () => {
+    vi.stubGlobal("ResizeObserver", MockResizeObserver)
+    MockResizeObserver.instances = []
+    const view = render(
+      createElement(VirtualizedMessageList, {
+        items: createMessages(100),
+        showMessageNavigator: false,
+        renderItem: (item: ChatItem) => createElement("span", null, item.id),
+      }),
+    )
+    const observer = MockResizeObserver.instances[0]
+    expect(observer).toBeTruthy()
+
+    // 视口从 400 被输入框压到 300：maxOffset 从 600 涨到 700。
+    // 若不立即补写，底部消息会一直处于被裁掉的状态，直到打字停下 300ms 后才弹回。
+    const viewport = setViewportMetrics(view.container, {
+      scrollHeight: 1000,
+      clientHeight: 300,
+      scrollTop: 600,
+    })
+    virtualizerState.scrollToOffset.mockClear()
+    act(() => observer?.emit([{target: viewport, height: 300}]))
+    expect(virtualizerState.scrollToOffset).toHaveBeenCalledExactlyOnceWith(
+      700,
+      {align: "start"},
+    )
+  })
+
+  it("外部把列表拉离底部时在滚动事件内立即纠正", () => {
+    const view = render(
+      createElement(VirtualizedMessageList, {
+        items: createMessages(100),
+        showMessageNavigator: false,
+        renderItem: (item: ChatItem) => createElement("span", null, item.id),
+      }),
+    );
+    // 模拟浏览器在输入框长高后把 scrollTop 恢复到「旧视口的底部」：
+    // 视口 400、内容 1000，却被写回 520（距底 80px）。
+    const viewport = setViewportMetrics(view.container, {
+      scrollHeight: 1000,
+      clientHeight: 400,
+      scrollTop: 520,
+    });
+    virtualizerState.scrollToOffset.mockClear();
+    fireEvent.scroll(viewport);
+    expect(virtualizerState.scrollToOffset).toHaveBeenCalledExactlyOnceWith(
+      600,
+      { align: "start" },
+    );
+  });
+
+  it("实测起点非有限时退回索引估算，不写出非法 transform", () => {
+    virtualizerState.items = [
+      {key: "message-0", index: 0, start: 0, end: 240, size: 240, lane: 0},
+      {
+        key: "message-1",
+        index: 1,
+        start: Number.NaN,
+        end: Number.NaN,
+        size: Number.NaN,
+        lane: 0,
+      },
+      {
+        key: "message-2",
+        index: 2,
+        start: Number.POSITIVE_INFINITY,
+        end: Number.POSITIVE_INFINITY,
+        size: Number.POSITIVE_INFINITY,
+        lane: 0,
+      },
+    ]
+
+    const {container} = render(
+      createElement(VirtualizedMessageList, {
+        items: createMessages(100),
+        showMessageNavigator: false,
+        renderItem: (item: ChatItem) => createElement("span", null, item.id),
+      }),
+    )
+
+    const rows = Array.from(
+      container.querySelectorAll("[data-chat-message-list] > [data-message-id]"),
+    ) as HTMLElement[]
+    expect(rows.map((row) => row.style.transform)).toEqual([
+      "translateY(0px)",
+      "translateY(240px)",
+      "translateY(480px)",
+    ])
+  })
+
+  it("总高被污染成非有限值时收敛容器高度，避免超大布局块", () => {
+    virtualizerState.totalSize = Number.POSITIVE_INFINITY
+
+    const {container} = render(
+      createElement(VirtualizedMessageList, {
+        items: createMessages(100),
+        showMessageNavigator: false,
+        renderItem: (item: ChatItem) => createElement("span", null, item.id),
+      }),
+    )
+
+    const list = container.querySelector(
+      "[data-chat-message-list]",
+    ) as HTMLElement
+    expect(list.style.height).toBe("0px")
   })
 })

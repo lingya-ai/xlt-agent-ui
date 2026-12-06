@@ -1,4 +1,3 @@
-import {AiChatEndBriefEventFromJSON, AiChatUserQueryBriefEventFromJSON, AiChatErrorBriefEventFromJSON, AiChatThinkBriefEventFromJSON, AiChatManualInterruptBriefEventFromJSON, AiChatMessageBriefEventFromJSON, AiChatToolExecutionBriefEventFromJSON, AiChatAwaitingInputBriefEventFromJSON} from "@lingya-ai/agents-sdk/browser";
 // @vitest-environment jsdom
 import { createElement, type ReactNode } from "react";
 import {
@@ -8,145 +7,165 @@ import {
   render,
   screen,
 } from "@testing-library/react";
+import { toast } from "../../ui/components/sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConversationMessageStatus } from "../hooks/use-chat/conversation-message";
+import { AgentMessagePlacement } from "../hooks/use-chat/agent-message-placement";
 import type { ChatItem } from "../hooks/use-chat/types";
 import { consumeChatEvent } from "../hooks/use-chat/consume-chat-event";
-import {ToolAction, AiChatEventTypeEnum, TOOL_EXTENSION_CATEGORY, ToolCallStatusEnum} from "../hooks/use-chat/schema";
+import { formatCompactToken } from "../lib/token";
+import {
+  ToolAction,
+  AiChatEventTypeEnum,
+  TOOL_EXTENSION_CATEGORY,
+  ToolCallStatusEnum,
+} from "../hooks/use-chat/schema";
 import { AgentsChatMessage } from "./agents-chat-message";
+
+// SDK 类型不需要 zod 校验；测试夹具直通即可。
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const passthrough = (value: unknown): any => value;
 
 vi.mock("../../integration/access", () => ({
   PermissionExplanation: () => null,
+}));
+vi.mock("../../ui/components/sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
 }));
 vi.mock("./use-ai-chat-access", () => ({
   useAiChatAccess: () => ({ canExecute: true, decisionFor: () => undefined }),
 }));
 vi.mock("../../i18n/runtime", async () => {
-  // 与运行时一致：返回既可渲染、又带 .value 的本地化对象。
   const {createElement, Fragment} = await import("react");
+  // 与运行时一致：返回既可渲染、又带 .value 的本地化对象。
   const text = (value: string) => ({...createElement(Fragment, null, value), value});
-  const dictionaries: Record<string, Record<string, unknown>> = {
-    "agents-chat-message": {
-      asyncFollowup: text("异步任务后续回复"),
-      goalContinuation: text("目标续跑"),
-      queued: text("排队中"),
-      cancelQueued: text("取消排队"),
-      cancelQueuedFailed: text("取消排队失败"),
-      copied: text("已复制"),
-      copyFailed: text("复制失败"),
-      copyUserMessage: text("复制消息"),
-      copyReply: text("复制回复"),
-      expandUserMessage: text("展开"),
-      collapseUserMessage: text("收起"),
-      interrupted: text("已中断"),
-      interruptedDescription: text("本轮已停止"),
-      messageLoading: text("加载中"),
-      parentTurn: text("本轮"),
-      parentSteer: text("插队"),
-      thinking: text("思考中"),
-      running: text("运行中"),
-      working: text("正在处理"),
-      workingThinking: text("正在思考"),
-      workingCompressingContext: text("正在压缩上下文"),
-      workingExecutingTools: text("正在执行工具"),
-      compressingContext: text("压缩上下文"),
-      compressContext: text("压缩上下文"),
-      executingTools: text("执行工具"),
-      attachments: text("附件"),
-      cancelled: text("已取消"),
-      steerQueued: text("已插入"),
-      steerFailed: text("插入失败"),
-      steerNotSteerable: text("不可插入"),
-      notRunning: text("当前没有执行中的回合"),
-      storageError: text("读取失败"),
-      storageErrorDescription: text("请重试"),
-      compactorWarningDegradeTitle: text("已降低压缩强度"),
-      compactorWarningLockedTitle: text("自动压缩已暂停"),
-    },
-    "execution-origin-notice": {
-      asyncFollowup: text("异步任务后续回复"),
-      goalContinuation: text("目标续跑"),
-      subagentTask: text("子智能体任务"),
-      subagentAsync: text("子智能体异步执行结果"),
-      subagentReply: text("子智能体回复"),
-      subagentSteer: text("子智能体插入"),
-      collaboration: text("协作子智能体执行轮已结束"),
-      contextCompression: text("上下文压缩"),
-      scheduleWakeup: text("定时唤醒"),
-    },
-    "user-message-references": {
-      referencesLabel: text("引用会话"),
-    },
-    "message-view-switcher": {
-      compactViewDescription: text("仅显示重要回复、重要工具和工具执行摘要"),
-      fullViewDescription: text("显示思考消息、普通回复和完整工具执行过程"),
-    },
-    "turn-execution-stats": {
-      roundSteps: ({rounds, steps}: {rounds: number | string; steps: number | string}) =>
-        text(`${rounds}次${steps}步`),
-      cacheHit: ({rate}: {rate: string}) => text(`缓存命中${rate}`),
-    },
-    "process-group": {
-      ...Object.fromEntries(
-        Object.entries({
-          search: "搜索",
-          read: "读取",
-          write: "写入",
-          update: "修改",
-          delete: "删除",
-          execute: "执行",
-          interact: "交互",
-          delegate: "委派",
-          default: "调用工具",
-          thinking: "思考过程",
-          thinkingRunning: "正在思考",
-          runningSearch: "正在搜索",
-          runningRead: "正在读取",
-          runningWrite: "正在写入",
-          runningUpdate: "正在修改",
-          runningDelete: "正在删除",
-          runningExecute: "正在执行",
-          runningInteract: "等待你的操作",
-          runningDelegate: "正在协调子智能体",
-          runningDefault: "正在调用工具",
-          preparingSearch: "准备搜索",
-          preparingRead: "准备读取",
-          preparingWrite: "准备写入",
-          preparingUpdate: "准备修改",
-          preparingDelete: "准备删除",
-          preparingExecute: "准备执行",
-          preparingInteract: "准备与你交互",
-          preparingDelegate: "准备协调子智能体",
-          preparingDefault: "准备调用工具",
-          doneRead: "已读取",
-          doneSearch: "已搜索",
-          doneWrite: "已写入",
-          doneUpdate: "已修改",
-          doneDelete: "已删除",
-          doneExecute: "已执行",
-          doneInteract: "已与用户交互",
-          doneDelegate: "已协调子智能体",
-          doneDefault: "已调用工具",
-          doneThinking: "已完成分析",
-          doneSharedPrefix: "已",
-          doneSeparator: "，",
-          separator: "、",
-          more: "等",
-          expand: "展开过程组",
-          collapse: "收起过程组",
-        }).map(([name, value]) => [name, text(value)]),
-      ),
-      doneJoinTwo: ({first, second}: {first: string; second: string}) =>
-        text(`${first}并${second}`),
-      doneMore: ({title}: {title: string}) => text(`${title}等`),
-      attention: ({activity}: {activity: string}) => text(`需要关注 · ${activity}`),
-    },
+  const rawMessages = (key: string) => {
+    switch (key) {
+      case "agents-chat-message":
+        return {
+          parentTurn: "父级任务",
+          parentSteer: "父级插话",
+          queued: "排队中",
+          cancelQueued: { value: "取消排队" },
+          steerQueued: { value: "插入当前执行" },
+          copied: "已复制",
+          copyFailed: "复制失败",
+          expandUserMessage: "展开",
+          collapseUserMessage: "收起",
+          interrupted: "已中断",
+          interruptedDescription: "本轮已停止",
+          copyReply: { value: "复制回复" },
+          copyUserMessage: { value: "复制消息" },
+          thinking: "思考中",
+          running: "运行中",
+          interruptedByUser: "用户中断",
+        };
+      case "user-message-references":
+        return { referencesLabel: { value: "引用会话" } };
+      case "execution-origin-notice":
+        return {
+          asyncFollowup: "异步任务后续回复",
+          goalContinuation: "目标续跑",
+          subagentTask: "子智能体任务",
+          subagentAsync: "子智能体异步执行结果",
+          collaboration: "协作子智能体执行轮已结束",
+          subagentReply: "子智能体回复",
+          subagentSteer: "子智能体插话",
+          contextCompression: "上下文压缩",
+          scheduleWakeup: "定时调度",
+        };
+      case "message-view-switcher":
+        return {
+          compactViewDescription: {value: "仅显示重要回复、重要工具和工具执行摘要"},
+          fullViewDescription: {value: "显示思考消息、普通回复和完整工具执行过程"},
+        };
+      case "turn-execution-stats":
+        return {
+          roundSteps: ({ rounds, steps }: { rounds: number | string; steps: number | string }) => `${rounds}次${steps}步`,
+        };
+      case "process-group":
+        return {
+          ...Object.fromEntries(
+            Object.entries({
+              search: "搜索",
+              read: "读取",
+              write: "写入",
+              update: "修改",
+              delete: "删除",
+              execute: "执行",
+              interact: "交互",
+              delegate: "委派",
+              default: "调用工具",
+              thinking: "思考过程",
+              thinkingRunning: "正在思考",
+              runningSearch: "正在搜索",
+              runningRead: "正在读取",
+              runningWrite: "正在写入",
+              runningUpdate: "正在修改",
+              runningDelete: "正在删除",
+              runningExecute: "正在执行",
+              runningInteract: "等待你的操作",
+              runningDelegate: "正在协调子智能体",
+              runningDefault: "正在调用工具",
+              preparingSearch: "准备搜索",
+              preparingRead: "准备读取",
+              preparingWrite: "准备写入",
+              preparingUpdate: "准备修改",
+              preparingDelete: "准备删除",
+              preparingExecute: "准备执行",
+              preparingInteract: "准备与你交互",
+              preparingDelegate: "准备协调子智能体",
+              preparingDefault: "准备调用工具",
+              doneRead: "已读取",
+              doneSearch: "已搜索",
+              doneWrite: "已写入",
+              doneUpdate: "已修改",
+              doneDelete: "已删除",
+              doneExecute: "已执行",
+              doneInteract: "已与用户交互",
+              doneDelegate: "已协调子智能体",
+              doneDefault: "已调用工具",
+              doneThinking: "已完成分析",
+              doneSharedPrefix: "已",
+              doneSeparator: "，",
+              separator: "、",
+              more: "等",
+              expand: "展开过程组",
+              collapse: "收起过程组",
+            }).map(([name, value]) => [name, { value }]),
+          ),
+          doneJoinTwo: ({
+            first,
+            second,
+          }: {
+            first: string;
+            second: string;
+          }) => ({ value: `${first}并${second}` }),
+          doneMore: ({ title }: { title: string }) => ({ value: `${title}等` }),
+          attention: ({ activity }: { activity: string }) => ({
+            value: `需要关注 · ${activity}`,
+          }),
+        };
+      default:
+        throw new Error(`测试缺少独立字典mock: ${key}`);
+    }
   };
   return {
     useAgentMessages: (key: string) => {
-      const dictionary = dictionaries[key];
-      if (!dictionary) throw new Error(`测试缺少独立字典mock: ${key}`);
-      return dictionary;
+      const raw = rawMessages(key) as Record<string, unknown>;
+      return Object.fromEntries(
+        Object.entries(raw).map(([name, value]) => {
+          if (typeof value === "string") return [name, text(value)];
+          if (
+            value &&
+            typeof value === "object" &&
+            typeof (value as {value?: unknown}).value === "string"
+          ) {
+            return [name, text((value as {value: string}).value)];
+          }
+          return [name, value];
+        }),
+      );
     },
   };
 });
@@ -183,8 +202,13 @@ vi.mock("../components/message", () => ({
     createElement("div", { "data-role": from }, children),
   MessageContent: ({ children }: { children: ReactNode }) =>
     createElement("div", null, children),
-  MessageResponse: ({ children }: { children: ReactNode }) =>
-    createElement("div", null, children),
+  MessageResponse: ({
+    children,
+    className,
+  }: {
+    children: ReactNode;
+    className?: string;
+  }) => createElement("div", { "data-class": className ?? "" }, children),
 }));
 vi.mock("../components/citation-message-response", () => ({
   CitationMessageResponse: ({ children }: { children: ReactNode }) =>
@@ -316,11 +340,11 @@ vi.mock("./assistant-message-artifacts", () => ({
     ),
 }));
 vi.mock("./token-usage-details", () => ({
-  TokenUsageDetails: ({ usage, compactLabel }: { usage: { totalTokens: number }; compactLabel?: ReactNode }) =>
+  TokenUsageDetails: ({ usage }: { usage: { totalTokens: number } }) =>
     createElement(
       "span",
       { "data-testid": "token-usage" },
-      compactLabel ?? String(usage.totalTokens),
+      formatCompactToken(usage.totalTokens),
     ),
 }));
 vi.mock("./user-message-attachments", () => ({
@@ -337,7 +361,7 @@ vi.mock("./user-message-attachments", () => ({
       ),
     ),
 }));
-vi.mock("../../ui/components/button", () => ({
+vi.mock("@workspace/ui/components/button", () => ({
   Button: ({
     children,
     ...props
@@ -400,7 +424,7 @@ function message(
 }
 
 function textEvent(text: string, key: string) {
-  return AiChatMessageBriefEventFromJSON({
+  return passthrough({
     type: AiChatEventTypeEnum.Message,
     key,
     message: text,
@@ -411,7 +435,7 @@ function toolEvent(
   status = ToolCallStatusEnum.Success,
   summary: string | null = null,
 ) {
-  return AiChatToolExecutionBriefEventFromJSON({
+  return passthrough({
     type: AiChatEventTypeEnum.ToolExecution,
     key: `${id}-${status}`,
     toolId: id,
@@ -422,7 +446,7 @@ function toolEvent(
   });
 }
 function questionEvent() {
-  return AiChatAwaitingInputBriefEventFromJSON({
+  return passthrough({
     type: AiChatEventTypeEnum.ToolExecutionAwaitingUserInput,
     key: "question-event",
     toolCallId: "ask",
@@ -451,18 +475,19 @@ describe("会话消息类型展示", () => {
     expect(screen.queryByText("历史内部执行指令")).toBeNull();
   });
 
-  it("公开事件不推断执行来源，消息元数据补齐后展示目标续跑", () => {
-    const event = AiChatUserQueryBriefEventFromJSON({
+  it("实时事件在消息元数据到达前即可展示目标续跑，完成后保持一致", () => {
+    const event = passthrough({
       type: AiChatEventTypeEnum.UserQuery,
       executionType: "GOAL_CONTINUATION",
       query: "实时内部执行指令",
     });
     const item = consumeChatEvent({id: "goal", loading: true, loaded: true, assistant: []}, event);
     const view = render(createElement(AgentsChatMessage, {chatList: [item]}));
-    expect(screen.queryByText("目标续跑")).toBeNull();
-    expect(screen.getByText(event.query)).toBeTruthy();
+    expect(screen.getByText("目标续跑")).toBeTruthy();
+    expect(view.container.querySelector('[data-role="user"]')).toBeNull();
+    expect(screen.queryByText(event.query)).toBeNull();
     view.rerender(createElement(AgentsChatMessage, {chatList: [{
-      ...item, user:{text:"",attachments:[],executionType:"GOAL_CONTINUATION"}, executionType: "GOAL_CONTINUATION", loading: false, status: ConversationMessageStatus.COMPLETED,
+      ...item, loading: false, status: ConversationMessageStatus.COMPLETED,
       assistant: [textEvent("续跑完成", "goal-done")],
     }]}));
     expect(screen.getByText("目标续跑")).toBeTruthy();
@@ -474,7 +499,7 @@ describe("会话消息类型展示", () => {
     const item = {
       ...message("USER_MESSAGE"),
       assistant: [
-        AiChatMessageBriefEventFromJSON({
+        passthrough({
           type: AiChatEventTypeEnum.Message,
           message: "助手回复",
         }),
@@ -514,7 +539,7 @@ describe("会话消息类型展示", () => {
     );
   });
 
-  it("异步回调从排队变为完成后继续显示助手回复", () => {
+  it("异步回调排队阶段整行隐藏，完成后显示提示与助手回复", () => {
     const item = message(
       "ASYNC_TASK_NOTIFICATION",
       ConversationMessageStatus.QUEUED,
@@ -522,7 +547,8 @@ describe("会话消息类型展示", () => {
     const { rerender, container } = render(
       createElement(AgentsChatMessage, { chatList: [item] }),
     );
-    expect(screen.getByText("排队中")).toBeTruthy();
+    expect(screen.queryByText("异步任务后续回复")).toBeNull();
+    expect(screen.queryByText("排队中")).toBeNull();
     rerender(
       createElement(AgentsChatMessage, {
         chatList: [
@@ -530,7 +556,7 @@ describe("会话消息类型展示", () => {
             ...item,
             status: ConversationMessageStatus.COMPLETED,
             assistant: [
-              AiChatMessageBriefEventFromJSON({
+              passthrough({
                 type: AiChatEventTypeEnum.Message,
                 message: "转写结果",
               }),
@@ -544,7 +570,7 @@ describe("会话消息类型展示", () => {
     expect(screen.getByText("转写结果")).toBeTruthy();
     expect(container.querySelector('[data-role="user"]')).toBeNull();
   });
-  it("只有嵌套类型的异步回调显示提示和排队状态，隐藏用户气泡与取消按钮", () => {
+  it("内部来源排队阶段不渲染任何内容", () => {
     const { container } = render(
       createElement(AgentsChatMessage, {
         chatList: [
@@ -553,14 +579,14 @@ describe("会话消息类型展示", () => {
         onCancelQueuedMessage: vi.fn(),
       }),
     );
-    expect(screen.getByText("异步任务后续回复")).toBeTruthy();
-    expect(screen.getByText("排队中")).toBeTruthy();
+    expect(screen.queryByText("异步任务后续回复")).toBeNull();
+    expect(screen.queryByText("排队中")).toBeNull();
     expect(container.querySelector('[data-role="user"]')).toBeNull();
     expect(screen.queryByText("audio.m4a")).toBeNull();
     expect(screen.queryByRole("button", { name: "取消排队" })).toBeNull();
   });
 
-  it.each(["USER_MESSAGE", "SUBAGENT", "FUTURE_TYPE"])(
+  it.each(["USER_MESSAGE", "FUTURE_TYPE"])(
     "%s 保留正文与附件",
     (executionType) => {
       const { container } = render(
@@ -571,9 +597,150 @@ describe("会话消息类型展示", () => {
       expect(container.querySelector('[data-role="user"]')).toBeTruthy();
       expect(screen.getByText("消息正文")).toBeTruthy();
       expect(screen.getByText("audio.m4a")).toBeTruthy();
+      // 附件位于正文上方：正文节点排在附件节点之后。
+      expect(
+        screen
+          .getByText("audio.m4a")
+          .compareDocumentPosition(screen.getByText("消息正文")) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
       expect(screen.queryByText("异步任务后续回复")).toBeNull();
     },
   );
+
+  it("用户消息复制按钮写入完整正文", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    render(
+      createElement(AgentsChatMessage, {
+        chatList: [message("USER_MESSAGE")],
+      }),
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "复制消息" }));
+    });
+
+    expect(writeText).toHaveBeenCalledWith("消息正文");
+    expect(toast.success).toHaveBeenCalledWith(
+      expect.objectContaining({value: "已复制"}),
+    );
+  });
+
+  it("用户消息正文保留输入换行", () => {
+    const base = message("USER_MESSAGE");
+    const item: ChatItem = {
+      ...base,
+      user: { ...base.user!, text: "第一行\n第二行" },
+    };
+    render(createElement(AgentsChatMessage, { chatList: [item] }));
+
+    const text = screen.getByText((content) => content.includes("第一行"));
+    expect(text.textContent).toBe("第一行\n第二行");
+    // Streamdown 根节点默认 whitespace-normal 会折叠软换行，用户气泡需覆盖为保留换行。
+    expect(text.getAttribute("data-class")).toContain("whitespace-pre-wrap");
+  });
+
+  it("仅附件消息不渲染空气泡与复制按钮", () => {
+    const base = message("USER_MESSAGE");
+    const item: ChatItem = {
+      ...base,
+      user: { ...base.user!, text: null },
+    };
+    render(createElement(AgentsChatMessage, { chatList: [item] }));
+
+    expect(screen.getByText("audio.m4a")).toBeTruthy();
+    expect(screen.queryByText("消息正文")).toBeNull();
+    expect(screen.queryByRole("button", { name: "复制消息" })).toBeNull();
+  });
+
+  it("用户消息在正文上方渲染引用会话，标题缺失时回退会话 ID", () => {
+    const base = message("USER_MESSAGE");
+    const item: ChatItem = {
+      ...base,
+      user: {
+        ...base.user!,
+        referenceConversations: [
+          { id: "conv-a", title: "周报汇总" },
+          { id: "conv-b", title: null },
+        ],
+      },
+    };
+    render(createElement(AgentsChatMessage, { chatList: [item] }));
+
+    expect(screen.getByText("周报汇总")).toBeTruthy();
+    expect(screen.getByText("conv-b")).toBeTruthy();
+    // 引用排在正文之前，与附件同层。
+    expect(
+      screen
+        .getByText("周报汇总")
+        .compareDocumentPosition(screen.getByText("消息正文")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it.each([
+    ["ASYNC_TASK_NOTIFICATION", "异步任务后续回复", false],
+    ["GOAL_CONTINUATION", "目标续跑", false],
+    ["SUBAGENT", "子智能体任务", false],
+    ["SUBAGENT_ASYNC_EXECUTION", "子智能体异步执行结果", false],
+    ["CONTEXT_COMPRESSION", "上下文压缩", true],
+    ["CONTEXT_INSPECTION", "上下文压缩", true],
+    ["COLLABORATION_NOTIFICATION", "协作子智能体执行轮已结束", false],
+    ["SCHEDULE_WAKEUP", "定时调度", false],
+  ])("%s 统一渲染为图标 + 说明，不可点击不可展开", (executionType, label, withDivider) => {
+    const { container } = render(
+      createElement(AgentsChatMessage, {
+        chatList: [message(executionType)],
+      }),
+    );
+    expect(container.querySelector('[data-role="user"]')).toBeNull();
+    expect(container.querySelector('[data-role="assistant"]')).toBeNull();
+    const labelNode = screen.getByText(label);
+    // 回归：标签位于 flex 行内，必须禁止换行且不被压缩，否则中文会竖向排版。
+    expect(labelNode.className).toContain("whitespace-nowrap");
+    expect(labelNode.className).toContain("shrink-0");
+    // 统一形态：不渲染正文、附件、按钮；分隔线仅上下文压缩保留。
+    expect(screen.queryByText("消息正文")).toBeNull();
+    expect(screen.queryByText("audio.m4a")).toBeNull();
+    expect(screen.queryByRole("button", { name: label })).toBeNull();
+    const separators = container.querySelectorAll('[data-slot="separator"]');
+    if (withDivider) expect(separators).toHaveLength(1);
+    else expect(separators).toHaveLength(0);
+  });
+
+  it.each([
+    ["COLLABORATION_TURN", "父级任务"],
+    ["COLLABORATION_STEER", "父级插话"],
+  ])("%s 在子会话气泡上显示来源徽标", (executionType, badge) => {
+    const { container } = render(
+      createElement(AgentsChatMessage, {
+        chatList: [message(executionType)],
+        conversationRole: "child",
+      }),
+    );
+    expect(container.querySelector('[data-role="user"]')).toBeTruthy();
+    expect(screen.getByText(badge)).toBeTruthy();
+    expect(screen.getByText("消息正文")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "复制消息" })).toBeTruthy();
+  });
+
+  it.each([
+    ["COLLABORATION_TURN", "子智能体回复"],
+    ["COLLABORATION_STEER", "子智能体插话"],
+  ])("根会话把 %s 渲染为来源说明，不展示回复正文", (executionType, badge) => {
+    const { container } = render(
+      createElement(AgentsChatMessage, {
+        chatList: [message(executionType)],
+      }),
+    );
+    expect(container.querySelector('[data-role="user"]')).toBeNull();
+    expect(container.querySelector('[data-role="assistant"]')).toBeNull();
+    expect(screen.getByText(badge)).toBeTruthy();
+    expect(screen.queryByText("消息正文")).toBeNull();
+    expect(screen.queryByText("父级任务")).toBeNull();
+    expect(screen.queryByText("父级插话")).toBeNull();
+  });
 
   it("普通排队消息仍提供取消按钮", () => {
     render(
@@ -585,20 +752,41 @@ describe("会话消息类型展示", () => {
     expect(screen.getByRole("button", { name: "取消排队" })).toBeTruthy();
   });
 
+  it("等待插入当前回合的消息只渲染用户气泡，不显示排队标签与操作", () => {
+    const item: ChatItem = {
+      ...message("USER_MESSAGE", ConversationMessageStatus.QUEUED),
+      placement: AgentMessagePlacement.STEERING,
+    };
+    const { container } = render(
+      createElement(AgentsChatMessage, {
+        chatList: [item],
+        onCancelQueuedMessage: vi.fn(),
+        onSteerQueuedMessage: vi.fn(),
+      }),
+    );
+
+    // 等待插入的间隙就是一条普通用户消息：上方回合继续渲染，位置固定在末尾。
+    expect(container.querySelector('[data-role="user"]')).toBeTruthy();
+    expect(screen.getByText("消息正文")).toBeTruthy();
+    expect(screen.queryByText("排队中")).toBeNull();
+    expect(screen.queryByRole("button", { name: "取消排队" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "插入当前执行" })).toBeNull();
+  });
+
   it.each([
     ["消息元数据已中断", ConversationMessageStatus.INTERRUPTED, []],
     [
       "历史事件包含手动中断",
       ConversationMessageStatus.PENDING,
       [
-        AiChatManualInterruptBriefEventFromJSON({
+        passthrough({
           type: AiChatEventTypeEnum.ManualInterrupt,
         }),
       ],
     ],
   ])("%s 时向工具块传递中断状态", (_, status, terminalEvents) => {
     const awaitingInputEvent =
-      AiChatAwaitingInputBriefEventFromJSON({
+      passthrough({
         type: AiChatEventTypeEnum.ToolExecutionAwaitingUserInput,
         toolCallId: "tool-1",
         toolName: "askUserQuestion",
@@ -630,14 +818,14 @@ describe("会话消息类型展示", () => {
   });
 
   it("重点工具旁的普通工具区段使用统一的可折叠摘要", () => {
-    const ordinaryTool = AiChatToolExecutionBriefEventFromJSON({
+    const ordinaryTool = passthrough({
       type: AiChatEventTypeEnum.ToolExecution,
       toolId: "tool-ordinary",
       toolName: "read_file",
       status: ToolCallStatusEnum.Success,
       summary: "已读取配置文件",
     });
-    const planApprovalTool = AiChatToolExecutionBriefEventFromJSON({
+    const planApprovalTool = passthrough({
       type: AiChatEventTypeEnum.ToolExecution,
       toolId: "tool-plan",
       toolName: "submit_plan",
@@ -725,12 +913,12 @@ describe("助手整轮与普通组集成", () => {
       const item: ChatItem = {
         ...message("USER_MESSAGE"),
         assistant: [
-          AiChatThinkBriefEventFromJSON({
+          passthrough({
             type: AiChatEventTypeEnum.Think,
             message: "旧思考预览",
           }),
           ...actions.map((action, index) =>
-            AiChatToolExecutionBriefEventFromJSON({
+            passthrough({
               ...toolEvent(
                 `call-${index}`,
                 ToolCallStatusEnum.Success,
@@ -791,7 +979,7 @@ describe("助手整轮与普通组集成", () => {
       loading: true,
       assistant: [
         toolEvent("done"),
-        AiChatThinkBriefEventFromJSON({
+        passthrough({
           type: AiChatEventTypeEnum.Think,
           message: "旧思考\n下一步分析",
         }),
@@ -817,11 +1005,11 @@ describe("助手整轮与普通组集成", () => {
         toolEvent("read-1"),
         toolEvent("read-2"),
         textEvent("旧助手消息", "old-stage"),
-        AiChatThinkBriefEventFromJSON({
+        passthrough({
           type: AiChatEventTypeEnum.Think,
           message: "已结束思考",
         }),
-        AiChatToolExecutionBriefEventFromJSON({
+        passthrough({
           ...toolEvent("latest", ToolCallStatusEnum.Running),
           action: ToolAction.SEARCH,
         }),
@@ -955,12 +1143,12 @@ describe("助手整轮与普通组集成", () => {
             status: ConversationMessageStatus.COMPLETED,
             assistant: [
               ...current.assistant,
-              AiChatEndBriefEventFromJSON({artifacts:[],nonFileArtifacts:[],
+              passthrough({
                 type: AiChatEventTypeEnum.End,
                 executionTimeMillis: 10000,
                 totalUsage: {
-                  inputTokens: 100,
-                  outputTokens: 10,
+                  promptTokens: 100,
+                  completionTokens: 10,
                   totalTokens: 110,
                 },
               }),
@@ -984,12 +1172,12 @@ describe("助手整轮与普通组集成", () => {
       executionTimeMillis: 6500,
       assistant: [
         textEvent("最终正文", "final"),
-        AiChatEndBriefEventFromJSON({
+        passthrough({
           type: AiChatEventTypeEnum.End,
           executionTimeMillis: 10000,
           totalUsage: {
-            inputTokens: 70000,
-            outputTokens: 4400,
+            promptTokens: 70000,
+            completionTokens: 4400,
             totalTokens: 74400,
           },
           nonFileArtifacts: [],
@@ -1007,7 +1195,7 @@ describe("助手整轮与普通组集成", () => {
     render(createElement(AgentsChatMessage, { chatList: [item] }));
     const usage = screen.getByTestId("token-usage");
     expect(usage.textContent).toBe("74.4K");
-    expect(usage.parentElement?.textContent).toBe("10s · 5次13步 · 74.4k · 缓存命中—");
+    expect(usage.parentElement?.textContent).toBe("10s · 5次13步 · 74.4K");
     for (const label of ["10s", "5次13步"]) {
       const stats = screen.getAllByText(label);
       expect(stats).toHaveLength(1);
@@ -1027,12 +1215,12 @@ describe("助手整轮与普通组集成", () => {
       ...message("USER_MESSAGE"),
       assistant: [
         textEvent("最终正文", "final"),
-        AiChatEndBriefEventFromJSON({artifacts:[],nonFileArtifacts:[],
+        passthrough({
           type: AiChatEventTypeEnum.End,
           executionTimeMillis: 10000,
           totalUsage: {
-            inputTokens: 70000,
-            outputTokens: 4400,
+            promptTokens: 70000,
+            completionTokens: 4400,
             totalTokens: 74400,
           },
         }),
@@ -1127,7 +1315,7 @@ describe("助手整轮与普通组集成", () => {
       assistant: [
         toolEvent("old", ToolCallStatusEnum.Running, "旧执行细节"),
         textEvent("**重要提示** 上阶段结束", "old-reply"),
-        AiChatToolExecutionBriefEventFromJSON({
+        passthrough({
           ...toolEvent("current", ToolCallStatusEnum.Running, "最新执行细节"),
           action: ToolAction.SEARCH,
         }),
@@ -1262,7 +1450,7 @@ describe("助手整轮与普通组集成", () => {
       ...message("USER_MESSAGE", ConversationMessageStatus.PENDING),
       loading: true,
       assistant: [
-        AiChatThinkBriefEventFromJSON({
+        passthrough({
           type: AiChatEventTypeEnum.Think,
           key: "stream-think",
           message: "进行中思考",
@@ -1300,8 +1488,8 @@ describe("助手整轮与普通组集成", () => {
     ).toBeNull();
   });
 
-  it("工具和富结果默认收纳，重要与末条文本、轮级错误和制品保持可见", () => {
-    const rich = AiChatToolExecutionBriefEventFromJSON({
+  it("普通工具默认收纳，富结果、重要与末条文本、轮级错误和制品保持可见", () => {
+    const rich = passthrough({
       ...toolEvent("rich"),
       extension: {
         category: TOOL_EXTENSION_CATEGORY.MATH_RESULT,
@@ -1319,16 +1507,16 @@ describe("助手整轮与普通组集成", () => {
         textEvent("末条非空回复", "final"),
         toolEvent("after-final"),
         textEvent("   ", "empty"),
-        AiChatErrorBriefEventFromJSON({
+        passthrough({
           type: AiChatEventTypeEnum.Error,
           key: "error",
           message: "轮级错误",
         }),
-        AiChatEndBriefEventFromJSON({
+        passthrough({
           type: AiChatEventTypeEnum.End,
           key: "end",
           executionTimeMillis: 100,
-          totalUsage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
+          totalUsage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
           nonFileArtifacts: [],
           artifacts: [
             {
@@ -1349,13 +1537,16 @@ describe("助手整轮与普通组集成", () => {
     expect(screen.queryByTestId("tool-ordinary")).toBeNull();
     expect(screen.getByText("**重要提示** 保留")).toBeTruthy();
     expect(screen.getByText("末条非空回复")).toBeTruthy();
-    expect(screen.queryByTestId("tool-rich")).toBeTruthy();
+    expect(screen.getByTestId("tool-rich").getAttribute("data-open")).toBe("true");
     expect(screen.queryByTestId("tool-failed")).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "展开过程组" })[1]!);
-    expect(screen.getByTestId("tool-rich")).toBeTruthy();
+    expect(screen.getAllByTestId("tool-rich")).toHaveLength(1);
     expect(screen.getByTestId("tool-failed").textContent).toContain(
       "工具失败原因",
     );
+    fireEvent.click(screen.getByRole("button", { name: "收起过程组" }));
+    expect(screen.queryByTestId("tool-failed")).toBeNull();
+    expect(screen.getByTestId("tool-rich").getAttribute("data-open")).toBe("true");
     expect(screen.getByText("轮级错误")).toBeTruthy();
     expect(screen.getByTestId("artifacts").textContent).toBe("report.xlsx");
     expect(screen.getByText("消息正文")).toBeTruthy();
@@ -1421,7 +1612,7 @@ describe("助手整轮与普通组集成", () => {
     const item: ChatItem = {
       ...message("USER_MESSAGE"),
       assistant: [
-        AiChatThinkBriefEventFromJSON({
+        passthrough({
           type: AiChatEventTypeEnum.Think,
           key: "think",
           message: "稳定的思考内容",
@@ -1601,7 +1792,7 @@ describe("助手整轮与普通组集成", () => {
       id: "whitespace-history",
       assistant: [
         textEvent("历史最终回答", "whitespace-final"),
-        AiChatErrorBriefEventFromJSON({
+        passthrough({
           type: AiChatEventTypeEnum.Error,
           key: "reply-boundary",
           message: "保留边界状态",
