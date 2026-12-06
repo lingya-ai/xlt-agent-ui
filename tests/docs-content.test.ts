@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 import {sections} from "../apps/docs/content";
-import {componentDocs, guides, navigation, parseBlocks, registryCommand, searchPages} from "../apps/docs/lib/content";
+import {componentDocs, guides, navigation, parseBlocks, registryCommand, searchPages, version} from "../apps/docs/lib/content";
 describe("文档内容和导航", () => {
   it("保留旧文档正文和地址，章节不丢失代码块", () => {
     for (const section of sections) {
@@ -11,9 +11,9 @@ describe("文档内容和导航", () => {
     }
   });
   it("核心组件与导航地址唯一，安装使用固定版本", () => {
-    expect(componentDocs).toHaveLength(6);
+    expect(componentDocs).toHaveLength(9);
     expect(new Set(navigation.map(page => page.href)).size).toBe(navigation.length);
-    expect(registryCommand("agent-chat")).toContain("/r/0.2.1/agent-chat.json");
+    expect(registryCommand("agent-chat")).toContain(`/r/${version}/agent-chat.json`);
     expect(componentDocs.every(page => page.code.includes(`import {${page.symbol}}`))).toBe(true);
   });
   it("支持正文检索、多词匹配及空结果", () => {
