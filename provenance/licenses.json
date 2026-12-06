@@ -5684,6 +5684,16 @@
       "description": "parse argument options"
     },
     {
+      "name": "minisearch",
+      "versions": [
+        "7.2.0"
+      ],
+      "license": "MIT",
+      "author": "Luca Ongaro",
+      "homepage": "https://luca.github.io/minisearch/",
+      "description": "Tiny but powerful full-text search engine for browser and Node"
+    },
+    {
       "name": "minizlib",
       "versions": [
         "2.1.2",

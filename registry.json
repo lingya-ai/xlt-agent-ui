@@ -267,14 +267,24 @@
           "target": "@components/xlt-agent/ai/agents/conversation-archive-controls.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/conversation-group-create-dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/conversation-group-create-dialog.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/conversation-group-rename-dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/conversation-group-rename-dialog.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/conversation-list.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/conversation-list.tsx"
         },
         {
-          "path": "packages/registry/src/ai/agents/conversation-name-dialog.tsx",
+          "path": "packages/registry/src/ai/agents/conversation-rename-dialog.tsx",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/conversation-name-dialog.tsx"
+          "target": "@components/xlt-agent/ai/agents/conversation-rename-dialog.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/conversation-tree.tsx",
@@ -4248,14 +4258,24 @@
           "target": "@components/xlt-agent/ai/agents/conversation-archive-controls.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/conversation-group-create-dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/conversation-group-create-dialog.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/conversation-group-rename-dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/conversation-group-rename-dialog.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/conversation-list.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/conversation-list.tsx"
         },
         {
-          "path": "packages/registry/src/ai/agents/conversation-name-dialog.tsx",
+          "path": "packages/registry/src/ai/agents/conversation-rename-dialog.tsx",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/conversation-name-dialog.tsx"
+          "target": "@components/xlt-agent/ai/agents/conversation-rename-dialog.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/conversation-tree.tsx",
@@ -10802,14 +10822,24 @@
           "target": "@components/xlt-agent/ai/agents/conversation-archive-controls.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/conversation-group-create-dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/conversation-group-create-dialog.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/conversation-group-rename-dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/conversation-group-rename-dialog.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/conversation-list.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/conversation-list.tsx"
         },
         {
-          "path": "packages/registry/src/ai/agents/conversation-name-dialog.tsx",
+          "path": "packages/registry/src/ai/agents/conversation-rename-dialog.tsx",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/conversation-name-dialog.tsx"
+          "target": "@components/xlt-agent/ai/agents/conversation-rename-dialog.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/conversation-tree.tsx",

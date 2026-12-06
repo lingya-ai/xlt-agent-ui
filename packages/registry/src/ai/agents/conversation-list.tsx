@@ -54,7 +54,9 @@ import {
 } from "../hooks/use-chat/use-conversation-title-sync";
 import { useConversationFolderPages } from "../hooks/use-chat/use-conversation-folder-pages";
 import { useAiChatContext } from "./context";
-import { ConversationNameDialog } from "./conversation-name-dialog";
+import { ConversationGroupCreateDialog } from "./conversation-group-create-dialog";
+import { ConversationGroupRenameDialog } from "./conversation-group-rename-dialog";
+import { ConversationRenameDialog } from "./conversation-rename-dialog";
 import { toast } from "sonner";
 import {
   matchesConversationView,
@@ -130,8 +132,7 @@ export interface ConversationListTitleSyncRequest {
   requestId: number;
 }
 
-type ConversationRow = Pick<ConversationItem, "conversationId" | "title" | "status" | "lastUpdateTime" | "groupId" | "groupName">;
-type ConversationListTreeItem = ConversationRow & {
+type ConversationListTreeItem = ConversationItem & {
   id: string;
   groupId: number | null;
   draggable?: boolean;
@@ -142,7 +143,7 @@ interface PendingGroupedDraft {
   groupId: number;
   conversationId: string;
   previousActiveConversationId?: string;
-  createdTime: Date;
+  createdTime: string;
 }
 
 export interface ConversationListProps {
@@ -163,8 +164,6 @@ export interface ConversationListProps {
   /** 覆盖列表项相对时间的格式化实现。 */
   formatRelativeTime?: (date: string | Date) => string;
   /** 宿主支持置顶时提供；未提供则隐藏置顶入口。 */
-  /** 置顶属于宿主本地状态，由宿主提供当前值。 */
-  isConversationPinned?: (conversationId: string) => boolean;
   onTogglePinned?: (
     conversationId: string,
     pinned: boolean,
@@ -189,7 +188,6 @@ export function ConversationList({
   showNewConversationButton = true,
   formatRelativeTime: formatRelativeTimeOverride,
   onTogglePinned,
-  isConversationPinned,
   className,
 }: ConversationListProps) {
   const access = useAiChatAccess();
@@ -238,7 +236,7 @@ export function ConversationList({
           groupId,
           conversationId: `pending-group:${pendingDraftSequenceRef.current}`,
           previousActiveConversationId: activeConversationId,
-          createdTime: new Date(),
+          createdTime: new Date().toISOString(),
         });
         setPendingConversationGroupId(groupId);
       }
@@ -430,12 +428,14 @@ export function ConversationList({
   const conversations = folderPages.records;
   const groups = folderPages.groups.map(({ id, name }) => ({ id, name }));
   const loaded = folderPages.loaded;
-  const [nameDialog, setNameDialog] = useState<
-    | { kind: "create-group" }
-    | { kind: "rename-group"; group: { id: number; name: string } }
-    | { kind: "rename-conversation"; item: ConversationRow }
-    | null
-  >(null);
+  const [createGroupDialogOpen, setCreateGroupDialogOpen] = useState(false);
+  const [renamingGroup, setRenamingGroup] = useState<{
+    id: number;
+    name: string;
+  } | null>(null);
+  const [renamingItem, setRenamingItem] = useState<ConversationItem | null>(
+    null,
+  );
   const [deletingGroupId, setDeletingGroupId] = useState<number | null>(null);
   const previousRefreshSignal = useRef(refreshSignal);
   const titleOverridesRef = useRef(
@@ -501,48 +501,63 @@ export function ConversationList({
     );
   }, [conversations, titleSync]);
 
-  const handleNameDialogSubmit = useCallback(
+  const handleCreateGroupSubmit = useCallback(
     async (name: string) => {
-      if (!nameDialog) return false;
       try {
-        if (nameDialog.kind === "create-group") {
-          await createConversationGroup({ name });
-          await reloadDirectory();
-        } else if (nameDialog.kind === "rename-group") {
-          if (name === nameDialog.group.name) return true;
-          await renameConversationGroup(nameDialog.group.id, { name });
-          await reloadDirectory();
-        } else {
-          if (name === (nameDialog.item.title ?? "")) return true;
-          const metadata = await updateTitle(nameDialog.item.conversationId, {
-            title: name,
-          });
-          titleOverridesRef.current.delete(nameDialog.item.conversationId);
-          updateFolderConversation(nameDialog.item.conversationId, (item) => ({
-            ...item,
-            title: metadata.title,
-            titleState: metadata.titleState,
-            groupId: metadata.groupId,
-            groupName: metadata.groupName,
-            lastUpdateTime: metadata.lastUpdateTime,
-          }));
-          await reloadFolder(metadata.groupId);
-        }
+        await createConversationGroup({ name });
+        await reloadDirectory();
         return true;
       } catch {
-        // API 统一提示错误；保留列表供重试。
+        // API 统一提示错误；保留弹窗与输入名称供重试。
         return false;
       }
     },
-    [
-      createConversationGroup,
-      reloadDirectory,
-      reloadFolder,
-      updateFolderConversation,
-      nameDialog,
-      renameConversationGroup,
-      updateTitle,
-    ],
+    [createConversationGroup, reloadDirectory],
+  );
+
+  const handleRenameGroupSubmit = useCallback(
+    async (name: string) => {
+      const group = renamingGroup;
+      if (!group) return false;
+      if (name === group.name) return true;
+      try {
+        await renameConversationGroup(group.id, { name });
+        await reloadDirectory();
+        return true;
+      } catch {
+        // API 统一提示错误；保留弹窗与输入名称供重试。
+        return false;
+      }
+    },
+    [renameConversationGroup, reloadDirectory, renamingGroup],
+  );
+
+  const handleRenameConversationSubmit = useCallback(
+    async (name: string) => {
+      const item = renamingItem;
+      if (!item) return false;
+      if (name === (item.title ?? "")) return true;
+      try {
+        const metadata = await updateTitle(item.conversationId, {
+          title: name,
+        });
+        titleOverridesRef.current.delete(item.conversationId);
+        updateFolderConversation(item.conversationId, (current) => ({
+          ...current,
+          title: metadata.title,
+          titleState: metadata.titleState,
+          groupId: metadata.groupId,
+          groupName: metadata.groupName,
+          lastUpdateTime: metadata.lastUpdateTime,
+        }));
+        await reloadFolder(metadata.groupId);
+        return true;
+      } catch {
+        // API 统一提示错误；保留弹窗与输入名称供重试。
+        return false;
+      }
+    },
+    [reloadFolder, renamingItem, updateFolderConversation, updateTitle],
   );
 
   const handleDeleteGroup = useCallback(async () => {
@@ -695,14 +710,20 @@ export function ConversationList({
       conversationId: pendingGroupedDraftConversationId,
       title: resolvedLabels.pendingConversation,
       status: ConversationStatus.ACTIVE,
-      lastUpdateTime: pendingGroupedDraft.createdTime,
+      messageCount: 0,
+      totalTokens: 0,
+      totalInputTokens: 0,
+      totalOutputTokens: 0,
+      usage: null as never,
+      createdTime: new Date(pendingGroupedDraft.createdTime),
+      lastUpdateTime: new Date(pendingGroupedDraft.createdTime),
       groupId: pendingGroupedDraft.groupId,
       groupName:
         groups.find((group) => group.id === pendingGroupedDraft.groupId)
           ?.name ?? null,
       draggable: false,
       pendingDraft: true,
-    });
+    } as unknown as (typeof treeConversations)[number]);
   }
 
   return (
@@ -771,7 +792,7 @@ export function ConversationList({
                   dragConversation: resolvedLabels.dragConversation,
                   loadMore: resolvedLabels.loadMore,
                 }}
-                onCreateGroup={() => setNameDialog({ kind: "create-group" })}
+                onCreateGroup={() => setCreateGroupDialogOpen(true)}
                 onMove={(conversationId, groupId) =>
                   void handleMove(conversationId, groupId)
                 }
@@ -805,8 +826,7 @@ export function ConversationList({
                         remove: resolvedLabels.deleteGroup,
                         onNewConversation: (group) =>
                           handleNewConversation(group.id),
-                        onRename: (group) =>
-                          setNameDialog({ kind: "rename-group", group }),
+                        onRename: (group) => setRenamingGroup(group),
                         onRemove: (group) => setDeletingGroupId(group.id),
                       }
                     : undefined
@@ -820,7 +840,6 @@ export function ConversationList({
                   <ConversationItemRow
                     key={item.conversationId}
                     item={item}
-                    isConversationPinned={isConversationPinned}
                     canManage={canManage}
                     dragRef={drag.ref}
                     archiving={statusMutation.loading}
@@ -845,9 +864,7 @@ export function ConversationList({
                       handleConversationSelect(item.conversationId)
                     }
                     onDelete={() => void handleDelete(item.conversationId)}
-                    onRename={() =>
-                      setNameDialog({ kind: "rename-conversation", item })
-                    }
+                    onRename={() => setRenamingItem(item)}
                     onMove={(groupId) =>
                       void handleMove(item.conversationId, groupId)
                     }
@@ -866,24 +883,24 @@ export function ConversationList({
           )}
         </div>
       </ScrollArea>
-      <ConversationNameDialog
-        open={nameDialog !== null}
-        title={
-          nameDialog?.kind === "create-group"
-            ? resolvedLabels.newGroup
-            : nameDialog?.kind === "rename-group"
-              ? resolvedLabels.renameGroup
-              : resolvedLabels.renameConversation
-        }
-        initialValue={
-          nameDialog?.kind === "rename-group"
-            ? nameDialog.group.name
-            : nameDialog?.kind === "rename-conversation"
-              ? (nameDialog.item.title ?? "")
-              : ""
-        }
-        maxLength={nameDialog?.kind === "rename-conversation" ? 255 : 60}
+      <ConversationGroupCreateDialog
+        open={createGroupDialogOpen}
         labels={{
+          title: resolvedLabels.newGroup,
+          description: resolvedLabels.nameDialogDescription,
+          nameLabel: resolvedLabels.nameLabel,
+          cancel: resolvedLabels.cancel,
+          submit: resolvedLabels.save,
+          submitting: resolvedLabels.saving,
+        }}
+        onOpenChange={setCreateGroupDialogOpen}
+        onSubmit={handleCreateGroupSubmit}
+      />
+      <ConversationGroupRenameDialog
+        open={renamingGroup !== null}
+        group={renamingGroup}
+        labels={{
+          title: resolvedLabels.renameGroup,
           description: resolvedLabels.nameDialogDescription,
           nameLabel: resolvedLabels.nameLabel,
           cancel: resolvedLabels.cancel,
@@ -891,9 +908,25 @@ export function ConversationList({
           submitting: resolvedLabels.saving,
         }}
         onOpenChange={(open) => {
-          if (!open) setNameDialog(null);
+          if (!open) setRenamingGroup(null);
         }}
-        onSubmit={handleNameDialogSubmit}
+        onSubmit={handleRenameGroupSubmit}
+      />
+      <ConversationRenameDialog
+        open={renamingItem !== null}
+        initialTitle={renamingItem?.title ?? ""}
+        labels={{
+          title: resolvedLabels.renameConversation,
+          description: resolvedLabels.nameDialogDescription,
+          nameLabel: resolvedLabels.nameLabel,
+          cancel: resolvedLabels.cancel,
+          submit: resolvedLabels.save,
+          submitting: resolvedLabels.saving,
+        }}
+        onOpenChange={(open) => {
+          if (!open) setRenamingItem(null);
+        }}
+        onSubmit={handleRenameConversationSubmit}
       />
       <AlertDialog
         open={deletingGroupId !== null}
@@ -962,14 +995,13 @@ function ConversationItemRow({
   onArchive,
   canManage,
   archiving,
-  isConversationPinned,
   dragRef,
 }: {
   canManage: boolean;
   onArchive: () => void;
   archiving: boolean;
   dragRef: (element: Element | null) => void;
-  item: ConversationRow;
+  item: ConversationItem;
   pendingDraft: boolean;
   active: boolean;
   formatRelativeTime: (date: string | Date) => string;
@@ -980,7 +1012,6 @@ function ConversationItemRow({
   onMove: (groupId: number | null) => void;
   groups: { id: number; name: string }[];
   deleting: boolean;
-  isConversationPinned?: (conversationId: string) => boolean;
   onTogglePinned?: (pinned: boolean) => void | Promise<void>;
 }) {
   const archived = item.status === ConversationStatus.ARCHIVED;
@@ -988,7 +1019,8 @@ function ConversationItemRow({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [moreActionsOpen, setMoreActionsOpen] = useState(false);
   const [moreActionsVisible, setMoreActionsVisible] = useState(false);
-  const pinned = isConversationPinned?.(item.conversationId) ?? false;
+  const pinned =
+    (item as typeof item & {pinned?: boolean | null}).pinned ?? false;
   const keepMoreActionsVisible = moreActionsOpen || moreActionsVisible;
 
   return (

@@ -5,7 +5,7 @@ import path from "node:path";
 import {reachableUpstream} from "./upstream/reachable";
 import {canonicalize, rewriteSource, sourceToTarget, targetToSource} from "./upstream/rules";
 import {materialize} from "./upstream/source-tree";
-import {FORCE_MERGE} from "./upstream/overrides";
+import {FORCE_MERGE, INTENTIONAL_DROP} from "./upstream/overrides";
 import {VENDOR_SOURCES} from "./upstream/vendor";
 
 // 上游同步工具：bootstrap 生成清单，apply 执行机械覆盖，report 只读汇总。
@@ -19,7 +19,8 @@ const mode = process.argv.includes("--bootstrap") ? "bootstrap"
     : process.argv.includes("--vendor") ? "vendor"
       : process.argv.includes("--exports") ? "exports"
         : process.argv.includes("--merge") ? "merge"
-          : process.argv.includes("--adopt") ? "adopt" : "report";
+          : process.argv.includes("--adopt") ? "adopt"
+            : process.argv.includes("--lock") ? "lock" : "report";
 
 interface Entry {
   source: string;
@@ -297,6 +298,29 @@ function adopt(manifest: Manifest): void {
   console.log(`已按改写管线采用上游 ${written} 个文件`);
 }
 
+
+/** 记录当前状态为已同步：适配过的条目也按同步点锁定，避免重复报告漂移。 */
+function lock(manifest: Manifest): void {
+  const tree = materialize(root, sourceRoot, manifest.frontendCommit);
+  manifest.entries = manifest.entries.filter(entry => !INTENTIONAL_DROP.includes(entry.source));
+  manifest.messages = ["packages/ai/src", "packages/ui/src", "packages/file-preview/src", "packages/api/src"]
+    .flatMap(dir => walk(dir, tree))
+    .filter(file => file.endsWith(".content.ts"))
+    .sort()
+    .map(file => ({source: file, sourceSha256: sha256(lf(read(path.join(tree, file))))}));
+  let locked = 0;
+  for (const entry of manifest.entries) {
+    const sourceFile = path.join(tree, entry.source);
+    const targetFile = path.join(root, entry.target);
+    if (!existsSync(sourceFile) || !existsSync(targetFile)) continue;
+    entry.sourceSha256 = sha256(lf(read(sourceFile)));
+    entry.targetSha256 = sha256(lf(read(targetFile)));
+    locked += 1;
+  }
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  console.log(`已锁定 ${locked} 条同步记录`);
+}
+
 /** 让 packages/registry/package.json 的 exports 覆盖全部非测试源文件，并清理失效条目。 */
 function syncExports(): void {
   const file = path.join(root, "packages/registry/package.json");
@@ -327,6 +351,7 @@ const manifest = mode === "bootstrap" ? bootstrap() : mode === "exports" ? null 
 if (mode === "apply") apply(manifest!, process.argv.includes("--force"));
 if (mode === "merge") merge(manifest!, process.argv.includes("--force"));
 if (mode === "adopt") adopt(manifest!);
+if (mode === "lock") lock(manifest!);
 if (mode === "vendor") vendor(manifest!);
 if (mode === "exports") syncExports();
 if (mode === "report") {
