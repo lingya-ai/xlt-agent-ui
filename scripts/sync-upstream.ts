@@ -1,0 +1,166 @@
+import {createHash} from "node:crypto";
+import {execFileSync} from "node:child_process";
+import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from "node:fs";
+import path from "node:path";
+import {canonicalize, rewriteSource, targetToSource} from "./upstream/rules";
+import {materialize} from "./upstream/source-tree";
+
+// 上游同步工具：bootstrap 生成清单，apply 执行机械覆盖，report 只读汇总。
+const root = process.cwd();
+const sourceRoot = path.resolve(root, "../xiaolingtong-fe");
+const manifestPath = path.join(root, "provenance/upstream.json");
+const BASELINE = process.env.UPSTREAM_BASELINE ?? "93dca9f4518634ccd9d6e6595c80291bc7d623bf";
+const SYNC_POINT = process.env.UPSTREAM_SYNC_POINT ?? "cc40e4eb6030456b803fb29a1cef51dab60b9732";
+const mode = process.argv.includes("--bootstrap") ? "bootstrap"
+  : process.argv.includes("--apply") ? "apply" : "report";
+
+interface Entry {
+  source: string;
+  target: string;
+  strategy: "copy" | "merge" | "drop";
+  adaptations: string[];
+  sourceSha256: string | null;
+  targetSha256: string | null;
+}
+
+interface Manifest {
+  frontendCommit: string;
+  frontendBaselineCommit: string;
+  backendCommit: string;
+  sdk: {package: string; version: string; contract: string};
+  entries: Entry[];
+  messages: {source: string; sourceSha256: string}[];
+}
+
+const lf = (value: string) => value.replace(/\r\n/g, "\n");
+const sha256 = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
+const read = (file: string) => readFileSync(file, "utf8");
+const exists = (file: string) => existsSync(path.join(root, file));
+
+function gitShow(ref: string, file: string): string | null {
+  try {
+    return execFileSync("git", ["-C", sourceRoot, "show", `${ref}:${file}`], {
+      encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"],
+    });
+  } catch {
+    return null;
+  }
+}
+
+function walk(dir: string, base = root): string[] {
+  return readdirSync(path.join(base, dir), {withFileTypes: true}).flatMap(entry => {
+    const rel = `${dir}/${entry.name}`;
+    return entry.isDirectory() ? walk(rel, base) : [rel];
+  });
+}
+
+function adaptationsOf(content: string, target: string): string[] {
+  const result: string[] = [];
+  if (content.includes("@lingya-ai/agents-sdk")) result.push("agents-client");
+  if (content.includes("useAgentMessages")) result.push("i18n");
+  if (content.includes("integration/access")) result.push("access-shim");
+  if (target.endsWith("ai/lib/token-usage.ts")) result.push("sdk-types");
+  if (target.endsWith("ai/hooks/use-chat/use-agent-goal.ts")) result.push("no-goal-create");
+  return result;
+}
+
+function bootstrap(): Manifest {
+  const tree = materialize(root, sourceRoot, SYNC_POINT);
+  const targets = walk("packages/registry/src")
+    .filter(file => /\.(?:tsx?|css|cjs)$/.test(file))
+    .sort();
+  const entries: Entry[] = [];
+  for (const target of targets) {
+    const source = targetToSource(target);
+    if (!source) continue;
+    const current = read(path.join(root, target));
+    const syncFile = path.join(tree, source);
+    const atSyncPoint = existsSync(syncFile) ? read(syncFile) : null;
+    const atBaseline = gitShow(BASELINE, source);
+    // 上游从未存在过的文件是 Registry 本地资产，不纳入清单。
+    if (atSyncPoint === null && atBaseline === null) continue;
+    const matches = (reference: string) =>
+      canonicalize(current, target, "registry") === canonicalize(reference, source, "source");
+    const strategy = atSyncPoint === null ? "drop" : atBaseline !== null && matches(atBaseline) ? "copy" : "merge";
+    // 已经与同步点一致的条目直接记为已同步，避免把抓取时的上游工作区改动当成待办。
+    const sourceSha256 = atSyncPoint !== null && matches(atSyncPoint) ? sha256(lf(atSyncPoint))
+      : atBaseline === null ? null : sha256(lf(atBaseline));
+    entries.push({
+      source, target, strategy,
+      adaptations: strategy === "merge" ? adaptationsOf(current, target) : [],
+      sourceSha256,
+      targetSha256: sha256(lf(current)),
+    });
+  }
+  const messages = ["packages/ai/src", "packages/ui/src", "packages/file-preview/src", "packages/api/src"]
+    .flatMap(dir => walk(dir, sourceRoot))
+    .filter(file => file.endsWith(".content.ts"))
+    .sort()
+    .map(file => ({source: file, sourceSha256: sha256(lf(gitShow(BASELINE, file) ?? ""))}));
+  const manifest: Manifest = {
+    frontendCommit: SYNC_POINT,
+    frontendBaselineCommit: BASELINE,
+    backendCommit: process.env.UPSTREAM_BACKEND_COMMIT ?? "0f575ef96",
+    sdk: {package: "@lingya-ai/agents-sdk", version: "1.1.0", contract: "1.1.0"},
+    entries, messages,
+  };
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  const counts = entries.reduce<Record<string, number>>((acc, entry) => {
+    acc[entry.strategy] = (acc[entry.strategy] ?? 0) + 1;
+    return acc;
+  }, {});
+  console.log(`已生成 provenance/upstream.json：${entries.length} 条（copy ${counts.copy ?? 0} / merge ${counts.merge ?? 0} / drop ${counts.drop ?? 0}），文案 ${messages.length} 条`);
+  return manifest;
+}
+
+function load(): Manifest {
+  if (!existsSync(manifestPath)) throw new Error("缺少 provenance/upstream.json，请先运行 --bootstrap");
+  return JSON.parse(read(manifestPath)) as Manifest;
+}
+
+function apply(manifest: Manifest): void {
+  const tree = materialize(root, sourceRoot, manifest.frontendCommit);
+  const output = path.join(root, "artifacts/sync");
+  mkdirSync(output, {recursive: true});
+  const pending: {target: string; source: string; strategy: string}[] = [];
+  const missing: string[] = [];
+  let copied = 0;
+  for (const entry of manifest.entries) {
+    const sourceFile = path.join(tree, entry.source);
+    if (!existsSync(sourceFile)) { missing.push(entry.target); continue; }
+    const upstream = read(sourceFile);
+    if (sha256(lf(upstream)) === entry.sourceSha256) continue;
+    if (entry.strategy === "copy") {
+      const rewritten = lf(rewriteSource(upstream, entry.target, exists));
+      writeFileSync(path.join(root, entry.target), rewritten);
+      entry.sourceSha256 = sha256(lf(upstream));
+      entry.targetSha256 = sha256(rewritten);
+      copied += 1;
+      continue;
+    }
+    if (entry.strategy === "merge") {
+      const name = entry.target.replace(/^packages\/registry\/src\//, "").replaceAll("/", "__");
+      writeFileSync(path.join(output, `${name}.base.txt`), lf(gitShow(manifest.frontendBaselineCommit, entry.source) ?? ""));
+      writeFileSync(path.join(output, `${name}.upstream.txt`), lf(upstream));
+      writeFileSync(path.join(output, `${name}.current.txt`), read(path.join(root, entry.target)));
+      pending.push({target: entry.target, source: entry.source, strategy: entry.strategy});
+      continue;
+    }
+    pending.push({target: entry.target, source: entry.source, strategy: "drop"});
+  }
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  writeFileSync(path.join(output, "report.json"), `${JSON.stringify({pending, missing}, null, 2)}\n`);
+  console.log(`机械覆盖 ${copied} 个；待合并 ${pending.filter(item => item.strategy === "merge").length} 个；待删除 ${pending.filter(item => item.strategy === "drop").length} 个；上游已删除 ${missing.length} 个`);
+  for (const item of pending) console.log(`  ${item.strategy}\t${item.target}`);
+}
+
+const manifest = mode === "bootstrap" ? bootstrap() : load();
+if (mode === "apply") apply(manifest);
+if (mode === "report") {
+  const counts = manifest.entries.reduce<Record<string, number>>((acc, entry) => {
+    acc[entry.strategy] = (acc[entry.strategy] ?? 0) + 1;
+    return acc;
+  }, {});
+  console.log(`清单：${manifest.entries.length} 条（copy ${counts.copy ?? 0} / merge ${counts.merge ?? 0} / drop ${counts.drop ?? 0}）`);
+  console.log(`同步点 ${manifest.frontendCommit}，基线 ${manifest.frontendBaselineCommit}，SDK ${manifest.sdk.version}`);
+}

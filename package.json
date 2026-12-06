@@ -13,6 +13,8 @@
     "registry:build": "tsx scripts/build-registry.ts",
     "registry:serve": "tsx scripts/serve-registry.ts",
     "contracts:check": "tsx scripts/check-contracts.ts",
+    "sync:upstream": "tsx scripts/sync-upstream.ts",
+    "check:upstream": "tsx scripts/check-upstream.ts",
     "check": "tsc --noEmit",
     "lint": "eslint packages/registry/src/openapi packages/registry/src/i18n/runtime.tsx scripts tests",
     "test": "vitest run",
