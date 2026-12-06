@@ -160,7 +160,7 @@ import {AgentLocale} from "@/components/xlt-agent/i18n/runtime";
 
 先检查迁移说明与后端兼容性，再对比本地源码修改、安装新条目、执行类型与应用构建、用真实渠道验证关键操作。新项目独立维护，不建立自动同步，也不会反向修改内部 packages/ai。
 
-本次不执行远程发布。真实渠道验收和源码许可确认属于公开发布前的检查项；没有凭据时只能记录未完成，不能用模拟测试代替。
+0.3.0 已发布到 GitHub Pages，安装路径为 /r/0.3.0/，同版本快照不再变更。真实渠道验收和源码许可确认仍需在对应环境单独完成；没有凭据时只能记录未完成，不能用模拟测试代替。
 `},
   {slug:"maintenance",title:"来源、许可与维护",body:`
 provenance/source.json 保存迁移来源、提交与源文件哈希；provenance/contracts.json 保存每个后端路由的位置；provenance/backend 保存用于契约核对的 Controller 快照。
@@ -169,6 +169,6 @@ provenance/source.json 保存迁移来源、提交与源文件哈希；provenanc
 
 原业务仓库未发现明确的开源许可证，项目保持 private，源码授权标记为待权利人确认。对外发布前需由权利人确认业务源码和后端契约快照的分发许可，并检查依赖归属与许可证要求。本地构建、移植与验证不等同于已经完成公开授权。
 
-维护命令：pnpm contracts:check、pnpm test、pnpm check、pnpm registry:build、pnpm verify:install、pnpm build:docs、pnpm build:vite 与 pnpm check:browser。验证报告位于 artifacts；开发时使用 pnpm dev 与 pnpm --filter @xlt/vite-example dev。
+维护命令：pnpm check:upstream、pnpm contracts:check、pnpm test、pnpm check、pnpm registry:build、pnpm verify:install、pnpm build:docs、pnpm build:vite 与 pnpm check:browser。验证报告位于 artifacts；开发时使用 pnpm dev 与 pnpm --filter @xlt/vite-example dev。
 `},
 ] as const;
