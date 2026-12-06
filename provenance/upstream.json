@@ -3890,6 +3890,14 @@
       "adaptations": [],
       "sourceSha256": "1eff8b3140d202acf54a0bd95354fed4ef60483b63af21d4535d96415b02c6de",
       "targetSha256": "1eff8b3140d202acf54a0bd95354fed4ef60483b63af21d4535d96415b02c6de"
+    },
+    {
+      "source": "packages/file-preview/src/components/excel/excel-parse.worker.ts",
+      "target": "packages/registry/src/file-preview/components/excel/excel-parse.worker.ts",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "dd7eb8717f056ce76757d8c68df35c8f016d257d6ddceb7455b9223544a9303b",
+      "targetSha256": "12168afa449efe8fae3b052899f46e32df3821643c756ff6e05641d63549a743"
     }
   ],
   "messages": [

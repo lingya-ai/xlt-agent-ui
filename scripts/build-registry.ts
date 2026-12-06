@@ -37,6 +37,8 @@ const entries: Record<string, { description: string; roots: string[] }> = {
 };
 const externalUi = new Set(["ui/components/separator.tsx", "ui/components/skeleton.tsx"]);
 const imports = /(?:from\s*|import\s*\(\s*|import\s*)["']([^"']+)["']/g;
+// Worker 入口通过 new URL(..., import.meta.url) 引用，需单独收集。
+const workerEntries = /new URL\(\s*["']([^"']+)["']\s*,\s*import\.meta\.url\s*\)/g;
 async function exists(file: string) { try { await access(file); return true; } catch { return false; } }
 async function resolve(file: string) {
   for (const candidate of [file, `${file}.ts`, `${file}.tsx`, path.join(file, "index.ts"), path.join(file, "index.tsx")]) {
@@ -84,7 +86,7 @@ for (const [name, entry] of Object.entries(entries)) {
     const original = await readFile(file, "utf8");
     let content = original;
     const matches = [...original.matchAll(imports)];
-    for (const match of matches) {
+    for (const match of [...matches, ...[...original.matchAll(workerEntries)].filter(entry => entry[1]!.startsWith("."))]) {
       const spec = match[1]!;
       if (spec.startsWith(".")) {
         const dependency = await resolve(path.resolve(path.dirname(file), spec));

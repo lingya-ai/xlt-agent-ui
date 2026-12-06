@@ -35,7 +35,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "upstream": "shadcn/ui",
         "license": "MIT"
       },
@@ -71,7 +71,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "upstream": "shadcn/ui",
         "license": "MIT"
       },
@@ -137,8 +137,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.2.1/base-separator.json",
-        "http://localhost:4602/r/0.2.1/base-skeleton.json"
+        "http://localhost:4602/r/0.3.0/base-separator.json",
+        "http://localhost:4602/r/0.3.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -1402,6 +1402,11 @@
           "target": "@components/xlt-agent/file-preview/components/docx/docx-preview.tsx"
         },
         {
+          "path": "packages/registry/src/file-preview/components/excel/excel-parse.worker.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-parse.worker.ts"
+        },
+        {
           "path": "packages/registry/src/file-preview/components/excel/excel-preview-limits.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/components/excel/excel-preview-limits.ts"
@@ -1883,7 +1888,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -1934,7 +1939,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -1987,7 +1992,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2035,7 +2040,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2395,7 +2400,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2448,8 +2453,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.2.1/base-separator.json",
-        "http://localhost:4602/r/0.2.1/base-skeleton.json"
+        "http://localhost:4602/r/0.3.0/base-separator.json",
+        "http://localhost:4602/r/0.3.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -3394,7 +3399,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -3440,7 +3445,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.2.1/base-separator.json"
+        "http://localhost:4602/r/0.3.0/base-separator.json"
       ],
       "files": [
         {
@@ -4195,7 +4200,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -4229,7 +4234,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.2.1/base-skeleton.json"
+        "http://localhost:4602/r/0.3.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -4554,7 +4559,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -4596,7 +4601,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.2.1/base-separator.json"
+        "http://localhost:4602/r/0.3.0/base-separator.json"
       ],
       "files": [
         {
@@ -4956,7 +4961,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -4992,8 +4997,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.2.1/base-separator.json",
-        "http://localhost:4602/r/0.2.1/base-skeleton.json"
+        "http://localhost:4602/r/0.3.0/base-separator.json",
+        "http://localhost:4602/r/0.3.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -5358,7 +5363,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -5393,8 +5398,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.2.1/base-separator.json",
-        "http://localhost:4602/r/0.2.1/base-skeleton.json"
+        "http://localhost:4602/r/0.3.0/base-separator.json",
+        "http://localhost:4602/r/0.3.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -5714,7 +5719,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -5936,7 +5941,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -5989,8 +5994,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.2.1/base-separator.json",
-        "http://localhost:4602/r/0.2.1/base-skeleton.json"
+        "http://localhost:4602/r/0.3.0/base-separator.json",
+        "http://localhost:4602/r/0.3.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -6960,7 +6965,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -7016,8 +7021,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.2.1/base-separator.json",
-        "http://localhost:4602/r/0.2.1/base-skeleton.json"
+        "http://localhost:4602/r/0.3.0/base-separator.json",
+        "http://localhost:4602/r/0.3.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -8067,7 +8072,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -8189,6 +8194,11 @@
           "path": "packages/registry/src/file-preview/components/docx/docx-preview.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/components/docx/docx-preview.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/excel/excel-parse.worker.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-parse.worker.ts"
         },
         {
           "path": "packages/registry/src/file-preview/components/excel/excel-preview-limits.ts",
@@ -8487,7 +8497,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -8516,7 +8526,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.2.1/base-skeleton.json"
+        "http://localhost:4602/r/0.3.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -8661,7 +8671,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -8692,7 +8702,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.2.1/base-skeleton.json"
+        "http://localhost:4602/r/0.3.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -9102,7 +9112,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -9165,8 +9175,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.2.1/base-separator.json",
-        "http://localhost:4602/r/0.2.1/base-skeleton.json"
+        "http://localhost:4602/r/0.3.0/base-separator.json",
+        "http://localhost:4602/r/0.3.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -10591,7 +10601,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -10662,8 +10672,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.2.1/base-separator.json",
-        "http://localhost:4602/r/0.2.1/base-skeleton.json"
+        "http://localhost:4602/r/0.3.0/base-separator.json",
+        "http://localhost:4602/r/0.3.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -11907,6 +11917,11 @@
           "target": "@components/xlt-agent/file-preview/components/docx/docx-preview.tsx"
         },
         {
+          "path": "packages/registry/src/file-preview/components/excel/excel-parse.worker.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-parse.worker.ts"
+        },
+        {
           "path": "packages/registry/src/file-preview/components/excel/excel-preview-limits.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/components/excel/excel-preview-limits.ts"
@@ -12393,7 +12408,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -12451,8 +12466,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.2.1/base-separator.json",
-        "http://localhost:4602/r/0.2.1/base-skeleton.json"
+        "http://localhost:4602/r/0.3.0/base-separator.json",
+        "http://localhost:4602/r/0.3.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -13587,7 +13602,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -13626,8 +13641,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.2.1/base-separator.json",
-        "http://localhost:4602/r/0.2.1/base-skeleton.json"
+        "http://localhost:4602/r/0.3.0/base-separator.json",
+        "http://localhost:4602/r/0.3.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -14077,7 +14092,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -14257,7 +14272,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -14545,7 +14560,7 @@
         }
       ],
       "meta": {
-        "version": "0.2.1",
+        "version": "0.3.0",
         "contract": "openapi/v1",
         "contractVersion": "1.0.0",
         "sdk": "@lingya-ai/agents-sdk",
