@@ -137,7 +137,7 @@
         "access-shim"
       ],
       "sourceSha256": "96d67f3b559c0b5edfce9c4d637b5e0e97b3b7b8fcfd49507b0583d73dfe22ac",
-      "targetSha256": "eaf870d9952a909a5638a8821aff13b90ac8a70a1d644df5ffe5a469f4ce6166"
+      "targetSha256": "42c61257f243017b4857d9dbb3043825c95b50e5a9686f5079f9875e8adae4ad"
     },
     {
       "source": "packages/ai/src/agents/agents-chat-queue.tsx",

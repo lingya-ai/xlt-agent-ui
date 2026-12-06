@@ -158,7 +158,10 @@ vi.mock("../components/citation-message-response", () => ({
   CitationMessageResponse: ({ children }: { children: ReactNode }) =>
     createElement("div", null, children),
 }));
-vi.mock("./context", () => ({ useAiChatContext: () => ({ httpClient: {} }) }));
+vi.mock("./context", () => ({
+  useAiChatContext: () => ({ httpClient: {} }),
+  useOptionalAiChatContext: () => null,
+}));
 vi.mock("../hooks/use-chat/use-citation-metadata", () => ({
   useCitationMetadata: () => vi.fn(),
 }));

@@ -29,12 +29,6 @@ import type { WorkspaceArtifactList } from "../hooks/use-chat/use-workspace-file
 import { WorkspaceNonFileArtifactKindEnum } from "../hooks/use-chat/workspace-non-file-artifact-schema";
 import { WorkspaceContentTabs } from "./workspace-content-tabs";
 import { AgentsChatWorkspaceLayout } from "./agents-chat-workspace-layout";
-import {
-  createChatUiStatePayload,
-  readChatUiState,
-  resetChatUiStateMemory,
-  writeChatUiState,
-} from "./chat-ui-state";
 
 const workspaceTestState = vi.hoisted(() => ({
   width: 1200,
@@ -48,12 +42,6 @@ const workspaceTestState = vi.hoisted(() => ({
 
 vi.mock("ahooks", () => ({
   useSize: () => ({ width: workspaceTestState.width, height: 600 }),
-  useMemoizedFn: <T extends (...args: never[]) => unknown>(fn: T) => {
-    const ref = useRef(fn);
-    ref.current = fn;
-    return useCallback((...args: Parameters<T>) => ref.current(...args), []);
-  },
-  useIsomorphicLayoutEffect: useEffect,
 }));
 vi.mock("../../i18n/runtime", () => ({
   useAgentMessages: () => {
@@ -72,9 +60,6 @@ vi.mock("../../i18n/runtime", () => ({
           goalHistory: "目标历史",
           goalHistoryDescription: "查看目标",
           tabsLabel: "工作区标签页",
-          close: "关闭",
-          closeOthers: "关闭其他标签页",
-          closeTabsToRight: "关闭右侧标签页",
           closeWorkspace: "收起工作区",
           title: "工作区",
           description: "工作区内容",
@@ -82,7 +67,6 @@ vi.mock("../../i18n/runtime", () => ({
           refreshPreview: "刷新预览",
           currentVersion: "当前版本",
           historicalVersion: "历史版本",
-          historyVersions: "历史版本",
         }).map(([key, value]) => [key, node(value)]),
       ),
       closeTab: ({ title }: { title: string }) => node(`关闭 ${title}`),
@@ -170,7 +154,7 @@ vi.mock("../../api/hooks/use-api-request", () => ({
 
     useEffect(() => () => cancel(), [cancel]);
 
-    return { loading, run: runAsync, runAsync, cancel };
+    return { loading, runAsync, cancel };
   },
 }));
 
@@ -247,8 +231,6 @@ beforeEach(() => {
   workspaceTestState.fetchWorkspaceFiles.mockResolvedValue(
     createWorkspaceResponse(),
   );
-  resetChatUiStateMemory();
-  window.sessionStorage.clear();
 });
 
 describe("WorkspaceControllerProvider", () => {
@@ -284,118 +266,6 @@ describe("WorkspaceControllerProvider", () => {
       screen.getByRole("tab", { name: "工作区制品" }),
     );
     expect(screen.queryByRole("button", { name: "关闭 开始" })).toBeNull();
-  });
-
-  it("切换标签保持已访问文件面板挂载", async () => {
-    workspaceTestState.conversationId = "keep-alive";
-    workspaceTestState.fetchWorkspaceFiles.mockResolvedValue(
-      createWorkspaceResponse(1),
-    );
-    render(
-      createElement(
-        WorkspaceControllerProvider,
-        null,
-        createElement(WorkspaceControllerProbe),
-        createElement(WorkspaceContentTabs),
-      ),
-    );
-    await waitFor(() => expect(controllerValue?.listLoaded).toBe(true));
-
-    act(() => controllerValue?.openFilePreview({ fileId: 1, fileName: "a.md" }));
-    act(() => controllerValue?.openFilePreview({ fileId: 2, fileName: "b.md" }));
-
-    expect(screen.getByText("文件版本 1")).toBeTruthy();
-    expect(screen.getByText("文件版本 2")).toBeTruthy();
-
-    act(() => controllerValue?.activateTab("file:1"));
-
-    expect(controllerValue?.activeTabKey).toBe("file:1");
-    expect(screen.getByText("文件版本 1")).toBeTruthy();
-    expect(screen.getByText("文件版本 2")).toBeTruthy();
-  });
-
-  it("标签右键菜单可以关闭其他标签和右侧标签", async () => {
-    workspaceTestState.conversationId = "tab-menu";
-    workspaceTestState.fetchWorkspaceFiles.mockResolvedValue(
-      createWorkspaceResponse(1),
-    );
-    render(
-      createElement(
-        WorkspaceControllerProvider,
-        null,
-        createElement(WorkspaceControllerProbe),
-        createElement(WorkspaceContentTabs),
-      ),
-    );
-    await waitFor(() => expect(controllerValue?.listLoaded).toBe(true));
-    act(() => controllerValue?.openFilePreview({ fileId: 1, fileName: "a.md" }));
-    act(() => controllerValue?.openFilePreview({ fileId: 2, fileName: "b.md" }));
-    act(() => controllerValue?.openFilePreview({ fileId: 3, fileName: "c.md" }));
-    expect(controllerValue?.tabs.map((page) => page.key)).toEqual([
-      "home",
-      "file:1",
-      "file:2",
-      "file:3",
-    ]);
-
-    fireEvent.contextMenu(screen.getByRole("tab", { name: "b.md" }));
-    const closeOthers = await screen.findByRole("menuitem", {
-      name: "关闭其他标签页",
-    });
-    expect(controllerValue?.activeTabKey).toBe("file:3");
-    expect(
-      screen
-        .getByRole("menuitem", { name: "关闭右侧标签页" })
-        .getAttribute("aria-disabled"),
-    ).toBeNull();
-    fireEvent.click(closeOthers);
-    await waitFor(() =>
-      expect(controllerValue?.tabs.map((page) => page.key)).toEqual([
-        "home",
-        "file:2",
-      ]),
-    );
-    expect(controllerValue?.activeTabKey).toBe("file:2");
-
-    fireEvent.contextMenu(screen.getByRole("tab", { name: "b.md" }));
-    const closeRight = await screen.findByRole("menuitem", {
-      name: "关闭右侧标签页",
-    });
-    expect(closeRight.getAttribute("aria-disabled")).toBe("true");
-    expect(
-      screen
-        .getByRole("menuitem", { name: "关闭其他标签页" })
-        .getAttribute("aria-disabled"),
-    ).toBe("true");
-  });
-
-  it("开始页的右键菜单只保留可用的批量关闭项", async () => {
-    workspaceTestState.conversationId = "tab-menu-home";
-    render(
-      createElement(
-        WorkspaceControllerProvider,
-        null,
-        createElement(WorkspaceControllerProbe),
-        createElement(WorkspaceContentTabs),
-      ),
-    );
-    await waitFor(() => expect(controllerValue?.listLoaded).toBe(true));
-    fireEvent.contextMenu(screen.getByRole("tab", { name: "开始" }));
-    expect(
-      (await screen.findByRole("menuitem", { name: "关闭" })).getAttribute(
-        "aria-disabled",
-      ),
-    ).toBe("true");
-    expect(
-      screen
-        .getByRole("menuitem", { name: "关闭其他标签页" })
-        .getAttribute("aria-disabled"),
-    ).toBe("true");
-    expect(
-      screen
-        .getByRole("menuitem", { name: "关闭右侧标签页" })
-        .getAttribute("aria-disabled"),
-    ).toBe("true");
   });
 
   it("宽度切换只改变分栏和抽屉宿主，收起后再打开保留标签与聊天子树", async () => {
@@ -708,210 +578,5 @@ describe("WorkspaceControllerProvider", () => {
     expect(controllerValue?.listLoaded).toBe(true);
     expect(controllerValue?.itemCount).toBe(3);
     expect(controllerValue?.listError).toBeUndefined();
-  });
-
-  it("从会话快照恢复工作区打开状态、标签与选中路径", async () => {
-    workspaceTestState.conversationId = "restored";
-    writeChatUiState(
-      "test-user:chat",
-      "restored",
-      createChatUiStatePayload({
-        open: true,
-        tabsState: {
-          tabs: [
-            { key: WorkspaceTab.Home, kind: WorkspaceTab.Home },
-            {
-              key: "file:7",
-              kind: WorkspaceTab.File,
-              file: {
-                fileId: 7,
-                conversationId: "restored",
-                fileName: "a.md",
-              },
-              refreshToken: 0,
-            },
-          ],
-          activeTabKey: "file:7",
-        },
-        selectedPath: "a.md",
-      }),
-    );
-
-    render(
-      createElement(
-        WorkspaceControllerProvider,
-        {
-          workspaceStateIdentity: "test-user",
-          workspaceStateKey: "chat",
-        },
-        createElement(WorkspaceControllerProbe),
-      ),
-    );
-
-    await waitFor(() => expect(controllerValue?.listLoaded).toBe(true));
-    await waitFor(() => expect(controllerValue?.workspaceOpen).toBe(true));
-    expect(controllerValue?.activeTabKey).toBe("file:7");
-    expect(controllerValue?.tabs.map((page) => page.key)).toEqual([
-      "home",
-      "file:7",
-    ]);
-    expect(controllerValue?.selectedPath).toBe("a.md");
-  });
-
-  it("同一实例切换会话时先写回旧会话，再恢复新会话", async () => {
-    workspaceTestState.conversationId = "same-instance-a";
-    workspaceTestState.fetchWorkspaceFiles.mockResolvedValue(
-      createWorkspaceResponse(1),
-    );
-    const props = {
-      workspaceStateIdentity: "test-user",
-      workspaceStateKey: "chat",
-    } as const;
-    const view = render(
-      createElement(
-        WorkspaceControllerProvider,
-        props,
-        createElement(WorkspaceControllerProbe),
-      ),
-    );
-    await waitFor(() => expect(controllerValue?.listLoaded).toBe(true));
-    act(() =>
-      controllerValue?.openFilePreview({
-        fileId: 1,
-        fileName: "a.md",
-      }),
-    );
-    await waitFor(() =>
-      expect(readChatUiState("test-user:chat", "same-instance-a")).toBeDefined(),
-    );
-
-    workspaceTestState.conversationId = "same-instance-b";
-    view.rerender(
-      createElement(
-        WorkspaceControllerProvider,
-        props,
-        createElement(WorkspaceControllerProbe),
-      ),
-    );
-    await waitFor(() => expect(controllerValue?.listLoaded).toBe(true));
-    expect(controllerValue?.tabs.map((page) => page.key)).toEqual(["home"]);
-
-    act(() =>
-      controllerValue?.openFilePreview({
-        fileId: 2,
-        fileName: "b.md",
-      }),
-    );
-    await waitFor(() =>
-      expect(readChatUiState("test-user:chat", "same-instance-b")).toBeDefined(),
-    );
-
-    workspaceTestState.conversationId = "same-instance-a";
-    view.rerender(
-      createElement(
-        WorkspaceControllerProvider,
-        props,
-        createElement(WorkspaceControllerProbe),
-      ),
-    );
-    await waitFor(() => expect(controllerValue?.listLoaded).toBe(true));
-    await waitFor(() => expect(controllerValue?.workspaceOpen).toBe(true));
-    expect(controllerValue?.activeTabKey).toBe("file:1");
-    expect(controllerValue?.tabs.map((page) => page.key)).toEqual([
-      "home",
-      "file:1",
-    ]);
-  });
-
-  it("新会话创建前打开的工作区会迁移到新会话", async () => {
-    workspaceTestState.conversationId = undefined;
-    const props = {
-      workspaceStateIdentity: "test-user",
-      workspaceStateKey: "chat",
-    } as const;
-    const view = render(
-      createElement(
-        WorkspaceControllerProvider,
-        props,
-        createElement(WorkspaceControllerProbe),
-      ),
-    );
-    expect(controllerValue?.workspaceOpen).toBe(false);
-    act(() => controllerValue?.openWorkspace());
-    expect(controllerValue?.workspaceOpen).toBe(true);
-
-    workspaceTestState.conversationId = "created-conversation";
-    view.rerender(
-      createElement(
-        WorkspaceControllerProvider,
-        props,
-        createElement(WorkspaceControllerProbe),
-      ),
-    );
-
-    await waitFor(() => expect(controllerValue?.listLoaded).toBe(true));
-    await waitFor(() => expect(controllerValue?.workspaceOpen).toBe(true));
-    expect(controllerValue?.workspaceStateRestored).toBe(true);
-  });
-
-  it("快照 open:false 阻止 defaultOpenWhenFilesAvailable 自动打开", async () => {
-    workspaceTestState.conversationId = "share-default";
-    workspaceTestState.fetchWorkspaceFiles.mockResolvedValue(
-      createWorkspaceResponse(1),
-    );
-    writeChatUiState(
-      "test-user:chat",
-      "share-default",
-      createChatUiStatePayload({
-        open: false,
-        tabsState: {
-          tabs: [{ key: WorkspaceTab.Home, kind: WorkspaceTab.Home }],
-          activeTabKey: "home",
-        },
-      }),
-    );
-
-    render(
-      createElement(
-        WorkspaceControllerProvider,
-        {
-          workspaceStateIdentity: "test-user",
-          workspaceStateKey: "chat",
-        },
-        createElement(WorkspaceControllerProbe),
-        createElement(
-          AgentsChatWorkspaceLayout,
-          { workspace: { defaultOpenWhenFilesAvailable: true } },
-          createElement("div"),
-        ),
-      ),
-    );
-
-    await waitFor(() => expect(controllerValue?.listLoaded).toBe(true));
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(controllerValue?.workspaceStateRestored).toBe(true);
-    expect(controllerValue?.workspaceOpen).toBe(false);
-  });
-
-  it("从未操作过的会话不写入默认快照", async () => {
-    workspaceTestState.conversationId = "pristine";
-    render(
-      createElement(
-        WorkspaceControllerProvider,
-        {
-          workspaceStateIdentity: "test-user",
-          workspaceStateKey: "chat",
-        },
-        createElement(WorkspaceControllerProbe),
-      ),
-    );
-
-    await waitFor(() => expect(controllerValue?.listLoaded).toBe(true));
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(readChatUiState("test-user:chat", "pristine")).toBeUndefined();
   });
 });

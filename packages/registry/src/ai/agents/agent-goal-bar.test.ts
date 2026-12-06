@@ -2,7 +2,6 @@
 import React, { createElement } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { toast } from "../../ui/components/sonner";
 import { AgentGoalBar } from "./agent-goal-bar";
 import { AgentGoalPhase } from "../hooks/use-chat/agent-goal-schema";
 import { goalFixture } from "../hooks/use-chat/agent-goal.test-fixtures";
@@ -21,8 +20,7 @@ vi.mock("../../i18n/runtime", () => ({
       : ({ ...createElement("span", null, String(key)), value: String(key) }),
   }),
 }));
-vi.mock("@workspace/ui/components/sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }));
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(cleanup);
 
 function controller(): AgentGoalController {
   return {
@@ -52,14 +50,6 @@ it("状态在摘要前，右侧只保留编辑与执行按钮，摘要不再打�
   fireEvent.click(summary);
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(goal.api.getGoalHistory).not.toHaveBeenCalled();
-});
-
-it("其他控制请求进行中仍能打开编辑查看草稿", () => {
-  const goal = controller();
-  render(createElement(AgentGoalBar, { controller: { ...goal, loading: true } }));
-  fireEvent.click(screen.getByRole("button", { name: "edit" }));
-  expect(screen.getByRole("dialog")).toBeTruthy();
-  expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(goal.goal?.objective);
 });
 
 it("暂停和恢复独立执行，不打开编辑框；请求中禁止重复操作", async () => {
@@ -206,30 +196,61 @@ it("提交期间禁止重复保存、清除和关闭，完成后恢复焦点", a
   await waitFor(() => expect(document.activeElement).toBe(edit));
 });
 
-it("编辑弹窗只提供主按钮保存，提交后不会启动目标", async () => {
+it("保存并启动位于保存右侧，保存成功后才使用返回的新版本启动", async () => {
   const goal = controller();
+  const saved = { ...goalFixture(), goalRevision: 2 };
+  let finishSave: ((value: ReturnType<typeof goalFixture>) => void) | undefined;
+  const pending = new Promise<ReturnType<typeof goalFixture>>((resolve) => { finishSave = resolve; });
+  vi.mocked(goal.edit).mockReturnValue(pending);
   render(createElement(AgentGoalBar, { controller: goal }));
   fireEvent.click(screen.getByRole("button", { name: "edit" }));
   const save = screen.getByRole("button", { name: "save" });
-  expect(save.classList.contains("bg-primary")).toBe(true);
-  expect(screen.queryByRole("button", { name: "saveAndStart" })).toBeNull();
-  fireEvent.change(screen.getByRole("textbox"), { target: { value: "更新后的目标" } });
-  fireEvent.click(save);
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(goal.edit).toHaveBeenCalledExactlyOnceWith(
-    { objective: "更新后的目标" }, { goalId: "g1", goalRevision: 1 },
-  );
+  const saveAndStart = screen.getByRole("button", { name: "saveAndStart" });
+  expect(save.nextElementSibling).toBe(saveAndStart);
+  fireEvent.click(saveAndStart);
+  await waitFor(() => expect(goal.edit).toHaveBeenCalledTimes(1));
   expect(goal.resume).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "savingAndStarting" }).hasAttribute("disabled")).toBe(true);
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  await act(async () => { finishSave?.(saved); });
+  await waitFor(() => expect(goal.resume).toHaveBeenCalledWith(saved));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
-it("保存失败保留草稿、恢复按钮且只提示一次", async () => {
+
+it("保存并启动仍校验输入，保存失败不启动并保留草稿", async () => {
   const goal = controller();
-  vi.mocked(goal.edit).mockRejectedValue(new Error("timeout"));
+  vi.mocked(goal.edit).mockRejectedValueOnce(new Error("保存失败"));
   render(createElement(AgentGoalBar, { controller: goal }));
   fireEvent.click(screen.getByRole("button", { name: "edit" }));
-  fireEvent.change(screen.getByRole("textbox"), { target: { value: "未保存的草稿" } });
-  fireEvent.click(screen.getByRole("button", { name: "save" }));
-  await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
-  expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("未保存的草稿");
-  expect(screen.getByRole("button", { name: "save" }).hasAttribute("disabled")).toBe(false);
-  expect(screen.getByRole("dialog")).toBeTruthy();
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: " " } });
+  fireEvent.click(screen.getByRole("button", { name: "saveAndStart" }));
+  expect(await screen.findByText("objectiveRequired")).toBeTruthy();
+  expect(goal.edit).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "待启动目标" } });
+  fireEvent.click(screen.getByRole("button", { name: "saveAndStart" }));
+  await waitFor(() => expect(goal.edit).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(screen.getByRole("button", { name: "saveAndStart" }).hasAttribute("disabled")).toBe(false));
+  expect(goal.resume).not.toHaveBeenCalled();
+  expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("待启动目标");
+});
+
+it("启动失败保留弹窗，再次提交使用已保存的新版本", async () => {
+  const goal = controller();
+  const saved = { ...goalFixture(), goalRevision: 2 };
+  vi.mocked(goal.edit).mockResolvedValue(saved);
+  vi.mocked(goal.resume).mockRejectedValueOnce(new Error("启动失败"));
+  render(createElement(AgentGoalBar, { controller: goal }));
+  fireEvent.click(screen.getByRole("button", { name: "edit" }));
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "目标内容" } });
+  fireEvent.click(screen.getByRole("button", { name: "saveAndStart" }));
+  await waitFor(() => expect(goal.resume).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(screen.getByRole("button", { name: "saveAndStart" }).hasAttribute("disabled")).toBe(false));
+  expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("目标内容");
+  fireEvent.click(screen.getByRole("button", { name: "saveAndStart" }));
+  await waitFor(() => expect(goal.edit).toHaveBeenLastCalledWith(
+    { objective: "目标内容" }, { goalId: "g1", goalRevision: 2 },
+  ));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(goal.resume).toHaveBeenCalledTimes(2);
 });

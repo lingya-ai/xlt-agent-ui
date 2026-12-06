@@ -18,7 +18,8 @@ const mode = process.argv.includes("--bootstrap") ? "bootstrap"
   : process.argv.includes("--apply") ? "apply"
     : process.argv.includes("--vendor") ? "vendor"
       : process.argv.includes("--exports") ? "exports"
-        : process.argv.includes("--merge") ? "merge" : "report";
+        : process.argv.includes("--merge") ? "merge"
+          : process.argv.includes("--adopt") ? "adopt" : "report";
 
 interface Entry {
   source: string;
@@ -271,6 +272,31 @@ function merge(manifest: Manifest, force: boolean): void {
   for (const item of blocked) console.log(`  manual\t${item.target}\t${item.reason}`);
 }
 
+
+/** 采用上游内容并按改写管线落地：适用于本地差异仅为机械改写、或决定直接跟随上游的条目。 */
+function adopt(manifest: Manifest): void {
+  const tree = materialize(root, sourceRoot, manifest.frontendCommit);
+  const names = process.argv.slice(3);
+  let written = 0;
+  for (const entry of manifest.entries) {
+    if (entry.strategy !== "merge") continue;
+    if (names.length > 0 && !names.includes(entry.target)) continue;
+    const sourceFile = path.join(tree, entry.source);
+    if (!existsSync(sourceFile)) continue;
+    const current = read(path.join(root, entry.target));
+    if (names.length === 0 && !/next-intlayer|useIntlayer/.test(current)) continue;
+    const upstream = lf(read(sourceFile));
+    let rewritten: string;
+    try { rewritten = lf(rewriteSource(upstream, entry.target)); } catch { continue; }
+    writeFileSync(path.join(root, entry.target), rewritten);
+    entry.sourceSha256 = sha256(upstream);
+    entry.targetSha256 = sha256(rewritten);
+    written += 1;
+  }
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  console.log(`已按改写管线采用上游 ${written} 个文件`);
+}
+
 /** 让 packages/registry/package.json 的 exports 覆盖全部非测试源文件，并清理失效条目。 */
 function syncExports(): void {
   const file = path.join(root, "packages/registry/package.json");
@@ -300,6 +326,7 @@ function syncExports(): void {
 const manifest = mode === "bootstrap" ? bootstrap() : mode === "exports" ? null : load();
 if (mode === "apply") apply(manifest!, process.argv.includes("--force"));
 if (mode === "merge") merge(manifest!, process.argv.includes("--force"));
+if (mode === "adopt") adopt(manifest!);
 if (mode === "vendor") vendor(manifest!);
 if (mode === "exports") syncExports();
 if (mode === "report") {
