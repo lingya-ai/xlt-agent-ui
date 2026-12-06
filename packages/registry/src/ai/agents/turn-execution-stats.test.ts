@@ -14,7 +14,7 @@ vi.mock("../../i18n/runtime", () => ({
     if (key === "turn-execution-stats") {
       return {
         roundSteps: ({ rounds, steps }: { rounds: number | string; steps: number | string }) => `${rounds}次${steps}步`,
-        cacheHit: ({ rate }: { rate: string }) => `缓存命中${rate}`,
+        completedAt: ({ time }: { time: string }) => `完成于 ${time}`,
       };
     }
     if (key === "token-usage-details") {
@@ -77,7 +77,7 @@ const usage: TokenUsage = {
 describe("每轮统计", () => {
   it("使用点分隔统计，Token 触发器保留完整的八项悬浮详情", async () => {
     const view = render(createElement(TurnExecutionStats, { item, usage }));
-    expect(view.container.textContent).toBe("3s · 1次0步 · 13.8k · 缓存命中98.7%");
+    expect(view.container.textContent).toBe("3s · 1次0步 · 13.8K");
     const trigger = screen.getByRole("button", { name: "查看 Token 用量详情" });
     expect(trigger.querySelector("svg")).toBeNull();
     expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull();
@@ -118,14 +118,14 @@ describe("每轮统计", () => {
     const view = render(createElement(TurnExecutionStats, {
       item: { ...item, ...state }, endDuration: 6000, usage,
     }));
-    expect(view.container.textContent).toBe("6s · 13.8k · 缓存命中98.7%");
+    expect(view.container.textContent).toBe("6s · 13.8K");
   });
 
   it("两个计数均缺失时隐藏次数和步数项，不留下多余分隔符", () => {
     const view = render(createElement(TurnExecutionStats, {
       item: { ...item, processingSteps: undefined, totalToolCalls: undefined }, usage,
     }));
-    expect(view.container.textContent).toBe("3s · 13.8k · 缓存命中98.7%");
+    expect(view.container.textContent).toBe("3s · 13.8K");
   });
 
   it("计数补全时保留 Token 触发器和已打开的悬浮面板", async () => {
@@ -140,46 +140,77 @@ describe("每轮统计", () => {
     view.rerender(createElement(TurnExecutionStats, { item, endDuration: 3000, usage }));
     expect(screen.getByRole("button", { name: "查看 Token 用量详情" })).toBe(trigger);
     expect(document.querySelector('[data-slot="tooltip-content"]')).not.toBeNull();
-    expect(view.container.textContent).toBe("3s · 1次0步 · 13.8k · 缓存命中98.7%");
+    expect(view.container.textContent).toBe("3s · 1次0步 · 13.8K");
   });
 
-  it("仅有用量时不显示前导分隔符，缺失缓存率不伪装成零", () => {
+  it("仅有用量时不显示前导分隔符", () => {
     const view = render(createElement(TurnExecutionStats, {
       item: { ...item, executionTimeMillis: undefined, processingSteps: undefined, totalToolCalls: undefined },
-      usage: { ...usage, inputTokenBreakdown: null, cacheHitRate: null },
+      usage,
     }));
-    expect(view.container.textContent).toBe("13.8k · 缓存命中—");
+    expect(view.container.textContent).toBe("13.8K");
   });
 
-  it("结束事件仅提供缓存分项时，统计栏和详情均计算命中率", () => {
-    const eventUsage = {
-      inputTokens: 51060, outputTokens: 7, totalTokens: 51067,
-      inputTokenBreakdown: {observedInputTokens: 51060, uncachedInputTokens: 42612, cachedInputTokens: 8448},
-    } as TokenUsage;
-    const view = render(createElement(TurnExecutionStats, {item, usage: eventUsage}));
-    expect(view.container.textContent).toContain("缓存命中16.5%");
-    view.rerender(createElement(TokenUsageDetails, {usage: eventUsage}));
-    expect(screen.getByText("16.5%")).toBeTruthy();
-    expect(screen.getByText("8.4K")).toBeTruthy();
-  });
-
-  it("总 Token 和缓存命中率为零时正常展示", () => {
+  it("总 Token 为零时正常展示", () => {
     const view = render(createElement(TurnExecutionStats, {
       item,
       usage: { ...usage, inputTokens: 0, outputTokens: 0, totalTokens: 0, inputTokenBreakdown: null, cacheHitRate: 0 },
     }));
-    expect(view.container.textContent).toBe("3s · 1次0步 · 0.0k · 缓存命中0%");
+    expect(view.container.textContent).toBe("3s · 1次0步 · 0");
   });
 
-  it.each([95, 1000, 1000000])("Token 总量 %i 固定一位小数且始终使用小写 k", totalTokens => {
+  it.each([
+    { totalTokens: 95, label: "95" },
+    { totalTokens: 1_000, label: "1K" },
+    { totalTokens: 47_800, label: "47.8K" },
+    { totalTokens: 1_000_000, label: "1M" },
+    { totalTokens: 1_234_567, label: "1.2M" },
+    { totalTokens: 1_500_000_000, label: "1.5B" },
+  ])("Token 总量 $totalTokens 使用共享的 K/M/B 紧凑单位：$label", ({ totalTokens, label }) => {
     render(createElement(TurnExecutionStats, { item, usage: { ...usage, totalTokens } }));
-    expect(screen.getByRole("button", { name: "查看 Token 用量详情" }).textContent)
-      .toBe(`${(totalTokens / 1000).toFixed(1)}k`);
+    expect(screen.getByRole("button", { name: "查看 Token 用量详情" }).textContent).toBe(label);
+  });
+
+  it("尾部与悬浮面板的总 Token 使用同一格式", async () => {
+    const view = render(createElement(TurnExecutionStats, {
+      item,
+      usage: { ...usage, totalTokens: 1_234_567 },
+    }));
+    const trigger = screen.getByRole("button", { name: "查看 Token 用量详情" });
+    expect(trigger.textContent).toBe("1.2M");
+    const hoverEvent = new MouseEvent("pointermove", { bubbles: true });
+    Object.defineProperty(hoverEvent, "pointerType", { value: "mouse" });
+    fireEvent(trigger, hoverEvent);
+    await waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).not.toBeNull());
+    const panel = document.querySelector('[data-slot="tooltip-content"]');
+    const totalMetric = Array.from(panel?.querySelectorAll(".min-w-0") ?? [])
+      .find(metric => metric.querySelector("p")?.textContent === "总 Token");
+    expect(totalMetric?.querySelectorAll("p")[1]?.textContent).toBe("1.2M");
+    expect(view.container.textContent).toContain("1.2M");
   });
 
   it("没有可靠统计和用量时不生成空统计行", () => {
     const view = render(createElement(TurnExecutionStats, { item: { ...item, messageStatsPending: true } }));
     expect(view.container.childElementCount).toBe(0);
+  });
+
+  it("终态时间作为最后一项显示完成于", () => {
+    const view = render(createElement(TurnExecutionStats, {
+      item,
+      usage,
+      terminalTime: "2026-10-30T14:32:00Z",
+      formatMessageTime: () => "14:32",
+    }));
+    expect(view.container.textContent).toBe("3s · 1次0步 · 13.8K · 完成于 14:32");
+  });
+
+  it("没有统计但存在终态时间时仍显示完成于", () => {
+    const view = render(createElement(TurnExecutionStats, {
+      item: { ...item, executionTimeMillis: undefined, processingSteps: undefined, totalToolCalls: undefined },
+      terminalTime: "2026-10-30T14:32:00Z",
+      formatMessageTime: () => "14:32",
+    }));
+    expect(view.container.textContent).toBe("完成于 14:32");
   });
 
   it("其他紧凑用量触发器继续显示图标和原有格式", () => {
