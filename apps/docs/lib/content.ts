@@ -1,6 +1,6 @@
 import {sections} from "../content";
 
-export const version = "0.2.1";
+export const version = "0.3.0";
 export function registryCommand(item: string) {
   const origin = (process.env.REGISTRY_ORIGIN ?? "http://localhost:4602").replace(/\/$/, "");
   return `pnpm dlx shadcn@4.22.1 add ${origin}/r/${version}/${item}.json`;
@@ -56,6 +56,9 @@ const definitions = [
   {slug: "composer", title: "输入框", symbol: "AgentsChatInput", item: "agent-composer", path: "ai/agents/agents-chat-input", description: "多行输入、附件和模型选择，共用统一消息提交回调。", props: [["onSubmit", "AgentsChatInputSubmit", "必填，接收 query、config 和可选 callback。"], ["placeholder", "string", "输入占位文案。"], ["submissionBlocked", "boolean", "阻止提交，保留能力配置入口。"], ["isResponding", "boolean", "控制生成状态，配合 onStop 使用。"], ["showAttachments", "boolean", "控制附件入口，默认显示。"]], note: "预览在聊天上下文中展示输入框，可发送消息验证流式反馈。独立使用时需提供提交回调和所需的聊天配置上下文。"},
   {slug: "conversations", title: "会话", symbol: "ConversationList", item: "agent-conversations", path: "ai/agents/conversation-list", description: "管理会话选择、新建、分组和历史记录。", props: [["activeConversationId", "string", "当前选中会话。"], ["onConversationSelect", "(id: string) => void", "必填，选择会话的回调。"], ["onNewConversation", "(groupId?: number) => void", "必填，开始新会话。"], ["refreshSignal", "number", "变化时刷新列表。"], ["showNewConversationButton", "boolean", "是否显示内置新建按钮。"]], note: "预览使用真实会话列表与模拟客户端；移动端完整工作台隐藏桌面侧栏，此页独立预览仍可操作列表。"},
   {slug: "workspace", title: "工作区", symbol: "AgentChatWorkbench", item: "agent-chat-workbench", path: "blocks/agent-chat-workbench", description: "将会话、聊天和制品预览组合成完整 Agent 工作台。", props: [["initialConversationId", "string", "初始会话 ID。"], ["readOnly", "boolean", "只读模式，默认 false。"], ["className", "string", "容器布局类名。"]], note: "工作台自动启用文件预览和 SQL 图表。点击聊天输入框菜单中的工作区入口查看制品；仅需基础聊天时安装 agent-chat。"},
+  {slug: "schedules", title: "定时日程", symbol: "AgentsChatConversationSchedules", item: "agent-schedules", path: "ai/agents/agents-chat-conversation-schedules", description: "查看并管理当前会话的定时日程、暂停与触发记录。", props: [["无 props", "—", "从 AgentProvider 读取会话与渠道配置。"]], note: "需要在 AgentProvider 内渲染。日程控制面由 SDK 的 conversations 分组提供，写操作携带 expectedRevision；到点触发会以内部指令回到会话。"},
+  {slug: "voice", title: "语音输入", symbol: "VoiceInputButton", item: "agent-voice", path: "ai/components/voice-input-button", description: "发送位的语音入口，进入录音态后由输入框完成录音与转写。", props: [["label", "string", "必填，无障碍标签与悬浮提示。"], ["disabled", "boolean", "能力未就绪或当前不可执行。"], ["onClick", "() => void", "必填，进入录音态。"]], note: "转写走 SDK 的 transcribeSpeech；需要宿主提供麦克风权限与附件上传能力。完整语音交互见 agent-composer 的 enableSpeech。"},
+  {slug: "workspace-history", title: "文件版本历史", symbol: "WorkspaceFileHistorySheet", item: "agent-workspace-history", path: "ai/agents/workspace-file-history-sheet", description: "按路径查看工作区文件的历史版本并打开预览。", props: [["open", "boolean", "必填，抽屉开关。"], ["onOpenChange", "(open: boolean) => void", "必填，开关回调。"], ["conversationId", "string", "所属会话，缺省时不发起请求。"], ["relativePath", "string", "工作区相对路径，缺省时不发起请求。"], ["fileName", "string", "展示用文件名。"], ["onOpenVersion", "(version) => void", "必填，打开某个历史版本。"]] , note: "分页查询走 SDK 的 workspace.listWorkspaceFileVersions。删除版本没有 fileId，不会触发 onOpenVersion。"},
 ];
 export const componentDocs: ComponentDoc[] = definitions.map(def => {
   const common = `"use client";\nimport {${def.symbol}} from "@/components/xlt-agent/${def.path}";\n`;
@@ -66,6 +69,9 @@ export const componentDocs: ComponentDoc[] = definitions.map(def => {
     composer: 'import type {ComponentProps} from "react";\n\nexport function ComposerExample({onSubmit}: Pick<ComponentProps<typeof AgentsChatInput>, "onSubmit">) {\n  return <AgentsChatInput onSubmit={onSubmit} placeholder="输入你的问题…" />;\n}',
     conversations: 'import {useState} from "react";\n\nexport function ConversationsExample() {\n  const [conversationId, setConversationId] = useState<string>();\n  return <ConversationList\n    activeConversationId={conversationId}\n    onConversationSelect={setConversationId}\n    onNewConversation={() => setConversationId(undefined)}\n  />;\n}',
     workspace: '\nexport function WorkspaceExample() {\n  return <div className="h-screen min-h-0">\n    <AgentChatWorkbench />\n  </div>;\n}',
+    schedules: '\nexport function SchedulesExample() {\n  return <div className="h-[520px] min-h-0">\n    <AgentsChatConversationSchedules />\n  </div>;\n}',
+    voice: '\nexport function VoiceExample() {\n  const [recording, setRecording] = useState(false);\n  return <VoiceInputButton\n    label={recording ? "结束录音" : "语音输入"}\n    onClick={() => setRecording((value) => !value)}\n  />;\n}',
+    "workspace-history": '\nexport function WorkspaceHistoryExample({version}: {version: WorkspaceFileVersion}) {\n  const [open, setOpen] = useState(true);\n  return <WorkspaceFileHistorySheet\n    open={open}\n    onOpenChange={setOpen}\n    conversationId="CONVERSATION"\n    relativePath="reports/summary.xlsx"\n    fileName="summary.xlsx"\n    onOpenVersion={(next) => { setOpen(false); void version; void next; }}\n  />;\n}',
   };
   const code = common + examples[def.slug];
   const chapterText = [def.description, registryCommand(def.item), `${def.note}\n${code}`, def.props.map(prop => prop.join(" ")).join("\n"), "快速开始 令牌与服务端接入 源码安装与条目"];
