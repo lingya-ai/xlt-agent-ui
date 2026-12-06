@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect, useMemo, useRef} from 'react';
-import type {Plugin} from '../types';
+import type {Plugin} from "../types";
 
 interface DebouncedFunc<T extends (...args: unknown[]) => unknown> {
   (...args: Parameters<T>): ReturnType<T> | undefined;

@@ -324,7 +324,25 @@
     "./integration/sql-charts": "./src/integration/sql-charts.tsx",
     "./examples/goal-demo": "./src/examples/goal-demo.tsx",
     "./examples/mock-goals": "./src/examples/mock-goals.ts",
-    "./ai/hooks/use-chat/use-chat-client-cache-key": "./src/ai/hooks/use-chat/use-chat-client-cache-key.ts"
+    "./ai/hooks/use-chat/use-chat-client-cache-key": "./src/ai/hooks/use-chat/use-chat-client-cache-key.ts",
+    "./api/hooks/use-paged-api-request": "./src/api/hooks/use-paged-api-request.ts",
+    "./api/types": "./src/api/types.ts",
+    "./integration/telemetry": "./src/integration/telemetry.ts",
+    "./search/client/create-client-search": "./src/search/client/create-client-search.ts",
+    "./search/client/use-client-search": "./src/search/client/use-client-search.ts",
+    "./search/lib/highlight": "./src/search/lib/highlight.ts",
+    "./search/lib/tokenize": "./src/search/lib/tokenize.ts",
+    "./search/types/search": "./src/search/types/search.ts",
+    "./ui/components/context-menu": "./src/ui/components/context-menu.tsx",
+    "./ui/components/cron-expression-editor": "./src/ui/components/cron-expression-editor.tsx",
+    "./ui/components/schedule-cron-preset-picker": "./src/ui/components/schedule-cron-preset-picker.tsx",
+    "./ui/components/schedule-month-day-picker": "./src/ui/components/schedule-month-day-picker.tsx",
+    "./ui/components/schedule-weekday-picker": "./src/ui/components/schedule-weekday-picker.tsx",
+    "./ui/components/switch": "./src/ui/components/switch.tsx",
+    "./ui/lib/schedule-cron": "./src/ui/lib/schedule-cron.ts",
+    "./search/lib/index-document": "./src/search/lib/index-document.ts",
+    "./ui/components/toggle": "./src/ui/components/toggle.tsx",
+    "./ui/components/toggle-group": "./src/ui/components/toggle-group.tsx"
   },
   "peerDependencies": {
     "react": "^19.0.0",
@@ -385,6 +403,11 @@
     "pdfjs-dist": "^3.11.174",
     "viewerjs": "^1.11.7",
     "echarts": "6.1.0",
-    "@lingya-ai/agents-sdk": "1.0.0"
+    "@lingya-ai/agents-sdk": "1.1.0",
+    "@radix-ui/react-context-menu": "^2.2.16",
+    "@radix-ui/react-switch": "^1.2.6",
+    "minisearch": "^7.2.0",
+    "@radix-ui/react-toggle": "^1.1.10",
+    "@radix-ui/react-toggle-group": "^1.1.11"
   }
 }

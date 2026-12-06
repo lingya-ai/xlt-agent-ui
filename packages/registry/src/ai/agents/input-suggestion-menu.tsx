@@ -3,6 +3,8 @@
 import { useLayoutEffect, useRef } from "react";
 import { CheckIcon } from "lucide-react";
 import { useAgentMessages } from "../../i18n/runtime";
+import { highlightText } from "../../search/lib/highlight";
+import type { SearchHit } from "../../search/types/search";
 import {
   Command,
   CommandEmpty,
@@ -11,6 +13,8 @@ import {
   CommandItem,
   CommandList,
 } from "../../ui/components/command";
+import { cn } from "../../ui/lib/utils";
+import type { AgentsChatInputSuggestionItem } from "./input-suggestion-types";
 import {
   InputMenuSource,
   type useInputSuggestionMenu,
@@ -18,6 +22,27 @@ import {
 
 interface InputSuggestionMenuProps {
   menu: ReturnType<typeof useInputSuggestionMenu>;
+}
+
+/** 说明行有命中信息时按命中词分段高亮，其余情况保持纯文本。 */
+function renderDescription(item: AgentsChatInputSuggestionItem, hit?: SearchHit) {
+  const text =
+    item.searchDescription ??
+    (typeof item.description === "string" ? item.description : undefined);
+  if (!text) return item.description;
+  if (!hit) return text;
+  return highlightText(text, hit.match, {
+    field: "description",
+    queryTerms: hit.queryTerms,
+  }).map((segment, index) =>
+    segment.highlighted ? (
+      <mark key={index} className="bg-muted text-foreground">
+        {segment.text}
+      </mark>
+    ) : (
+      segment.text
+    ),
+  );
 }
 
 /** 菜单只负责展示；草稿、键盘选择和动作执行统一由交互 Hook 管理。 */
@@ -74,29 +99,60 @@ export function InputSuggestionMenu({ menu }: InputSuggestionMenuProps) {
       >
         {menu.visibleGroups.map((group) => (
           <CommandGroup heading={group.label} key={group.id}>
-            {group.items.map((item) => (
-              <CommandItem
-                disabled={item.disabled}
-                key={item.id}
-                value={item.id}
-                onMouseDown={(event) => event.preventDefault()}
-                onSelect={() => menu.select(item)}
-              >
-                {item.icon}
-                <span className="min-w-0 flex-1">{item.label}</span>
-                {item.trailing && (
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {item.trailing}
+            {group.items.map((item) => {
+              // 有说明时选项变为两行，图标、尾部状态和勾选标记需要与首行对齐。
+              const hasDescription = Boolean(item.description);
+              return (
+                <CommandItem
+                  className={cn(hasDescription && "items-start")}
+                  disabled={item.disabled}
+                  key={item.id}
+                  value={item.id}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onSelect={() => menu.select(item)}
+                >
+                  {item.icon && (
+                    <span
+                      className={cn(
+                        "flex shrink-0 items-center",
+                        hasDescription && "mt-0.5",
+                      )}
+                    >
+                      {item.icon}
+                    </span>
+                  )}
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="min-w-0">{item.label}</span>
+                    {hasDescription && (
+                      <span className="line-clamp-2 text-xs leading-snug text-muted-foreground">
+                        {renderDescription(item, menu.hitById.get(item.id))}
+                      </span>
+                    )}
                   </span>
-                )}
-                {item.selected && (
-                  <>
-                    <CheckIcon aria-hidden="true" />
-                    <span className="sr-only">{t.selected}</span>
-                  </>
-                )}
-              </CommandItem>
-            ))}
+                  {item.trailing && (
+                    <span
+                      className={cn(
+                        "shrink-0 text-xs text-muted-foreground",
+                        hasDescription && "mt-0.5",
+                      )}
+                    >
+                      {item.trailing}
+                    </span>
+                  )}
+                  {item.selected && (
+                    <span
+                      className={cn(
+                        "flex shrink-0 items-center",
+                        hasDescription && "mt-0.5",
+                      )}
+                    >
+                      <CheckIcon aria-hidden="true" />
+                      <span className="sr-only">{t.selected}</span>
+                    </span>
+                  )}
+                </CommandItem>
+              );
+            })}
           </CommandGroup>
         ))}
         {menu.visibleGroups.length === 0 && (

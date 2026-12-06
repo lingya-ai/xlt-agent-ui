@@ -2,10 +2,10 @@
 
 import {useEffect, useState} from 'react'
 import {AudioLines} from 'lucide-react'
-import {cn} from '../../../ui/lib/utils'
-import type {PreviewerProps} from '../../types'
-import {PreviewError} from '../preview-error'
-import {PreviewLoading} from '../preview-loading'
+import {cn} from "../../../ui/lib/utils"
+import type {PreviewerProps} from "../../types"
+import {PreviewError} from "../preview-error"
+import {PreviewLoading} from "../preview-loading"
 
 export interface AudioPreviewProps extends PreviewerProps {
 }

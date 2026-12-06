@@ -1,7 +1,7 @@
 'use client'
 
-import type {FileSource} from '../types'
-import {bufferToBlob, fetchAsArrayBuffer} from './fetch-file'
+import type {FileSource} from "../types"
+import {bufferToBlob, fetchAsArrayBuffer} from "./fetch-file"
 
 /**
  * 触发文件下载

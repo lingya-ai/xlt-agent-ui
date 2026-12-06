@@ -15,6 +15,7 @@ import {
   MessageSquarePlus,
   MoreHorizontal,
   Pencil,
+  Pin,
   Trash2,
 } from "lucide-react";
 
@@ -53,6 +54,10 @@ export interface ConversationTreeLabels {
   ungrouped: string;
   expandFolder: string;
   collapseFolder: string;
+  /** 置顶分区的展开文案；缺省复用文件夹文案。 */
+  expandPinned?: string;
+  /** 置顶分区的折叠文案；缺省复用文件夹文案。 */
+  collapsePinned?: string;
   dragConversation: string;
   loadMore: string;
 }
@@ -85,11 +90,31 @@ export interface ConversationTreeGroupMenuProps {
   newConversationDisabled?: boolean;
 }
 
+/** 固定在会话列表顶部的置顶分区；分区内的会话不再出现在所属分组。 */
+export interface ConversationTreePinnedSection<T extends ConversationTreeItem> {
+  /** 分区标题。 */
+  label: string;
+  /** 置顶会话。 */
+  items: T[];
+  /** 是否还有未加载的置顶会话。 */
+  hasMore?: boolean;
+  /** 是否正在加载更多置顶会话。 */
+  loading?: boolean;
+  /** 置顶会话加载失败，展示重试入口。 */
+  failed?: boolean;
+  /** 加载更多置顶会话的文案。 */
+  loadMoreLabel?: string;
+  /** 触发加载更多置顶会话。 */
+  onLoadMore?: () => void;
+}
+
 /** 统一管理分组目录、会话排序和拖放容器。 */
 export interface ConversationTreeProps<T extends ConversationTreeItem> {
   groups: ConversationTreeGroup[];
   items: T[];
   labels: ConversationTreeLabels;
+  /** 置顶分区；为空时不渲染，且文件夹保持原有行为。 */
+  pinnedSection?: ConversationTreePinnedSection<T>;
   onCreateGroup: () => void;
   onMove: (conversationId: string, groupId: number | null) => void;
   onLoadMoreFolder?: (groupId: number | null) => void;
@@ -294,6 +319,7 @@ export function ConversationTree<T extends ConversationTreeItem>({
   groups,
   items,
   labels,
+  pinnedSection,
   onCreateGroup,
   onMove,
   renderItem,
@@ -310,8 +336,12 @@ export function ConversationTree<T extends ConversationTreeItem>({
   const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(
     () => new Set(),
   );
+  const pinnedItems = pinnedSection?.items ?? [];
+  const pinnedCollapsed = collapsedFolders.has("group:pinned");
   const groupedItems = useMemo(() => {
-    const sorted = sortByRecent(items);
+    const sorted = sortByRecent(items).filter(
+      (item) => !(pinnedSection && item.pinned),
+    );
     return new Map<number | null, T[]>([
       ...groups.map(
         (group) =>
@@ -322,7 +352,14 @@ export function ConversationTree<T extends ConversationTreeItem>({
       ),
       [null, sorted.filter((item) => item.groupId === null)],
     ]);
-  }, [groups, items]);
+  }, [groups, items, pinnedSection]);
+  const hasFolderItems = useMemo(
+    () =>
+      pinnedSection ? items.some((item) => !item.pinned) : items.length > 0,
+    [items, pinnedSection],
+  );
+  // 除“未分组”外还存在自定义分组或置顶分区时，才需要显示未分组标题。
+  const hasOtherGroups = groups.length > 0 || pinnedItems.length > 0;
 
   const toggleFolder = (key: string) => {
     setCollapsedFolders((current) => {
@@ -417,7 +454,7 @@ export function ConversationTree<T extends ConversationTreeItem>({
           id={key}
           className="w-full min-w-0 px-0 py-0.5"
         >
-          {groups.length > 0 && (
+          {hasOtherGroups && (
             <div className="px-2 pb-1 pt-1 text-xs font-medium text-sidebar-muted-foreground">
               {name}
             </div>
@@ -518,8 +555,66 @@ export function ConversationTree<T extends ConversationTreeItem>({
             )}
           </div>
         </div>
-        {items.length === 0 && emptyState}
+        {items.length === 0 && pinnedItems.length === 0 && emptyState}
         <div role="list" className="flex min-h-0 w-full min-w-0 flex-col">
+          {pinnedSection && pinnedItems.length > 0 && (
+            <div className="w-full min-w-0 py-0.5">
+              <div className="group/folder relative flex min-w-0 items-center gap-1 rounded-md px-1 py-0.5">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 shrink-0"
+                  aria-label={
+                    pinnedCollapsed
+                      ? (labels.expandPinned ?? labels.expandFolder)
+                      : (labels.collapsePinned ?? labels.collapseFolder)
+                  }
+                  aria-expanded={!pinnedCollapsed}
+                  onClick={() => toggleFolder("group:pinned")}
+                >
+                  <Pin
+                    aria-hidden="true"
+                    className="size-4 text-sidebar-muted-foreground"
+                  />
+                </Button>
+                <button
+                  type="button"
+                  className="min-w-0 flex-1 truncate text-left text-xs font-medium text-sidebar-foreground"
+                  aria-expanded={!pinnedCollapsed}
+                  onClick={() => toggleFolder("group:pinned")}
+                >
+                  {pinnedSection.label}
+                </button>
+              </div>
+              {!pinnedCollapsed && (
+                <>
+                  {renderFolderContents(pinnedItems)}
+                  {(pinnedSection.hasMore || pinnedSection.failed) && (
+                    <div className="flex justify-start px-8 pt-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-xs font-normal"
+                        disabled={pinnedSection.loading}
+                        onClick={() => pinnedSection.onLoadMore?.()}
+                      >
+                        {pinnedSection.loading ? (
+                          <span
+                            aria-hidden="true"
+                            className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent"
+                          />
+                        ) : (
+                          (pinnedSection.loadMoreLabel ?? labels.loadMore)
+                        )}
+                      </Button>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
           {groups.map((group) =>
             renderFolder(
               group.id,
@@ -529,7 +624,7 @@ export function ConversationTree<T extends ConversationTreeItem>({
               group.isActive,
             ),
           )}
-          {items.length > 0 && renderFolder(null, labels.ungrouped, true)}
+          {hasFolderItems && renderFolder(null, labels.ungrouped, true)}
         </div>
       </div>
       <DragOverlay>{dragOverlay}</DragOverlay>

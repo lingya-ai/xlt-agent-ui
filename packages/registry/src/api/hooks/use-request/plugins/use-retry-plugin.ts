@@ -1,7 +1,7 @@
 'use client';
 
 import {useRef} from 'react';
-import type {Plugin} from '../types';
+import type {Plugin} from "../types";
 
 /**
  * Retry plugin for useRequest

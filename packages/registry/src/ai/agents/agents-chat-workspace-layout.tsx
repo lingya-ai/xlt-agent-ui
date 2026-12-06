@@ -5,9 +5,10 @@ import {
   useContext,
   useEffect,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
-import { useSize } from "ahooks";
+import { useIsomorphicLayoutEffect, useSize } from "ahooks";
 import { cn } from "../../ui/lib/utils";
 import { WorkspaceSplitPanel } from "./workspace-split-panel";
 import { WorkspaceSheetPanel } from "./workspace-sheet-panel";
@@ -24,7 +25,7 @@ export type AgentsChatWorkspaceOptions = {
 interface AgentsChatWorkspaceLayoutProps {
   workspace?: AgentsChatWorkspaceOptions;
   className?: string;
-  children: ReactNode;
+  children?: ReactNode;
 }
 const AgentsChatWorkspaceLayoutContext = createContext({ isSplit: false });
 
@@ -41,13 +42,27 @@ export function AgentsChatWorkspaceLayout({
 }: AgentsChatWorkspaceLayoutProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const size = useSize(containerRef);
-  const { files, workspaceOpen, openWorkspace, closeWorkspace } =
-    useWorkspaceController();
+  const [initialWidth, setInitialWidth] = useState<number>();
+  const {
+    files,
+    workspaceOpen,
+    openWorkspace,
+    closeWorkspace,
+    workspaceStateRestored,
+    workspaceStateRestoredRef,
+  } = useWorkspaceController();
   const defaultOpenAppliedRef = useRef(false);
   const mode = workspace?.mode ?? "auto";
   const collapseBelow = workspace?.collapseBelow ?? 960;
-  const isWideEnough = size !== undefined && size.width >= collapseBelow;
+  const effectiveWidth = size?.width ?? initialWidth;
+  const measured = effectiveWidth !== undefined;
+  const isWideEnough = measured && effectiveWidth >= collapseBelow;
   const isSplit = workspaceOpen && mode !== "sheet" && isWideEnough;
+
+  useIsomorphicLayoutEffect(() => {
+    const width = containerRef.current?.getBoundingClientRect().width;
+    if (width !== undefined) setInitialWidth(width);
+  }, []);
 
   useEffect(() => {
     if (mode === "split") openWorkspace();
@@ -57,7 +72,13 @@ export function AgentsChatWorkspaceLayout({
       defaultOpenAppliedRef.current = false;
       return;
     }
-    if (mode !== "auto" || !isWideEnough || defaultOpenAppliedRef.current)
+    if (
+      workspaceStateRestoredRef.current ||
+      workspaceStateRestored ||
+      mode !== "auto" ||
+      !isWideEnough ||
+      defaultOpenAppliedRef.current
+    )
       return;
     defaultOpenAppliedRef.current = true;
     openWorkspace();
@@ -67,6 +88,8 @@ export function AgentsChatWorkspaceLayout({
     mode,
     openWorkspace,
     workspace?.defaultOpenWhenFilesAvailable,
+    workspaceStateRestored,
+    workspaceStateRestoredRef,
   ]);
 
   return (
@@ -85,9 +108,9 @@ export function AgentsChatWorkspaceLayout({
         </section>
         {isSplit ? (
           <WorkspaceSplitPanel onClose={closeWorkspace} />
-        ) : (
+        ) : measured ? (
           <WorkspaceSheetPanel />
-        )}
+        ) : null}
       </div>
     </AgentsChatWorkspaceLayoutContext.Provider>
   );

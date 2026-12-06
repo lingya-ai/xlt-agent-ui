@@ -1,12 +1,12 @@
 'use client'
 
 import {useCallback, useEffect, useState} from 'react'
-import type {FileSource, LoadStatus} from '../types'
-import {fetchAsArrayBuffer} from '../utils/fetch-file'
+import type {FileSource, LoadStatus} from "../types"
+import {fetchAsArrayBuffer} from "../utils/fetch-file"
 import {
   isFileBufferValidationError,
   type FileBufferValidator,
-} from '../utils/validate-file-buffer'
+} from "../utils/validate-file-buffer"
 
 export interface UseFileSourceOptions {
   /** 文件读取完成后的格式校验。 */

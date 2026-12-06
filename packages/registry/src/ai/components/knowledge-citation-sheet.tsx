@@ -110,6 +110,9 @@ function CitationReferenceCard({
   const showTitle =
     type !== KnowledgeCitationType.CHUNK &&
     type !== KnowledgeCitationType.CLAIM;
+  // 来源已删除时后端只返回墓碑元数据，不再展示标题与任何原文片段。
+  const sourceDeleted = metadata?.sourceDeleted === true;
+  const showMetadataTitle = showTitle && !sourceDeleted;
 
   return (
     <article
@@ -117,6 +120,7 @@ function CitationReferenceCard({
       className={cn(
         "rounded-lg border bg-background p-4 transition-colors",
         active ? "border-primary bg-muted" : "border-border",
+        sourceDeleted && "border-dashed",
       )}
     >
       <div className="flex items-start gap-3">
@@ -135,13 +139,21 @@ function CitationReferenceCard({
               <Icon aria-hidden="true" className="size-3.5" />
               <CitationTypeLabel type={type} />
             </span>
+            {sourceDeleted && (
+              <Badge
+                variant="outline"
+                className="border-dashed text-muted-foreground"
+              >
+                {t.sourceDeletedLabel}
+              </Badge>
+            )}
             {active && (
               <Badge className="border-transparent bg-primary text-primary-foreground">
                 {t.currentLabel}
               </Badge>
             )}
           </div>
-          {showTitle && (
+          {showMetadataTitle && (
             <h3 className="mt-2 break-words text-sm font-semibold leading-5 text-foreground">
               {metadata?.title || t.fallbackTitle({ number })}
             </h3>
@@ -149,10 +161,12 @@ function CitationReferenceCard({
           <p
             className={cn(
               "whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground",
-              showTitle ? "mt-1.5" : "mt-2",
+              showMetadataTitle ? "mt-1.5" : "mt-2",
             )}
           >
-            {metadata?.description || t.detailUnavailable}
+            {sourceDeleted
+              ? t.sourceDeletedDescription
+              : metadata?.description || t.detailUnavailable}
           </p>
         </div>
       </div>

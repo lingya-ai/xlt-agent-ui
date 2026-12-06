@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import {
+  CalendarClockIcon,
   Compass,
   FolderOpen,
   GitBranch,
@@ -17,7 +18,7 @@ import { WorkspacePageKind } from "./workspace-tabs-state";
 /** 工作区开始页，只呈现当前宿主提供的能力入口。 */
 export function WorkspaceStart() {
   const t = useAgentMessages("workspace-start");
-  const { setTab, subagents, goal } = useWorkspaceController();
+  const { setTab, subagents, goal, schedules } = useWorkspaceController();
   const entries = [
     {
       kind: WorkspacePageKind.Artifacts,
@@ -39,6 +40,13 @@ export function WorkspaceStart() {
       title: t.goalHistory,
       description: t.goalHistoryDescription,
       available: Boolean(goal),
+    },
+    {
+      kind: WorkspacePageKind.Schedules,
+      icon: CalendarClockIcon,
+      title: t.schedules,
+      description: t.schedulesDescription,
+      available: Boolean(schedules?.available),
     },
   ] satisfies {
     kind: Parameters<typeof setTab>[0];

@@ -13,7 +13,6 @@ import {CheckIcon, CopyIcon} from "lucide-react";
 import type {ComponentProps, CSSProperties, HTMLAttributes} from "react";
 import {createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState,} from "react";
 import type {BundledLanguage, BundledTheme, HighlighterGeneric, ThemedToken,} from "shiki";
-import {createHighlighter} from "shiki";
 
 // Shiki uses bitflags for font styles: 1=italic, 2=bold, 4=underline
 // oxlint-disable-next-line eslint(no-bitwise)
@@ -143,10 +142,14 @@ const getHighlighter = (
     return cached;
   }
 
-  const highlighterPromise = createHighlighter({
-    langs: [language],
-    themes: ["github-light", "github-dark"],
-  });
+  // shiki 及其语法/主题资源体积很大，改为首次真正需要高亮时才加载，
+  // 避免随聊天渲染栈一起进入首屏 chunk（见 docs/plans/portal-first-load-js-optimization.md）。
+  const highlighterPromise = import("shiki").then(({ createHighlighter }) =>
+    createHighlighter({
+      langs: [language],
+      themes: ["github-light", "github-dark"],
+    })
+  );
 
   highlighterCache.set(language, highlighterPromise);
   return highlighterPromise;

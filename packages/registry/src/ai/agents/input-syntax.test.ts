@@ -18,9 +18,14 @@ describe("findActiveInputSyntax", () => {
     expect(findActiveInputSyntax(`${trigger}能力`, 3)?.trigger).toBe(trigger);
   });
 
+  it("识别 # 与 $ 能力触发器", () => {
+    expect(findActiveInputSyntax("#知识库", 4)?.trigger).toBe("#");
+    expect(findActiveInputSyntax("$工具", 3)?.trigger).toBe("$");
+  });
+
   it("识别空白后的触发器并支持光标位于 token 中间", () => {
-    expect(findActiveInputSyntax("请使用 #知识库 完成", 7)).toEqual({
-      trigger: "#",
+    expect(findActiveInputSyntax("请使用 /知识库 完成", 7)).toEqual({
+      trigger: "/",
       start: 4,
       end: 8,
       query: "知识库",

@@ -1,75 +1,12 @@
-// 来源字典的一次性转换；后续直接维护此双语数据
+// 来源字典的增量转换；后续直接维护此双语数据
 export const messages = {
-  "goal-demo": {
-  "title": {
-    "locales": {
-      "zh": "目标模式",
-      "en": "Goal lifecycle"
-    }
-  },
-  "objective": {
-    "locales": {
-      "zh": "目标正文",
-      "en": "Objective"
-    }
-  },
-  "description": {
-    "locales": {
-      "zh": "通过目标组件管理当前会话的目标及历史",
-      "en": "Manage the conversation goal and history with the goal components"
-    }
-  },
-  "simulation": {
-    "locales": {
-      "zh": "本地模拟目标控制和历史，不执行真实 Agent 任务",
-      "en": "Simulated goal controls and history; no real Agent tasks are executed"
-    }
-  },
-  "placeholder": {
-    "locales": {
-      "zh": "例如：整理本季度销售数据并输出分析报告",
-      "en": "For example: analyze quarterly sales and prepare a report"
-    }
-  },
-  "create": {
-    "locales": {
-      "zh": "创建目标",
-      "en": "Create goal"
-    }
-  },
-  "creating": {
-    "locales": {
-      "zh": "正在创建",
-      "en": "Creating"
-    }
-  },
-  "created": {
-    "locales": {
-      "zh": "目标已创建",
-      "en": "Goal created"
-    }
-  },
-  "refresh": {
-    "locales": {
-      "zh": "刷新目标",
-      "en": "Refresh goal"
-    }
-  },
-  "unsupported": {
-    "locales": {
-      "zh": "当前渠道未启用目标能力",
-      "en": "Goal mode is unavailable for this channel"
-    }
-  }
-},
-  "optional-capabilities": {
-    "previewUnavailable": {"locales":{"zh":"安装文件预览能力后可在此查看文件","en":"Install file previews to view this file"}},
-    "download": {"locales":{"zh":"下载文件","en":"Download file"}},
-    "downloadError": {"locales":{"zh":"文件下载失败","en":"File download failed"}},
-    "chartUnavailable": {"locales":{"zh":"安装图表能力后可显示图表，当前可查看数据表","en":"Install charts to render this chart, or view the data table"}},
-    "showTable": {"locales":{"zh":"查看数据表","en":"View data table"}}
-  },
   "agent-goal-bar": {
+    "label": {
+      "locales": {
+        "zh": "目标",
+        "en": "Goal"
+      }
+    },
     "edit": {
       "locales": {
         "zh": "编辑目标",
@@ -84,6 +21,12 @@ export const messages = {
     }
   },
   "agent-goal-clear": {
+    "failed": {
+      "locales": {
+        "zh": "清除目标失败，超时后请刷新确认结果",
+        "en": "Failed to clear goal; after a timeout, refresh to confirm the result"
+      }
+    },
     "title": {
       "locales": {
         "zh": "清除目标",
@@ -202,6 +145,18 @@ export const messages = {
     }
   },
   "agent-goal-form": {
+    "failed": {
+      "locales": {
+        "zh": "保存目标失败",
+        "en": "Failed to save goal"
+      }
+    },
+    "refreshHint": {
+      "locales": {
+        "zh": "超时后请刷新确认结果，草稿已保留",
+        "en": "After a timeout, refresh to confirm the result; your draft is preserved"
+      }
+    },
     "objective": {
       "locales": {
         "zh": "目标内容",
@@ -250,30 +205,6 @@ export const messages = {
         "zh": "目标已保存",
         "en": "Goal saved"
       }
-    },
-    "saveAndStart": {
-      "locales": {
-        "zh": "保存并启动",
-        "en": "Save and start"
-      }
-    },
-    "savingAndStarting": {
-      "locales": {
-        "zh": "保存并启动中",
-        "en": "Saving and starting"
-      }
-    },
-    "savedAndStarted": {
-      "locales": {
-        "zh": "目标已保存并启动",
-        "en": "Goal saved and started"
-      }
-    },
-    "savedButStartFailed": {
-      "locales": {
-        "zh": "目标已保存，但启动失败，请重试",
-        "en": "Goal saved, but starting failed; please retry"
-      }
     }
   },
   "agent-goal-status": {
@@ -309,6 +240,18 @@ export const messages = {
     }
   },
   "agent-goal-toggle": {
+    "failed": {
+      "locales": {
+        "zh": "目标操作失败",
+        "en": "Goal operation failed"
+      }
+    },
+    "refreshHint": {
+      "locales": {
+        "zh": "操作超时后请刷新确认目标状态",
+        "en": "After a timeout, refresh to confirm the goal status"
+      }
+    },
     "pause": {
       "locales": {
         "zh": "暂停目标",
@@ -383,6 +326,12 @@ export const messages = {
       "locales": {
         "en": "Failed to send message, please try again later",
         "zh": "发送消息失败，请稍后重试"
+      }
+    },
+    "steerFallbackQueued": {
+      "locales": {
+        "en": "Sent, but it couldn't be inserted into the current run; it will run in queue order",
+        "zh": "已发送，但无法插入当前执行，将按排队顺序执行"
       }
     },
     "startConversation": {
@@ -568,6 +517,12 @@ export const messages = {
         "zh": "操作与能力（/）"
       }
     },
+    "submitWithSteer": {
+      "locales": {
+        "en": "Send (Ctrl/Cmd+Enter to insert into the current run)",
+        "zh": "发送（Ctrl/Cmd+Enter 插入当前执行）"
+      }
+    },
     "workspace": {
       "locales": {
         "en": "Workspace",
@@ -635,6 +590,24 @@ export const messages = {
         "zh": "新对话"
       }
     },
+    "newConversationFailed": {
+      "locales": {
+        "en": "Failed to start a new conversation, please retry",
+        "zh": "创建新对话失败，请重试"
+      }
+    },
+    "stopRequesting": {
+      "locales": {
+        "en": "Requesting stop",
+        "zh": "正在提交停止请求"
+      }
+    },
+    "stopSubmitted": {
+      "locales": {
+        "en": "Stop requested; awaiting completion",
+        "zh": "停止已提交，等待执行结束"
+      }
+    },
     "stopGeneration": {
       "locales": {
         "en": "Stop generation",
@@ -696,6 +669,18 @@ export const messages = {
       "locales": {
         "en": "Capability suggestions",
         "zh": "能力建议"
+      }
+    },
+    "referenceGroup": {
+      "locales": {
+        "en": "Referenced conversations",
+        "zh": "引用会话"
+      }
+    },
+    "removeReference": {
+      "locales": {
+        "en": "Remove reference",
+        "zh": "移除引用"
       }
     },
     "contextGroup": {
@@ -776,6 +761,66 @@ export const messages = {
         "en": "Failed to compact context",
         "zh": "上下文压缩失败，请重试"
       }
+    },
+    "voiceInput": {
+      "locales": {
+        "en": "Voice input",
+        "zh": "语音输入"
+      }
+    },
+    "voiceHoldToTalk": {
+      "locales": {
+        "en": "Hold to talk",
+        "zh": "按住说话"
+      }
+    },
+    "voiceReleaseToSend": {
+      "locales": {
+        "en": "Release to transcribe",
+        "zh": "松手转文字"
+      }
+    },
+    "voiceRecording": {
+      "locales": {
+        "en": "Recording",
+        "zh": "正在录音"
+      }
+    },
+    "voiceTranscribing": {
+      "locales": {
+        "en": "Transcribing",
+        "zh": "正在转写"
+      }
+    },
+    "voiceSwitchToKeyboard": {
+      "locales": {
+        "en": "Switch to keyboard",
+        "zh": "切换到键盘"
+      }
+    },
+    "voicePermissionDenied": {
+      "locales": {
+        "en": "Microphone permission denied",
+        "zh": "未授予麦克风权限"
+      }
+    },
+    "voiceTooShort": {
+      "locales": {
+        "en": "Recording too short",
+        "zh": "录音太短，请重试"
+      }
+    },
+    "voiceFailed": {
+      "locales": {
+        "en": "Speech transcription failed, please retry",
+        "zh": "语音识别失败，请重试"
+      }
+    },
+    "voiceUnsupported": {
+      "locales": {
+        "en": "Recording is not supported in this browser",
+        "zh": "当前浏览器不支持录音"
+      }
     }
   },
   "agents-chat-message": {
@@ -791,16 +836,16 @@ export const messages = {
         "en": "Your selection is kept for this session but may reset after refreshing"
       }
     },
-    "asyncFollowup": {
+    "parentTurn": {
       "locales": {
-        "en": "Async task follow-up",
-        "zh": "异步任务后续回复"
+        "en": "Parent task",
+        "zh": "父级任务"
       }
     },
-    "goalContinuation": {
+    "parentSteer": {
       "locales": {
-        "en": "Goal continuation",
-        "zh": "目标续跑"
+        "en": "Parent interjection",
+        "zh": "父级插话"
       }
     },
     "copied": {
@@ -821,10 +866,22 @@ export const messages = {
         "zh": "复制回复"
       }
     },
+    "copyUserMessage": {
+      "locales": {
+        "en": "Copy message",
+        "zh": "复制消息"
+      }
+    },
     "scrollToBottom": {
       "locales": {
         "en": "Scroll to bottom",
         "zh": "回到底部"
+      }
+    },
+    "loadingOlderMessages": {
+      "locales": {
+        "en": "Loading earlier messages...",
+        "zh": "正在加载更早的消息..."
       }
     },
     "expandUserMessage": {
@@ -954,6 +1011,30 @@ export const messages = {
         "zh": "取消排队"
       }
     },
+    "steerQueued": {
+      "locales": {
+        "en": "Insert into current run",
+        "zh": "插入当前执行"
+      }
+    },
+    "steerFailed": {
+      "locales": {
+        "en": "Failed to insert the queued message",
+        "zh": "插入当前执行失败"
+      }
+    },
+    "steerNotSteerable": {
+      "locales": {
+        "en": "The message already started or changed state",
+        "zh": "消息已开始执行或状态已变化"
+      }
+    },
+    "notRunning": {
+      "locales": {
+        "en": "No run is active, the message stays queued",
+        "zh": "当前没有正在执行的回合，已保留排队"
+      }
+    },
     "cancelled": {
       "locales": {
         "en": "Cancelled before execution",
@@ -1060,6 +1141,30 @@ export const messages = {
         "en": "Failed to cancel queued message",
         "zh": "取消排队消息失败"
       }
+    },
+    "steer": {
+      "locales": {
+        "en": "Insert into current run",
+        "zh": "插入当前执行"
+      }
+    },
+    "steerFailed": {
+      "locales": {
+        "en": "Failed to insert the queued message",
+        "zh": "插入当前执行失败"
+      }
+    },
+    "steerNotSteerable": {
+      "locales": {
+        "en": "The message already started or changed state",
+        "zh": "消息已开始执行或状态已变化"
+      }
+    },
+    "notRunning": {
+      "locales": {
+        "en": "No run is active, the message stays queued",
+        "zh": "当前没有正在执行的回合，已保留排队"
+      }
     }
   },
   "agents-chat-subagents": {
@@ -1067,13 +1172,6 @@ export const messages = {
       "locales": {
         "zh": "子智能体 · {{count}}",
         "en": "Subagents · {{count}}"
-      },
-      "insert": true
-    },
-    "active": {
-      "locales": {
-        "zh": "{{count}} 个执行中",
-        "en": "{{count}} active"
       },
       "insert": true
     },
@@ -1518,6 +1616,18 @@ export const messages = {
     }
   },
   "ask": {
+    "singleChoice": {
+      "locales": {
+        "en": "Single choice",
+        "zh": "单选"
+      }
+    },
+    "multipleChoice": {
+      "locales": {
+        "en": "Multiple choice",
+        "zh": "多选"
+      }
+    },
     "timeout": {
       "locales": {
         "en": "Timeout",
@@ -1867,11 +1977,303 @@ export const messages = {
       }
     }
   },
+  "cron-expression-editor": {
+    "segmentedMode": {
+      "locales": {
+        "zh": "分段编辑",
+        "en": "Field editor"
+      }
+    },
+    "rawMode": {
+      "locales": {
+        "zh": "原文输入",
+        "en": "Raw expression"
+      }
+    },
+    "segmentedHelp": {
+      "locales": {
+        "zh": "每个输入框对应一个 Cron 字段，支持单值、列表、范围、步长以及 L/W/# 等语法",
+        "en": "Each input edits one Cron field. Values, lists, ranges, steps, and L/W/# syntax are supported"
+      }
+    },
+    "syntaxHelpLabel": {
+      "locales": {
+        "zh": "查看 Cron 语法说明",
+        "en": "View Cron syntax help"
+      }
+    },
+    "syntaxHelpTitle": {
+      "locales": {
+        "zh": "Cron 字段与符号说明",
+        "en": "Cron fields and symbols"
+      }
+    },
+    "fieldOptionsTitle": {
+      "locales": {
+        "zh": "字段可选值",
+        "en": "Allowed field values"
+      }
+    },
+    "timeFields": {
+      "locales": {
+        "zh": "时间字段",
+        "en": "Time fields"
+      }
+    },
+    "calendarFields": {
+      "locales": {
+        "zh": "日历字段",
+        "en": "Calendar fields"
+      }
+    },
+    "second": {
+      "locales": {
+        "zh": "秒",
+        "en": "Second"
+      }
+    },
+    "secondHint": {
+      "locales": {
+        "zh": "0–59",
+        "en": "0–59"
+      }
+    },
+    "minute": {
+      "locales": {
+        "zh": "分",
+        "en": "Minute"
+      }
+    },
+    "minuteHint": {
+      "locales": {
+        "zh": "0–59",
+        "en": "0–59"
+      }
+    },
+    "hour": {
+      "locales": {
+        "zh": "时",
+        "en": "Hour"
+      }
+    },
+    "hourHint": {
+      "locales": {
+        "zh": "0–23",
+        "en": "0–23"
+      }
+    },
+    "dayOfMonth": {
+      "locales": {
+        "zh": "日",
+        "en": "Day"
+      }
+    },
+    "dayOfMonthHint": {
+      "locales": {
+        "zh": "日期或 L/W/?",
+        "en": "Date or L/W/?"
+      }
+    },
+    "month": {
+      "locales": {
+        "zh": "月",
+        "en": "Month"
+      }
+    },
+    "monthHint": {
+      "locales": {
+        "zh": "数字或英文别名",
+        "en": "Number or alias"
+      }
+    },
+    "dayOfWeek": {
+      "locales": {
+        "zh": "星期",
+        "en": "Weekday"
+      }
+    },
+    "dayOfWeekHint": {
+      "locales": {
+        "zh": "数字、别名或 L/#/?",
+        "en": "Number, alias, or L/#/?"
+      }
+    },
+    "year": {
+      "locales": {
+        "zh": "年（可选）",
+        "en": "Year (optional)"
+      }
+    },
+    "yearHint": {
+      "locales": {
+        "zh": "留空或 1970–2499",
+        "en": "Blank or 1970–2499"
+      }
+    },
+    "multipleValuesHint": {
+      "locales": {
+        "zh": "多值用英文逗号分隔",
+        "en": "Separate multiple values with commas"
+      }
+    },
+    "secondOptions": {
+      "locales": {
+        "zh": "0–59；多个值用英文逗号分隔，支持 *、范围和步长",
+        "en": "0–59; separate multiple values with commas; supports *, ranges, and steps"
+      }
+    },
+    "minuteOptions": {
+      "locales": {
+        "zh": "0–59；多个值用英文逗号分隔，支持 *、范围和步长",
+        "en": "0–59; separate multiple values with commas; supports *, ranges, and steps"
+      }
+    },
+    "hourOptions": {
+      "locales": {
+        "zh": "0–23；多个值用英文逗号分隔，支持 *、范围和步长",
+        "en": "0–23; separate multiple values with commas; supports *, ranges, and steps"
+      }
+    },
+    "dayOfMonthOptions": {
+      "locales": {
+        "zh": "1–31；多个值用英文逗号分隔，支持 *、?、L、W、范围和步长",
+        "en": "1–31; separate multiple values with commas; supports *, ?, L, W, ranges, and steps"
+      }
+    },
+    "monthOptions": {
+      "locales": {
+        "zh": "1–12 或 JAN–DEC；多个值用英文逗号分隔，支持 *、范围和步长",
+        "en": "1–12 or JAN–DEC; separate multiple values with commas; supports *, ranges, and steps"
+      }
+    },
+    "dayOfWeekOptions": {
+      "locales": {
+        "zh": "1–7 或 SUN–SAT；多个值用英文逗号分隔，支持 *、?、L、#、范围和步长",
+        "en": "1–7 or SUN–SAT; separate multiple values with commas; supports *, ?, L, #, ranges, and steps"
+      }
+    },
+    "yearOptions": {
+      "locales": {
+        "zh": "可留空；填写时为 1970–2499，多个值用英文逗号分隔，也支持范围和步长",
+        "en": "Optional; when present, use 1970–2499, separate multiple values with commas, and use ranges or steps"
+      }
+    },
+    "symbolsTitle": {
+      "locales": {
+        "zh": "符号含义",
+        "en": "Symbol meanings"
+      }
+    },
+    "anySymbol": {
+      "locales": {
+        "zh": "任意值，例如分钟字段的 * 表示每分钟",
+        "en": "Any value. For example, * in the minute field means every minute"
+      }
+    },
+    "unspecifiedSymbol": {
+      "locales": {
+        "zh": "不指定具体值，仅用于“日”或“星期”字段",
+        "en": "No specific value; only valid in the day-of-month or weekday field"
+      }
+    },
+    "listSymbol": {
+      "locales": {
+        "zh": "分隔多个值，例如 0,15,30",
+        "en": "Separates multiple values, such as 0,15,30"
+      }
+    },
+    "rangeSymbol": {
+      "locales": {
+        "zh": "连续范围，例如 MON-FRI",
+        "en": "A continuous range, such as MON-FRI"
+      }
+    },
+    "stepSymbol": {
+      "locales": {
+        "zh": "按间隔执行，例如 */15 表示每 15 个单位",
+        "en": "A step interval; */15 means every 15 units"
+      }
+    },
+    "lastSymbol": {
+      "locales": {
+        "zh": "最后一天；与星期组合时可表示当月最后一个指定星期",
+        "en": "The last day; with a weekday it can mean the last matching weekday of the month"
+      }
+    },
+    "weekdaySymbol": {
+      "locales": {
+        "zh": "距离指定日期最近的工作日，仅用于“日”，例如 15W",
+        "en": "The nearest weekday to a date; only valid for day-of-month, such as 15W"
+      }
+    },
+    "ordinalSymbol": {
+      "locales": {
+        "zh": "当月第几个星期，仅用于“星期”，例如 MON#2",
+        "en": "The nth weekday of the month; only valid for weekday, such as MON#2"
+      }
+    },
+    "syntaxHelpNote": {
+      "locales": {
+        "zh": "星期建议使用 SUN–SAT，避免不同 Cron 方言对数字星期的定义差异；保存前可用“解析未来时间”确认结果",
+        "en": "Prefer SUN–SAT for weekdays to avoid numeric differences between Cron dialects. Use Preview next runs before saving"
+      }
+    },
+    "rawPlaceholder": {
+      "locales": {
+        "zh": "例如：0 45 12 30 8 ? 2026 或 @daily",
+        "en": "For example: 0 45 12 30 8 ? 2026 or @daily"
+      }
+    },
+    "rawHelp": {
+      "locales": {
+        "zh": "原文模式用于粘贴六段、七段表达式或 @daily 等宏。切换回分段编辑前，表达式必须包含六个或七个字段",
+        "en": "Use raw mode for six-field or seven-field expressions and macros such as @daily. Six or seven fields are required before switching back"
+      }
+    },
+    "segmentUnavailable": {
+      "locales": {
+        "zh": "当前内容是宏或尚未形成六段/七段表达式，请继续使用原文模式编辑",
+        "en": "This is a macro or is not yet a six-field or seven-field expression. Continue editing it in raw mode"
+      }
+    },
+    "currentExpression": {
+      "locales": {
+        "zh": "当前表达式",
+        "en": "Current expression"
+      }
+    }
+  },
   "excel-preview": {
     "sheetSwitch": {
       "locales": {
         "zh": "切换工作表",
         "en": "Switch Sheet"
+      }
+    },
+    "truncatedNotice": {
+      "locales": {
+        "zh": "文件较大，仅展示前 {{rows}} 行、{{cols}} 列（原表 {{totalRows}} 行、{{totalColumns}} 列），完整内容请下载查看",
+        "en": "Large file: only the first {{rows}} rows and {{cols}} columns are shown (original sheet has {{totalRows}} rows and {{totalColumns}} columns). Download to see the full content"
+      },
+      "insert": true
+    },
+    "pageIndicator": {
+      "locales": {
+        "zh": "第 {{current}} / {{total}} 页",
+        "en": "Page {{current}} of {{total}}"
+      },
+      "insert": true
+    },
+    "previousPage": {
+      "locales": {
+        "zh": "上一页",
+        "en": "Previous page"
+      }
+    },
+    "nextPage": {
+      "locales": {
+        "zh": "下一页",
+        "en": "Next page"
       }
     }
   },
@@ -1904,6 +2306,68 @@ export const messages = {
       "locales": {
         "zh": "关闭预览",
         "en": "Close preview"
+      }
+    }
+  },
+  "goal-demo": {
+    "title": {
+      "locales": {
+        "zh": "目标模式",
+        "en": "Goal lifecycle"
+      }
+    },
+    "objective": {
+      "locales": {
+        "zh": "目标正文",
+        "en": "Objective"
+      }
+    },
+    "description": {
+      "locales": {
+        "zh": "通过目标组件管理当前会话的目标及历史",
+        "en": "Manage the conversation goal and history with the goal components"
+      }
+    },
+    "simulation": {
+      "locales": {
+        "zh": "本地模拟目标控制和历史，不执行真实 Agent 任务",
+        "en": "Simulated goal controls and history; no real Agent tasks are executed"
+      }
+    },
+    "placeholder": {
+      "locales": {
+        "zh": "例如：整理本季度销售数据并输出分析报告",
+        "en": "For example: analyze quarterly sales and prepare a report"
+      }
+    },
+    "create": {
+      "locales": {
+        "zh": "创建目标",
+        "en": "Create goal"
+      }
+    },
+    "creating": {
+      "locales": {
+        "zh": "正在创建",
+        "en": "Creating"
+      }
+    },
+    "created": {
+      "locales": {
+        "zh": "目标已创建",
+        "en": "Goal created"
+      }
+    },
+    "refresh": {
+      "locales": {
+        "zh": "刷新目标",
+        "en": "Refresh goal"
+      }
+    },
+    "unsupported": {
+      "locales": {
+        "zh": "当前渠道未启用目标能力",
+        "en": "Goal mode is unavailable for this channel"
       }
     }
   },
@@ -1942,8 +2406,8 @@ export const messages = {
     },
     "search": {
       "locales": {
-        "zh": "搜索操作、技能、知识库或工具集",
-        "en": "Search actions, skills, knowledge or tools"
+        "zh": "搜索操作与能力",
+        "en": "Search actions and capabilities"
       }
     },
     "noResults": {
@@ -2107,6 +2571,18 @@ export const messages = {
       "locales": {
         "en": "Citation details are unavailable",
         "zh": "引用详情暂不可用"
+      }
+    },
+    "sourceDeletedLabel": {
+      "locales": {
+        "en": "Source deleted",
+        "zh": "来源已删除"
+      }
+    },
+    "sourceDeletedDescription": {
+      "locales": {
+        "en": "The knowledge base this reference came from has been deleted, so its content is no longer available",
+        "zh": "该引用来源的知识库已删除，引用内容不可查看"
       }
     },
     "fallbackTitle": {
@@ -2291,6 +2767,38 @@ export const messages = {
       "locales": {
         "en": "Show reasoning, regular replies, and the complete tool execution process",
         "zh": "显示思考消息、普通回复和完整工具执行过程"
+      }
+    }
+  },
+  "optional-capabilities": {
+    "previewUnavailable": {
+      "locales": {
+        "zh": "安装文件预览能力后可在此查看文件",
+        "en": "Install file previews to view this file"
+      }
+    },
+    "download": {
+      "locales": {
+        "zh": "下载文件",
+        "en": "Download file"
+      }
+    },
+    "downloadError": {
+      "locales": {
+        "zh": "文件下载失败",
+        "en": "File download failed"
+      }
+    },
+    "chartUnavailable": {
+      "locales": {
+        "zh": "安装图表能力后可显示图表，当前可查看数据表",
+        "en": "Install charts to render this chart, or view the data table"
+      }
+    },
+    "showTable": {
+      "locales": {
+        "zh": "查看数据表",
+        "en": "View data table"
       }
     }
   },
@@ -2922,6 +3430,102 @@ export const messages = {
       }
     }
   },
+  "schedule-cron-preset-picker": {
+    "daily": {
+      "locales": {
+        "zh": "每天",
+        "en": "Daily"
+      }
+    },
+    "weekdays": {
+      "locales": {
+        "zh": "工作日",
+        "en": "Weekdays"
+      }
+    },
+    "weekly": {
+      "locales": {
+        "zh": "每周",
+        "en": "Weekly"
+      }
+    },
+    "monthly": {
+      "locales": {
+        "zh": "每月",
+        "en": "Monthly"
+      }
+    },
+    "advanced": {
+      "locales": {
+        "zh": "高级 Cron",
+        "en": "Advanced Cron"
+      }
+    }
+  },
+  "schedule-month-day-picker": {
+    "placeholder": {
+      "locales": {
+        "zh": "选择日期",
+        "en": "Select days"
+      }
+    },
+    "search": {
+      "locales": {
+        "zh": "搜索日期",
+        "en": "Search days"
+      }
+    },
+    "empty": {
+      "locales": {
+        "zh": "没有匹配的日期",
+        "en": "No matching days"
+      }
+    }
+  },
+  "schedule-weekday-picker": {
+    "mon": {
+      "locales": {
+        "zh": "周一",
+        "en": "Mon"
+      }
+    },
+    "tue": {
+      "locales": {
+        "zh": "周二",
+        "en": "Tue"
+      }
+    },
+    "wed": {
+      "locales": {
+        "zh": "周三",
+        "en": "Wed"
+      }
+    },
+    "thu": {
+      "locales": {
+        "zh": "周四",
+        "en": "Thu"
+      }
+    },
+    "fri": {
+      "locales": {
+        "zh": "周五",
+        "en": "Fri"
+      }
+    },
+    "sat": {
+      "locales": {
+        "zh": "周六",
+        "en": "Sat"
+      }
+    },
+    "sun": {
+      "locales": {
+        "zh": "周日",
+        "en": "Sun"
+      }
+    }
+  },
   "spinner": {
     "loading": {
       "locales": {
@@ -3460,6 +4064,18 @@ export const messages = {
     }
   },
   "tool-awaiting-input": {
+    "singleChoice": {
+      "locales": {
+        "en": "Single choice",
+        "zh": "单选"
+      }
+    },
+    "multipleChoice": {
+      "locales": {
+        "en": "Multiple choice",
+        "zh": "多选"
+      }
+    },
     "checkingStatus": {
       "locales": {
         "en": "Checking whether this question is still active...",
@@ -3780,10 +4396,10 @@ export const messages = {
       },
       "insert": true
     },
-    "cacheHit": {
+    "completedAt": {
       "locales": {
-        "zh": "缓存命中{{rate}}",
-        "en": "Cache hit {{rate}}"
+        "zh": "完成于 {{time}}",
+        "en": "Completed at {{time}}"
       },
       "insert": true
     }
@@ -3844,18 +4460,24 @@ export const messages = {
     }
   },
   "user-message-attachment-list": {
-    "expandAll": {
+    "attachmentsLabel": {
       "locales": {
-        "en": "Show all ({{count}})",
-        "zh": "展开全部（{{count}}）"
+        "en": "Attachments",
+        "zh": "附件"
+      }
+    },
+    "viewAll": {
+      "locales": {
+        "en": "View all",
+        "zh": "查看全部"
+      }
+    },
+    "viewAllCount": {
+      "locales": {
+        "en": "View all attachments ({{count}})",
+        "zh": "查看全部附件（{{count}}）"
       },
       "insert": true
-    },
-    "collapse": {
-      "locales": {
-        "en": "Collapse",
-        "zh": "收起"
-      }
     }
   },
   "user-message-attachments": {
@@ -4028,6 +4650,36 @@ export const messages = {
       },
       "insert": true
     },
+    "historyVersions": {
+      "locales": {
+        "zh": "历史版本",
+        "en": "Version history"
+      }
+    },
+    "newVersion": {
+      "locales": {
+        "zh": "有新版本",
+        "en": "New version"
+      }
+    },
+    "close": {
+      "locales": {
+        "zh": "关闭",
+        "en": "Close"
+      }
+    },
+    "closeOthers": {
+      "locales": {
+        "zh": "关闭其他标签页",
+        "en": "Close other tabs"
+      }
+    },
+    "closeTabsToRight": {
+      "locales": {
+        "zh": "关闭右侧标签页",
+        "en": "Close tabs to the right"
+      }
+    },
     "closeWorkspace": {
       "locales": {
         "zh": "收起工作区",
@@ -4044,6 +4696,12 @@ export const messages = {
       "locales": {
         "zh": "此子智能体任务已不可用",
         "en": "This subagent task is unavailable"
+      }
+    },
+    "artifactUnavailable": {
+      "locales": {
+        "zh": "此制品已不可用",
+        "en": "This artifact is unavailable"
       }
     },
     "currentVersion": {
@@ -4141,6 +4799,12 @@ export const messages = {
         "zh": "目标历史",
         "en": "Goal history"
       }
+    },
+    "schedules": {
+      "locales": {
+        "zh": "定时调度",
+        "en": "Scheduled tasks"
+      }
     }
   },
   "workspace-sheet-panel": {
@@ -4192,6 +4856,18 @@ export const messages = {
       "locales": {
         "zh": "查看当前会话的目标记录",
         "en": "View goal records for this conversation"
+      }
+    },
+    "schedules": {
+      "locales": {
+        "zh": "定时调度",
+        "en": "Scheduled tasks"
+      }
+    },
+    "schedulesDescription": {
+      "locales": {
+        "zh": "查看当前会话的定时调度，可暂停、恢复、编辑或取消",
+        "en": "View this conversation's scheduled tasks, and pause, resume, edit, or cancel them"
       }
     }
   },
@@ -4256,6 +4932,49 @@ export const messages = {
       "locales": {
         "zh": "重试",
         "en": "Retry"
+      }
+    },
+    "tasks": {
+      "locales": {
+        "zh": "一次性子任务",
+        "en": "One-shot subagents"
+      }
+    },
+    "collaboration": {
+      "locales": {
+        "zh": "协作子智能体",
+        "en": "Collaboration agents"
+      }
+    },
+    "collaborationOpen": {
+      "locales": {
+        "zh": "开放",
+        "en": "Open"
+      }
+    },
+    "collaborationClosing": {
+      "locales": {
+        "zh": "关闭中",
+        "en": "Closing"
+      }
+    },
+    "collaborationClosed": {
+      "locales": {
+        "zh": "已关闭",
+        "en": "Closed"
+      }
+    },
+    "queued": {
+      "locales": {
+        "zh": "{{count}} 条排队",
+        "en": "{{count}} queued"
+      },
+      "insert": true
+    },
+    "latestRun": {
+      "locales": {
+        "zh": "最近运行",
+        "en": "Latest run"
       }
     },
     "general": {

@@ -9,12 +9,14 @@ const PACKAGES = [
   "packages/file-preview/src",
   "packages/api/src",
   "packages/charts/src",
+  "packages/search/src",
 ];
 
 export function materialize(root: string, sourceRoot: string, ref: string): string {
   const target = path.join(root, "artifacts/upstream-src");
   const marker = path.join(target, ".ref");
-  if (existsSync(marker) && readFileSync(marker, "utf8").trim() === ref) return target;
+  const stamp = `${ref}:${PACKAGES.join(",")}`;
+  if (existsSync(marker) && readFileSync(marker, "utf8").trim() === stamp) return target;
   rmSync(target, {recursive: true, force: true});
   mkdirSync(target, {recursive: true});
   const archive = path.join(root, "artifacts/upstream-src.tar");
@@ -24,6 +26,6 @@ export function materialize(root: string, sourceRoot: string, ref: string): stri
   writeFileSync(archive, buffer);
   execFileSync("tar", ["-xf", archive, "-C", target], {stdio: "ignore"});
   rmSync(archive, {force: true});
-  writeFileSync(marker, `${ref}\n`);
+  writeFileSync(marker, `${stamp}\n`);
   return target;
 }

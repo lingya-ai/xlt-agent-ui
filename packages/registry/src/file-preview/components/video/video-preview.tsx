@@ -1,10 +1,10 @@
 'use client'
 
 import {useEffect, useState} from 'react'
-import {cn} from '../../../ui/lib/utils'
-import type {PreviewerProps} from '../../types'
-import {PreviewError} from '../preview-error'
-import {PreviewLoading} from '../preview-loading'
+import {cn} from "../../../ui/lib/utils"
+import type {PreviewerProps} from "../../types"
+import {PreviewError} from "../preview-error"
+import {PreviewLoading} from "../preview-loading"
 
 export interface VideoPreviewProps extends PreviewerProps {}
 

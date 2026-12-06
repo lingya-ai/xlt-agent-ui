@@ -52,12 +52,13 @@ export function MessageContextUsageRing({
     return null;
   }
 
-  const normalizedRatio = Math.min(Math.max(ratio, 0), 1);
-  const percentage = formatTokenRate(normalizedRatio) ?? "0%";
+  // 百分比文本直接展示后端返回的比例，上下文超出模型窗口时会大于 100%。
+  const percentage = formatTokenRate(ratio) ?? "0%";
   const label = t.usageLabel({ percentage }).value;
-  const dashOffset = CIRCLE_CIRCUMFERENCE * (1 - normalizedRatio);
-  const isCompressionRecommended =
-    normalizedRatio >= COMPACTION_RECOMMENDATION_THRESHOLD;
+  // 圆环是封闭图形，弧长只能按满环封顶；该限制仅用于绘制，不参与文本展示。
+  const arcRatio = Math.min(Math.max(ratio, 0), 1);
+  const dashOffset = CIRCLE_CIRCUMFERENCE * (1 - arcRatio);
+  const isCompressionRecommended = ratio >= COMPACTION_RECOMMENDATION_THRESHOLD;
   const isTriggerDisabled = !onRefresh && !onCompact;
 
   const handleRefresh = async () => {

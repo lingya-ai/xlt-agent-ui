@@ -55,4 +55,49 @@ describe("工作区标签生命周期", () => {
     ]);
     expect(view.result.current.activeTabKey).toBe("file:1");
   });
+  it("批量关闭其他与右侧标签后焦点回到目标标签", () => {
+    const view = renderHook(() => useWorkspaceTabs("first", true, true));
+    act(() => {
+      view.result.current.openTab({
+        key: "artifacts",
+        kind: WorkspacePageKind.Artifacts,
+      });
+      view.result.current.openTab({
+        key: "file:1",
+        kind: WorkspacePageKind.File,
+        file: { fileId: 1 },
+        refreshToken: 0,
+      });
+      view.result.current.openTab({
+        key: "file:2",
+        kind: WorkspacePageKind.File,
+        file: { fileId: 2 },
+        refreshToken: 0,
+      });
+    });
+    act(() => view.result.current.closeOtherTabs("file:1"));
+    expect(view.result.current.tabs.map((page) => page.key)).toEqual([
+      "home",
+      "file:1",
+    ]);
+    expect(view.result.current.activeTabKey).toBe("file:1");
+    act(() => {
+      view.result.current.openTab({
+        key: "artifacts",
+        kind: WorkspacePageKind.Artifacts,
+      });
+      view.result.current.openTab({
+        key: "file:2",
+        kind: WorkspacePageKind.File,
+        file: { fileId: 2 },
+        refreshToken: 0,
+      });
+    });
+    act(() => view.result.current.closeTabsToRight("file:1"));
+    expect(view.result.current.tabs.map((page) => page.key)).toEqual([
+      "home",
+      "file:1",
+    ]);
+    expect(view.result.current.activeTabKey).toBe("file:1");
+  });
 });

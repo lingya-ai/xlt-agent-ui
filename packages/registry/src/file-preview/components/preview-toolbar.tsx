@@ -11,14 +11,14 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
-import {useAgentMessages} from '../../i18n/runtime'
+import {useAgentMessages} from "../../i18n/runtime"
 import {createPortal} from 'react-dom'
 import {type ReactNode, useCallback, useEffect, useState} from 'react'
-import {Button} from '../../ui/components/button'
-import {cn} from '../../ui/lib/utils'
-import {Tooltip, TooltipContent, TooltipTrigger} from '../../ui/components/tooltip'
-import type {ToolbarConfig} from '../types'
-import type {UsePreviewStateResult} from '../hooks/use-preview-state'
+import {Button} from "../../ui/components/button"
+import {cn} from "../../ui/lib/utils"
+import {Tooltip, TooltipContent, TooltipTrigger} from "../../ui/components/tooltip"
+import type {ToolbarConfig} from "../types"
+import type {UsePreviewStateResult} from "../hooks/use-preview-state"
 
 export interface PreviewToolbarProps {
   config: Partial<ToolbarConfig>

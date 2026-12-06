@@ -44,6 +44,12 @@ export type AgentsConversationReplayProps = {
     icon?: React.ReactNode;
   };
   workspace?: AgentsChatWorkspaceOptions;
+  /** 显式覆盖工作区持久化身份；分享页没有 AccessProvider 时使用匿名标签页身份。 */
+  workspaceStateIdentity?: string;
+  /** 聊天入口标识；必填，分享页传 share。 */
+  workspaceStateKey: string;
+  /** auto 默认持久化；off 用于测试或嵌入式回放。 */
+  workspaceStateMode?: "auto" | "off";
   autoPlay?: boolean;
   defaultSpeed?: ReplaySpeed;
   /** 回放消息展示策略，默认使用重点模式并允许用户切换到全部视图。 */
@@ -93,6 +99,9 @@ export const AgentsConversationReplay = forwardRef<
       className,
       emptyState,
       workspace,
+      workspaceStateIdentity,
+      workspaceStateKey,
+      workspaceStateMode,
       autoPlay = true,
       defaultSpeed = 1,
       messageView,
@@ -141,7 +150,12 @@ export const AgentsConversationReplay = forwardRef<
     return (
       <AiChatConfigContextProvider value={replayConfigContextValue}>
         <AiChatContextEventProvider value={eventValue}>
-          <WorkspaceControllerProvider enabled={replay.status === "completed"}>
+          <WorkspaceControllerProvider
+            enabled={replay.status === "completed"}
+            workspaceStateIdentity={workspaceStateIdentity}
+            workspaceStateKey={workspaceStateKey}
+            workspaceStateMode={workspaceStateMode}
+          >
             <AgentsChatWorkspaceLayout
               workspace={workspace}
               className={className}

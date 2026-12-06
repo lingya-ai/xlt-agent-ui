@@ -1,11 +1,11 @@
 'use client';
 
 import {useEffect, useRef} from 'react';
-import type {Plugin} from '../types';
-import type {CachedData} from '../utils/cache';
-import {getCache, setCache} from '../utils/cache';
-import {getCachePromise, setCachePromise} from '../utils/cachePromise';
-import {subscribe, trigger} from '../utils/cacheSubscribe';
+import type {Plugin} from "../types";
+import type {CachedData} from "../utils/cache";
+import {getCache, setCache} from "../utils/cache";
+import {getCachePromise, setCachePromise} from "../utils/cachePromise";
+import {subscribe, trigger} from "../utils/cacheSubscribe";
 
 /**
  * Cache plugin for useRequest

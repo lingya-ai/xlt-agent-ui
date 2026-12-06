@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Clock3Icon, Loader2Icon, PaperclipIcon, XIcon } from "lucide-react";
+import {
+  ArrowUpIcon,
+  Clock3Icon,
+  Loader2Icon,
+  PaperclipIcon,
+  XIcon,
+} from "lucide-react";
 import { useAgentMessages } from "../../i18n/runtime";
 
 import { toast } from "../../ui/components/sonner";
@@ -15,7 +21,12 @@ import {
   QueueItemContent,
   QueueList,
 } from "../components/queue";
+import {
+  AgentMessageSteerFailure,
+  resolveAgentMessageSteerFailure,
+} from "../hooks/use-chat/agent-message-placement";
 import type { ChatItem } from "../hooks/use-chat/types";
+import { resolveQueueAttachmentCount } from "./chat-queue-preview";
 
 const QUEUE_ROW_HEIGHT_PX = 24;
 const MAX_VISIBLE_QUEUE_ROWS = 2;
@@ -24,16 +35,41 @@ interface AgentsChatQueueProps {
   messages: readonly ChatItem[];
   canCancel?: boolean;
   onCancel?: (messageId: string) => Promise<void>;
+  /** 是否允许插入当前执行；没有活动回合时由后端拒绝并在调用方提示。 */
+  canSteer?: boolean;
+  onSteer?: (messageId: string) => Promise<void>;
   /** 嵌入贴片时由父容器提供背景和边框。 */
   variant?: "standalone" | "embedded";
 }
 
-/** 输入框上方的持久消息队列，按服务端顺序展示并支持逐条取消。 */
-export function AgentsChatQueue({ messages, onCancel, canCancel = true, variant = "standalone" }: AgentsChatQueueProps) {
+/** 输入框上方的持久消息队列，按服务端顺序展示并支持逐条取消或插入当前执行。 */
+export function AgentsChatQueue({
+  messages,
+  onCancel,
+  canCancel = true,
+  onSteer,
+  canSteer = true,
+  variant = "standalone",
+}: AgentsChatQueueProps) {
   const t = useAgentMessages("agents-chat-queue");
   const [cancellingMessageIds, setCancellingMessageIds] = useState<
     ReadonlySet<string>
   >(() => new Set());
+  const [steeringMessageIds, setSteeringMessageIds] = useState<
+    ReadonlySet<string>
+  >(() => new Set());
+
+  /** 失败原因由后端业务码决定，拿不到业务码时退回通用文案。 */
+  const steerFailureMessage = (error: unknown) => {
+    switch (resolveAgentMessageSteerFailure(error)) {
+      case AgentMessageSteerFailure.NOT_RUNNING:
+        return t.notRunning;
+      case AgentMessageSteerFailure.NOT_STEERABLE:
+        return t.steerNotSteerable;
+      default:
+        return t.steerFailed;
+    }
+  };
 
   if (messages.length === 0) return null;
 
@@ -48,6 +84,24 @@ export function AgentsChatQueue({ messages, onCancel, canCancel = true, variant 
       toast.error(t.cancelFailed);
     } finally {
       setCancellingMessageIds((current) => {
+        const next = new Set(current);
+        next.delete(messageId);
+        return next;
+      });
+    }
+  };
+
+  const handleSteer = async (messageId: string) => {
+    if (!onSteer || steeringMessageIds.has(messageId)) return;
+
+    setSteeringMessageIds((current) => new Set(current).add(messageId));
+    try {
+      await onSteer(messageId);
+    } catch (error) {
+      console.error("插入排队消息失败", error);
+      toast.error(steerFailureMessage(error));
+    } finally {
+      setSteeringMessageIds((current) => {
         const next = new Set(current);
         next.delete(messageId);
         return next;
@@ -75,7 +129,7 @@ export function AgentsChatQueue({ messages, onCancel, canCancel = true, variant 
         style={{ height: listHeight }}
       >
         {messages.map((message) => {
-          const attachmentCount = message.user?.attachments?.length ?? 0;
+          const attachmentCount = resolveQueueAttachmentCount(message);
           const text = message.user?.text?.trim();
           const content =
             text ||
@@ -83,6 +137,7 @@ export function AgentsChatQueue({ messages, onCancel, canCancel = true, variant 
               ? t.attachmentOnly({ count: attachmentCount })
               : t.emptyMessage);
           const cancelling = cancellingMessageIds.has(message.id);
+          const steering = steeringMessageIds.has(message.id);
 
           return (
             <QueueItem
@@ -98,8 +153,31 @@ export function AgentsChatQueue({ messages, onCancel, canCancel = true, variant 
                   <span>{attachmentCount}</span>
                 </span>
               )}
-              {onCancel && (
-                <QueueItemActions className="shrink-0">
+              <QueueItemActions className="shrink-0">
+                {onSteer && (
+                  <QueueItemAction
+                    aria-label={t.steer.value}
+                    className={cn(
+                      "opacity-100 [@media(hover:hover)]:opacity-0",
+                      "group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100",
+                      steering &&
+                        "opacity-100 [@media(hover:hover)]:opacity-100",
+                    )}
+                    disabled={steering || cancelling || !canSteer}
+                    onClick={() => void handleSteer(message.id)}
+                    title={t.steer.value}
+                  >
+                    {steering ? (
+                      <Loader2Icon
+                        className="animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <ArrowUpIcon aria-hidden="true" />
+                    )}
+                  </QueueItemAction>
+                )}
+                {onCancel && (
                   <QueueItemAction
                     aria-label={t.cancel.value}
                     className={cn(
@@ -108,7 +186,7 @@ export function AgentsChatQueue({ messages, onCancel, canCancel = true, variant 
                       cancelling &&
                         "opacity-100 [@media(hover:hover)]:opacity-100",
                     )}
-                    disabled={cancelling || !canCancel}
+                    disabled={cancelling || steering || !canCancel}
                     onClick={() => void handleCancel(message.id)}
                     title={t.cancel.value}
                   >
@@ -121,8 +199,8 @@ export function AgentsChatQueue({ messages, onCancel, canCancel = true, variant 
                       <XIcon aria-hidden="true" />
                     )}
                   </QueueItemAction>
-                </QueueItemActions>
-              )}
+                )}
+              </QueueItemActions>
             </QueueItem>
           );
         })}

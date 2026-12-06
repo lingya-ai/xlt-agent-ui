@@ -2,12 +2,12 @@
 
 // 简化的错误边界
 import {Component, lazy, type ReactNode, Suspense, useEffect, useState} from 'react'
-import {cn} from '../../../ui/lib/utils'
-import {ScrollArea} from '../../../ui/components/scroll-area'
-import type {PreviewerProps} from '../../types'
-import {usePreviewControls} from '../../contexts/preview-controls-context'
-import {PreviewError} from '../preview-error'
-import {PreviewLoading} from '../preview-loading'
+import {cn} from "../../../ui/lib/utils"
+import {ScrollArea} from "../../../ui/components/scroll-area"
+import type {PreviewerProps} from "../../types"
+import {usePreviewControls} from "../../contexts/preview-controls-context"
+import {PreviewError} from "../preview-error"
+import {PreviewLoading} from "../preview-loading"
 
 export interface MarkdownPreviewProps extends PreviewerProps {
 }
@@ -63,9 +63,10 @@ export function MarkdownPreview({source, config, className}: MarkdownPreviewProp
 
   return (
     <div className={cn('flex flex-col min-h-0', className)}>
-      <ScrollArea className="flex-1 min-h-0 bg-background">
+      {/* 同文本预览：包装层改为块级，正文、代码块和表格都按面板宽度换行，不再撑宽后被裁切 */}
+      <ScrollArea overflowXHidden className="flex-1 min-h-0 bg-background">
         <div
-          className="markdown-preview p-6 max-w-4xl mx-auto"
+          className="markdown-preview p-6 max-w-4xl mx-auto wrap-break-word [&_pre]:whitespace-pre-wrap [&_pre]:wrap-break-word"
           style={{
             fontSize: `${Math.round(15 * previewState.zoom)}px`,
             lineHeight: 1.7,
@@ -78,10 +79,21 @@ export function MarkdownPreview({source, config, className}: MarkdownPreviewProp
   )
 }
 
-// 动态加载 streamdown（peerDependency），避免影响未使用 markdown 预览的页面
-const Streamdown = lazy(async () => {
-  const {Streamdown: Component} = await import('streamdown')
-  return {default: Component}
+// 动态加载 streamdown（peerDependency）与代码高亮插件，避免影响未使用 markdown 预览的页面
+const StreamdownMarkdownRenderer = lazy(async () => {
+  const [{Streamdown: Component}, {code}] = await Promise.all([
+    import('streamdown'),
+    import('@streamdown/code'),
+  ])
+
+  // 插件对象只创建一次，避免每次渲染都触发重新高亮
+  const plugins = {code}
+
+  function StreamdownWithHighlight({content}: {content: string}) {
+    return <Component plugins={plugins}>{content}</Component>
+  }
+
+  return {default: StreamdownWithHighlight}
 })
 
 function StreamdownMarkdown({
@@ -94,7 +106,7 @@ function StreamdownMarkdown({
   return (
     <Suspense fallback={null}>
       <ErrorBoundary onError={onError}>
-        <Streamdown>{content}</Streamdown>
+        <StreamdownMarkdownRenderer content={content}/>
       </ErrorBoundary>
     </Suspense>
   )

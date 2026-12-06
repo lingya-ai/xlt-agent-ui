@@ -1,10 +1,10 @@
 'use client'
 
-import ExcelJS from 'exceljs'
+import {ChevronLeft, ChevronRight, Info} from 'lucide-react'
+import {useAgentMessages} from "../../../i18n/runtime"
 import {useEffect, useState} from 'react'
-import {useAgentMessages} from '../../../i18n/runtime'
-import {cn} from '../../../ui/lib/utils'
-import {ScrollArea} from '../../../ui/components/scroll-area'
+import {Button} from "../../../ui/components/button"
+import {ScrollArea} from "../../../ui/components/scroll-area"
 import {
   Table,
   TableBody,
@@ -12,103 +12,100 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '../../../ui/components/table'
-import {Tabs, TabsList, TabsTrigger} from '../../../ui/components/tabs'
-import type {PreviewerProps} from '../../types'
-import {usePreviewControls} from '../../contexts/preview-controls-context'
-import {PreviewError} from '../preview-error'
-import {PreviewLoading} from '../preview-loading'
-import {normalizeExcelComments} from '../../utils/normalize-excel-comments'
+} from "../../../ui/components/table"
+import {Tabs, TabsList, TabsTrigger} from "../../../ui/components/tabs"
+import {cn} from "../../../ui/lib/utils"
+import {usePreviewControls} from "../../contexts/preview-controls-context"
+import type {PreviewerProps} from "../../types"
+import {MAX_PREVIEW_BYTES, MAX_PREVIEW_COLS, MAX_PREVIEW_ROWS, ROWS_PER_PAGE} from "./excel-preview-limits"
+import {ExcelPreviewTooLarge} from "./excel-preview-too-large"
+import {useExcelPreviewSource} from "./use-excel-preview-source"
+import {PreviewError} from "../preview-error"
+import {PreviewLoading} from "../preview-loading"
 
 export type ExcelPreviewProps = PreviewerProps
 
-interface CellData {
-  value: string
-  isHeader?: boolean
-  colSpan?: number
-  rowSpan?: number
-}
-
-interface SheetData {
-  name: string
-  rows: CellData[][]
-  maxCols: number
-}
-
 /**
  * Excel (.xlsx/.xls) 预览器（基于 exceljs）
+ *
+ * 大表格防护分四层：体积上限拦在解析之前、解析放进 Web Worker 不占主线程、
+ * 行列上限截断解析量、分页限制单次渲染的单元格数量。
  */
-export function ExcelPreview({source, config, className}: ExcelPreviewProps) {
+export function ExcelPreview({source, fileName, config, onDownload, className}: ExcelPreviewProps) {
   const t = useAgentMessages('excel-preview')
-  const [sheets, setSheets] = useState<SheetData[]>([])
-  const [activeSheet, setActiveSheet] = useState(0)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<Error>()
   const previewState = usePreviewControls({zoom: config.initialZoom ?? 1})
+  const [pageIndex, setPageIndex] = useState(0)
+  const tooLarge = source.byteLength > MAX_PREVIEW_BYTES
+  const {sheets, sheet, loading, error, activeSheet, setActiveSheet} = useExcelPreviewSource(source, !tooLarge)
 
+  // 切换工作表后回到第一页
   useEffect(() => {
-    let cancelled = false
+    setPageIndex(0)
+  }, [activeSheet, source])
 
-    setLoading(true)
-    setError(undefined)
-
-    const workbook = new ExcelJS.Workbook()
-    normalizeExcelComments(source)
-      .then((normalized) => workbook.xlsx.load(normalized))
-      .then((wb) => {
-        if (cancelled) return
-        const parsed: SheetData[] = wb.worksheets.map((sheet) => parseSheet(sheet))
-        setSheets(parsed)
-        setActiveSheet(0)
-        setLoading(false)
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return
-        setError(err instanceof Error ? err : new Error(String(err)))
-        setLoading(false)
-      })
-
-    return () => {
-      cancelled = true
-    }
-  }, [source])
-
-  if (loading) {
-    console.log('[ExcelPreview] -> PreviewLoading')
-    return <PreviewLoading className={className}/>
-  }
-  if (error) {
-    console.log('[ExcelPreview] -> PreviewError', {error})
-    return <PreviewError error={error} variant="parse" className={className}/>
-  }
-  if (sheets.length === 0) {
-    return <PreviewError variant="parse" className={className}/>
+  if (tooLarge) {
+    return (
+      <ExcelPreviewTooLarge
+        fileName={fileName}
+        byteLength={source.byteLength}
+        limitByteLength={MAX_PREVIEW_BYTES}
+        onDownload={onDownload}
+        className={className}
+      />
+    )
   }
 
-  const current = sheets[activeSheet] ?? sheets[0]!
+  if (error) return <PreviewError error={error} variant="parse" className={className}/>
+  if (!sheet || loading) return <PreviewLoading className={className}/>
+
+  const truncated = sheet.totalRows > MAX_PREVIEW_ROWS || sheet.totalColumns > MAX_PREVIEW_COLS
+  const totalPages = Math.max(1, Math.ceil(sheet.rows.length / ROWS_PER_PAGE))
+  const safePageIndex = Math.min(pageIndex, totalPages - 1)
+  const startRow = safePageIndex * ROWS_PER_PAGE
+  const visibleRows = sheet.rows.slice(startRow, startRow + ROWS_PER_PAGE)
+
+  // 合并单元格信息转为「全局行号 * 列数 + 列号」索引，避免渲染时逐格查找数组
+  const colSpanByCell = new Map<number, number>()
+  for (const [row, column, span] of sheet.colSpans) {
+    colSpanByCell.set(row * sheet.maxCols + column, span)
+  }
 
   return (
     <div className={cn('flex flex-col min-h-0', className)}>
       {sheets.length > 1 ? (
         <Tabs
           value={String(activeSheet)}
-          onValueChange={(v) => setActiveSheet(Number(v))}
+          onValueChange={(value) => setActiveSheet(Number(value))}
           className="border-b bg-background/95"
         >
           <div className="w-full overflow-x-auto">
             <TabsList className="bg-transparent h-9 rounded-none p-0">
-              {sheets.map((sheet, idx) => (
+              {sheets.map((meta, idx) => (
                 <TabsTrigger
-                  key={idx}
+                  key={meta.name}
                   value={String(idx)}
                   className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary"
                 >
-                  {sheet.name || `${t.sheetSwitch} ${idx + 1}`}
+                  {meta.name || `${t.sheetSwitch} ${idx + 1}`}
                 </TabsTrigger>
               ))}
             </TabsList>
           </div>
         </Tabs>
+      ) : null}
+
+      {truncated ? (
+        <div className="flex items-start gap-2 border-b border-border/60 bg-muted px-3 py-2 text-xs text-muted-foreground">
+          <Info className="mt-0.5 size-3.5 shrink-0"/>
+          <span>
+            {t.truncatedNotice({
+              rows: String(Math.min(sheet.totalRows, MAX_PREVIEW_ROWS)),
+              cols: String(Math.min(sheet.totalColumns, MAX_PREVIEW_COLS)),
+              totalRows: String(sheet.totalRows),
+              totalColumns: String(sheet.totalColumns),
+            })}
+          </span>
+        </div>
       ) : null}
 
       <ScrollArea
@@ -131,7 +128,7 @@ export function ExcelPreview({source, config, className}: ExcelPreviewProps) {
                 <TableHead className="w-12 text-center text-muted-foreground sticky left-0 bg-background">
                   #
                 </TableHead>
-                {Array.from({length: current.maxCols}).map((_, col) => (
+                {Array.from({length: sheet.maxCols}).map((_, col) => (
                   <TableHead
                     key={col}
                     className="text-center text-muted-foreground min-w-[100px]"
@@ -142,114 +139,60 @@ export function ExcelPreview({source, config, className}: ExcelPreviewProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {current.rows.map((row, rowIdx) => (
-                <TableRow key={rowIdx}>
-                  <TableCell className="text-center text-muted-foreground sticky left-0 bg-background">
-                    {rowIdx + 1}
-                  </TableCell>
-                  {Array.from({length: current.maxCols}).map((_, col) => {
-                    const cell = row[col]
-                    if (!cell) {
-                      return <TableCell key={col} className="min-w-[100px]"/>
-                    }
-                    return (
+              {visibleRows.map((row, rowIdx) => {
+                const globalRow = startRow + rowIdx
+                return (
+                  <TableRow key={globalRow}>
+                    <TableCell className="text-center text-muted-foreground sticky left-0 bg-background">
+                      {globalRow + 1}
+                    </TableCell>
+                    {Array.from({length: sheet.maxCols}).map((_, col) => (
                       <TableCell
                         key={col}
-                        colSpan={cell.colSpan ?? 1}
+                        colSpan={colSpanByCell.get(globalRow * sheet.maxCols + col) ?? 1}
                         className={cn(
                           'min-w-[100px]',
-                          cell.isHeader && 'font-semibold bg-muted/50',
+                          globalRow === 0 && 'font-semibold bg-muted/50',
                         )}
                       >
-                        {cell.value}
+                        {row[col] ?? ''}
                       </TableCell>
-                    )
-                  })}
-                </TableRow>
-              ))}
+                    ))}
+                  </TableRow>
+                )
+              })}
             </TableBody>
           </Table>
         </div>
       </ScrollArea>
+
+      {totalPages > 1 ? (
+        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border/60 px-3 py-2">
+          <span className="text-xs text-muted-foreground">
+            {t.pageIndicator({current: String(safePageIndex + 1), total: String(totalPages)})}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={safePageIndex === 0}
+            onClick={() => setPageIndex(Math.max(0, safePageIndex - 1))}
+          >
+            <ChevronLeft className="size-4"/>
+            {t.previousPage}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={safePageIndex >= totalPages - 1}
+            onClick={() => setPageIndex(Math.min(totalPages - 1, safePageIndex + 1))}
+          >
+            {t.nextPage}
+            <ChevronRight className="size-4"/>
+          </Button>
+        </div>
+      ) : null}
     </div>
   )
-}
-
-/**
- * 将 ExcelJS Worksheet 解析为可渲染数据
- */
-function parseSheet(sheet: ExcelJS.Worksheet): SheetData {
-  const rows: CellData[][] = []
-  let maxCols = 0
-
-  sheet.eachRow({includeEmpty: true}, (row, rowNum) => {
-    const cells: CellData[] = []
-    row.eachCell({includeEmpty: true}, (cell, colNumber) => {
-      const value = formatCellValue(cell)
-      cells[colNumber - 1] = {
-        value,
-        isHeader: rowNum === 1,
-      }
-      if (colNumber > maxCols) maxCols = colNumber
-    })
-    rows.push(cells)
-  })
-
-  // 处理合并单元格（ExcelJS model.merges 是 "A1:B2" 格式的字符串数组）
-  sheet.model?.merges?.forEach((mergeRef: string) => {
-    const range = parseMergeRange(mergeRef)
-    if (!range) return
-    const {top, left, bottom, right} = range
-    const row = rows[top - 1]
-    if (row && row[left - 1]) {
-      row[left - 1]!.colSpan = right - left + 1
-      // 清空被合并的单元格
-      for (let c = left; c < right; c++) {
-        if (row[c]) row[c] = {...row[c]!, value: ''}
-      }
-    }
-    // 跨行合并：清空下方被覆盖的单元格
-    for (let r = top + 1; r <= bottom; r++) {
-      const targetRow = rows[r - 1]
-      if (!targetRow) continue
-      for (let c = left; c <= right; c++) {
-        if (targetRow[c]) targetRow[c] = {...targetRow[c]!, value: ''}
-      }
-    }
-  })
-
-  return {
-    name: sheet.name,
-    rows,
-    maxCols,
-  }
-}
-
-function formatCellValue(cell: ExcelJS.Cell): string {
-  const value = cell.value
-  if (value === null || value === undefined) return ''
-  if (typeof value === 'string') return value
-  if (typeof value === 'number') return String(value)
-  if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE'
-  if (value instanceof Date) return value.toLocaleString()
-  if (typeof value === 'object') {
-    // Hyperlink
-    if ('text' in value && typeof (value as { text: unknown }).text === 'string') {
-      return (value as { text: string }).text
-    }
-    // RichText
-    if ('richText' in value && Array.isArray((value as { richText: unknown[] }).richText)) {
-      return (value as { richText: { text: string }[] }).richText
-        .map((r) => r.text)
-        .join('')
-    }
-    // Formula result
-    if ('result' in value) {
-      const result = (value as { result: unknown }).result
-      return result === null || result === undefined ? '' : String(result)
-    }
-  }
-  return String(value)
 }
 
 /**
@@ -263,32 +206,4 @@ function columnLabel(index: number): string {
     n = Math.floor(n / 26) - 1
   }
   return label
-}
-
-/**
- * 解析 ExcelJS 合并区域字符串（如 "A1:B2"）为行列范围
- * @returns 行列范围；解析失败返回 null
- */
-function parseMergeRange(ref: string): { top: number; left: number; bottom: number; right: number } | null {
-  const match = /^([A-Z]+)(\d+):([A-Z]+)(\d+)$/.exec(ref.trim().toUpperCase())
-  if (!match) return null
-  const [, startCol, startRow, endCol, endRow] = match
-  if (!startCol || !startRow || !endCol || !endRow) return null
-  return {
-    top: Number(startRow),
-    left: letterToIndex(startCol),
-    bottom: Number(endRow),
-    right: letterToIndex(endCol),
-  }
-}
-
-/**
- * 列字母转 0 基索引（A -> 0, Z -> 25, AA -> 26）
- */
-function letterToIndex(letters: string): number {
-  let index = 0
-  for (let i = 0; i < letters.length; i++) {
-    index = index * 26 + (letters.charCodeAt(i) - 64)
-  }
-  return index - 1
 }

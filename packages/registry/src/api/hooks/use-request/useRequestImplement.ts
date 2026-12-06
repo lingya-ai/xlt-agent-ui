@@ -1,14 +1,14 @@
 'use client';
 
 import type {RefObject} from 'react';
-import useLatest from '../use-latest';
-import useCreation from '../use-creation';
-import useMemoizedFn from '../use-memoized-fn';
-import useUnmount from '../use-unmount';
-import useUpdate from '../use-update';
+import useLatest from "../use-latest";
+import useCreation from "../use-creation";
+import useMemoizedFn from "../use-memoized-fn";
+import useUnmount from "../use-unmount";
+import useUpdate from "../use-update";
 
-import Fetch from './Fetch';
-import type {Options, Plugin, Result, Service} from './types';
+import Fetch from "./Fetch";
+import type {Options, Plugin, Result, Service} from "./types";
 
 /**
  * Core implementation of useRequest

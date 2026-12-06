@@ -2,8 +2,8 @@
 
 import {createContext, useContext} from 'react'
 import type {PropsWithChildren} from 'react'
-import type {PreviewerDefinition, PreviewerKind} from '../types'
-import {resolvePreviewerFromDefinitions} from '../utils/resolve-previewer'
+import type {PreviewerDefinition, PreviewerKind} from "../types"
+import {resolvePreviewerFromDefinitions} from "../utils/resolve-previewer"
 
 const EMPTY_PREVIEWERS: readonly PreviewerDefinition[] = []
 

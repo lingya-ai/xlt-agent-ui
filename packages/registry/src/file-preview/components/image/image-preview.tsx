@@ -3,11 +3,11 @@
 import {useEffect, useRef, useState} from 'react'
 import Viewer from 'viewerjs'
 import 'viewerjs/dist/viewer.css'
-import {cn} from '../../../ui/lib/utils'
-import type {PreviewerProps} from '../../types'
-import {usePreviewControls} from '../../contexts/preview-controls-context'
-import {PreviewError} from '../preview-error'
-import {PreviewLoading} from '../preview-loading'
+import {cn} from "../../../ui/lib/utils"
+import type {PreviewerProps} from "../../types"
+import {usePreviewControls} from "../../contexts/preview-controls-context"
+import {PreviewError} from "../preview-error"
+import {PreviewLoading} from "../preview-loading"
 
 export interface ImagePreviewProps extends PreviewerProps {
 }

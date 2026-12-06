@@ -2,8 +2,10 @@ import {createHash} from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync} from "node:fs";
 import path from "node:path";
-import {canonicalize, rewriteSource, targetToSource} from "./upstream/rules";
+import {canonicalize, rewriteSource, sourceToTarget, targetToSource} from "./upstream/rules";
 import {materialize} from "./upstream/source-tree";
+import {FORCE_MERGE} from "./upstream/overrides";
+import {VENDOR_SOURCES} from "./upstream/vendor";
 
 // 上游同步工具：bootstrap 生成清单，apply 执行机械覆盖，report 只读汇总。
 const root = process.cwd();
@@ -12,7 +14,9 @@ const manifestPath = path.join(root, "provenance/upstream.json");
 const BASELINE = process.env.UPSTREAM_BASELINE ?? "93dca9f4518634ccd9d6e6595c80291bc7d623bf";
 const SYNC_POINT = process.env.UPSTREAM_SYNC_POINT ?? "cc40e4eb6030456b803fb29a1cef51dab60b9732";
 const mode = process.argv.includes("--bootstrap") ? "bootstrap"
-  : process.argv.includes("--apply") ? "apply" : "report";
+  : process.argv.includes("--apply") ? "apply"
+    : process.argv.includes("--vendor") ? "vendor"
+      : process.argv.includes("--exports") ? "exports" : "report";
 
 interface Entry {
   source: string;
@@ -35,7 +39,6 @@ interface Manifest {
 const lf = (value: string) => value.replace(/\r\n/g, "\n");
 const sha256 = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const read = (file: string) => readFileSync(file, "utf8");
-const exists = (file: string) => existsSync(path.join(root, file));
 
 function gitShow(ref: string, file: string): string | null {
   try {
@@ -81,7 +84,9 @@ function bootstrap(): Manifest {
     if (atSyncPoint === null && atBaseline === null) continue;
     const matches = (reference: string) =>
       canonicalize(current, target, "registry") === canonicalize(reference, source, "source");
-    const strategy = atSyncPoint === null ? "drop" : atBaseline !== null && matches(atBaseline) ? "copy" : "merge";
+    const strategy = atSyncPoint === null ? "drop"
+      : FORCE_MERGE.includes(target) ? "merge"
+        : atBaseline !== null && matches(atBaseline) ? "copy" : "merge";
     // 已经与同步点一致的条目直接记为已同步，避免把抓取时的上游工作区改动当成待办。
     const sourceSha256 = atSyncPoint !== null && matches(atSyncPoint) ? sha256(lf(atSyncPoint))
       : atBaseline === null ? null : sha256(lf(atBaseline));
@@ -118,44 +123,103 @@ function load(): Manifest {
   return JSON.parse(read(manifestPath)) as Manifest;
 }
 
-function apply(manifest: Manifest): void {
+function apply(manifest: Manifest, force: boolean): void {
   const tree = materialize(root, sourceRoot, manifest.frontendCommit);
   const output = path.join(root, "artifacts/sync");
   mkdirSync(output, {recursive: true});
   const pending: {target: string; source: string; strategy: string}[] = [];
   const missing: string[] = [];
   let copied = 0;
-  for (const entry of manifest.entries) {
-    const sourceFile = path.join(tree, entry.source);
-    if (!existsSync(sourceFile)) { missing.push(entry.target); continue; }
-    const upstream = read(sourceFile);
-    if (sha256(lf(upstream)) === entry.sourceSha256) continue;
-    if (entry.strategy === "copy") {
-      const rewritten = lf(rewriteSource(upstream, entry.target, exists));
-      writeFileSync(path.join(root, entry.target), rewritten);
-      entry.sourceSha256 = sha256(lf(upstream));
-      entry.targetSha256 = sha256(rewritten);
-      copied += 1;
-      continue;
+  try {
+    for (const entry of manifest.entries) {
+      const sourceFile = path.join(tree, entry.source);
+      if (!existsSync(sourceFile)) { missing.push(entry.target); continue; }
+      const upstream = read(sourceFile);
+      if (!force && sha256(lf(upstream)) === entry.sourceSha256) continue;
+      if (entry.strategy === "copy") {
+        const rewritten = lf(rewriteSource(upstream, entry.target));
+        writeFileSync(path.join(root, entry.target), rewritten);
+        entry.sourceSha256 = sha256(lf(upstream));
+        entry.targetSha256 = sha256(rewritten);
+        copied += 1;
+        continue;
+      }
+      if (entry.strategy === "merge") {
+        const name = entry.target.replace(/^packages\/registry\/src\//, "").replaceAll("/", "__");
+        writeFileSync(path.join(output, `${name}.base.txt`), lf(gitShow(manifest.frontendBaselineCommit, entry.source) ?? ""));
+        writeFileSync(path.join(output, `${name}.upstream.txt`), lf(upstream));
+        writeFileSync(path.join(output, `${name}.current.txt`), read(path.join(root, entry.target)));
+        pending.push({target: entry.target, source: entry.source, strategy: entry.strategy});
+        continue;
+      }
+      pending.push({target: entry.target, source: entry.source, strategy: "drop"});
     }
-    if (entry.strategy === "merge") {
-      const name = entry.target.replace(/^packages\/registry\/src\//, "").replaceAll("/", "__");
-      writeFileSync(path.join(output, `${name}.base.txt`), lf(gitShow(manifest.frontendBaselineCommit, entry.source) ?? ""));
-      writeFileSync(path.join(output, `${name}.upstream.txt`), lf(upstream));
-      writeFileSync(path.join(output, `${name}.current.txt`), read(path.join(root, entry.target)));
-      pending.push({target: entry.target, source: entry.source, strategy: entry.strategy});
-      continue;
-    }
-    pending.push({target: entry.target, source: entry.source, strategy: "drop"});
+  } finally {
+    // 中途失败也要落盘已完成部分，避免重跑时把已覆盖文件判成「目标侧被本地改过」。
+    writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   }
-  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   writeFileSync(path.join(output, "report.json"), `${JSON.stringify({pending, missing}, null, 2)}\n`);
   console.log(`机械覆盖 ${copied} 个；待合并 ${pending.filter(item => item.strategy === "merge").length} 个；待删除 ${pending.filter(item => item.strategy === "drop").length} 个；上游已删除 ${missing.length} 个`);
   for (const item of pending) console.log(`  ${item.strategy}\t${item.target}`);
 }
 
-const manifest = mode === "bootstrap" ? bootstrap() : load();
-if (mode === "apply") apply(manifest);
+function vendor(manifest: Manifest): void {
+  const tree = materialize(root, sourceRoot, manifest.frontendCommit);
+  const tracked = new Map(manifest.entries.map(entry => [entry.source, entry]));
+  let written = 0;
+  for (const source of VENDOR_SOURCES) {
+    const target = sourceToTarget(source);
+    if (!target) throw new Error(`${source}: 不在可 vendor 的上游包内`);
+    const upstream = lf(read(path.join(tree, source)));
+    const rewritten = lf(rewriteSource(upstream, target));
+    mkdirSync(path.dirname(path.join(root, target)), {recursive: true});
+    writeFileSync(path.join(root, target), rewritten);
+    const entry = tracked.get(source);
+    if (entry) {
+      entry.sourceSha256 = sha256(upstream);
+      entry.targetSha256 = sha256(rewritten);
+    } else {
+      manifest.entries.push({
+        source, target, strategy: "copy", adaptations: [],
+        sourceSha256: sha256(upstream), targetSha256: sha256(rewritten),
+      });
+    }
+    written += 1;
+  }
+  writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  console.log(`已 vendor ${written} 个上游文件`);
+}
+
+/** 让 packages/registry/package.json 的 exports 覆盖全部非测试源文件，并清理失效条目。 */
+function syncExports(): void {
+  const file = path.join(root, "packages/registry/package.json");
+  const pkg = JSON.parse(read(file)) as {exports: Record<string, string>};
+  const desired = new Map<string, string>();
+  for (const target of walk("packages/registry/src")) {
+    if (!/\.(?:tsx?)$/.test(target) || /\.test\./.test(target)) continue;
+    const rel = target.replace(/^packages\/registry\/src\//, "");
+    desired.set(`./${rel.replace(/\.(?:tsx?)$/, "")}`, `./src/${rel}`);
+  }
+  const next: Record<string, string> = {};
+  for (const [key, value] of Object.entries(pkg.exports)) {
+    const wanted = desired.get(key);
+    if (wanted) { next[key] = wanted; desired.delete(key); continue; }
+    if (value.startsWith("./src/") && !existsSync(path.join(root, "packages/registry", value))) {
+      console.log(`移除失效导出 ${key}`);
+      continue;
+    }
+    next[key] = value;
+  }
+  for (const [key, value] of [...desired].sort(([a], [b]) => a.localeCompare(b))) next[key] = value;
+  pkg.exports = next;
+  writeFileSync(file, `${JSON.stringify(pkg, null, 2)}\n`);
+  console.log(`exports 已同步：${Object.keys(next).length} 条（新增 ${desired.size} 条）`);
+}
+
+const manifest = mode === "bootstrap" ? bootstrap() : mode === "exports" ? null : load();
+if (mode === "apply") apply(manifest!, process.argv.includes("--force"));
+if (mode === "vendor") vendor(manifest!);
+if (mode === "exports") syncExports();
 if (mode === "report") {
   const counts = manifest.entries.reduce<Record<string, number>>((acc, entry) => {
     acc[entry.strategy] = (acc[entry.strategy] ?? 0) + 1;

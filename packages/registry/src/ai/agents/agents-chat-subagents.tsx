@@ -2,6 +2,7 @@
 
 import { ChevronRight, GitBranch } from "lucide-react";
 import { useAgentMessages } from "../../i18n/runtime";
+import { countActiveSubagents } from "../hooks/use-chat/subagent-schema";
 import type { SubagentTasksState } from "../hooks/use-chat/use-subagent-tasks";
 
 interface AgentsChatSubagentsProps {
@@ -15,7 +16,12 @@ export function AgentsChatSubagents({
   onOpen,
 }: AgentsChatSubagentsProps) {
   const t = useAgentMessages("agents-chat-subagents");
-  if (state.activeCount === 0) return null;
+  // 贴片只统计仍在执行（含等待）的子智能体与协作子会话，终态历史不参与。
+  const activeCount = countActiveSubagents(
+    state.tasks,
+    state.collaborationChildren ?? [],
+  );
+  if (activeCount === 0) return null;
   return (
     <button
       type="button"
@@ -25,11 +31,8 @@ export function AgentsChatSubagents({
     >
       <GitBranch className="size-3.5 shrink-0" aria-hidden="true" />
       <span className="min-w-0 flex-1 font-medium text-foreground">
-        {t.title({ count: state.tasks.length })}
+        {t.title({ count: activeCount })}
       </span>
-      {state.activeCount > 0 && (
-        <span>{t.active({ count: state.activeCount })}</span>
-      )}
       {state.hasUnreadTerminalResults && <span>{t.unread}</span>}
       <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
     </button>

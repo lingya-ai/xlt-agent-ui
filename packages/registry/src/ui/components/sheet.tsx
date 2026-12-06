@@ -36,7 +36,11 @@ function SheetOverlay({
     <SheetPrimitive.Overlay
       data-slot="sheet-overlay"
       className={cn(
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50",
+        // 浮层动画契约见 packages/ui/src/styles/globals.css 的「浮层动画契约」注释块：
+        // 只由关键帧驱动，fill-mode 固定首末帧，关闭 transition 避免同一属性双系统争抢。
+        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+        "data-[state=open]:duration-200 data-[state=closed]:duration-150 ease-out fill-mode-both transition-none",
+        "fixed inset-0 z-50 bg-black/50",
         className
       )}
       {...props}
@@ -61,7 +65,11 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col gap-4 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
+          // 位移只交给 `animate-in` / `slide-in-from-*` 关键帧：Tailwind v4 的 `transition`
+          // 属性表包含 transform/translate/scale/rotate，一旦同时存在，动画结束或被取消时
+          // transition 会接管同一属性，表现为末帧回弹，并在不同内核上出现不同结果。
+          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-50 flex flex-col gap-4 shadow-lg",
+          "transition-none ease-out fill-mode-both data-[state=open]:duration-300 data-[state=closed]:duration-200",
           side === "right" &&
           "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm",
           side === "left" &&

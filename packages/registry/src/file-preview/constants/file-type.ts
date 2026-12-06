@@ -1,29 +1,28 @@
 'use client'
-import type {FileKind} from '../types'
+import type {FileKind} from "../types"
 
 /** 文本类代码扩展名（走 shiki 高亮） */
 export const CODE_EXTENSIONS = [
-  'js', 'jsx', 'ts', 'tsx', 'mjs', 'cjs',
+  'js', 'jsx', 'ts', 'tsx', 'mjs', 'cjs', 'mts', 'cts',
   'json', 'json5', 'jsonc',
   'css', 'scss', 'sass', 'less', 'stylus',
   'vue', 'svelte', 'astro',
-  'py', 'rb', 'php', 'java', 'kotlin', 'kt', 'swift',
-  'go', 'rust', 'rs', 'c', 'cpp', 'cc', 'h', 'hpp',
+  'py', 'rb', 'php', 'java', 'kotlin', 'kt', 'kts', 'swift',
+  'go', 'rust', 'rs', 'c', 'cpp', 'cc', 'cxx', 'h', 'hpp',
   'cs', 'scala', 'dart', 'lua', 'r', 'sql',
-  'yaml', 'yml', 'toml', 'ini', 'conf', 'env',
+  'groovy', 'gradle', 'gvy', 'gsh',
+  'yaml', 'yml', 'toml', 'ini', 'properties', 'conf', 'env',
   'sh', 'bash', 'zsh', 'fish', 'ps1',
-  'dockerfile',
-  'gitignore', 'gitattributes',
   'xml', 'svg',
 ] as const
 
 /** 文本类（无高亮）扩展名 */
 export const TEXT_EXTENSIONS = [
-  'txt', 'log', 'md', 'markdown', 'csv', 'tsv',
+  'txt', 'log', 'md', 'markdown', 'csv', 'tsv', 'cfg',
 ] as const
 
 /** Markdown 优先识别（覆盖 TEXT_EXTENSIONS 中的 md） */
-export const MARKDOWN_EXTENSIONS = ['md', 'markdown'] as const
+export const MARKDOWN_EXTENSIONS = ['md', 'markdown', 'mdx'] as const
 
 /** HTML 页面扩展名（使用沙箱 iframe 渲染） */
 export const HTML_EXTENSIONS = ['html', 'htm'] as const

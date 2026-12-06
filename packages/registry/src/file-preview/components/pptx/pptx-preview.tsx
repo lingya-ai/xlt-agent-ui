@@ -2,12 +2,12 @@
 
 import {useCallback, useEffect, useRef, useState} from 'react'
 import {PptxViewer} from '@file-viewer/pptx'
-import {ScrollArea} from '../../../ui/components/scroll-area'
-import {cn} from '../../../ui/lib/utils'
-import {usePreviewControls} from '../../contexts/preview-controls-context'
-import type {PreviewerProps} from '../../types'
-import {PreviewError} from '../preview-error'
-import {PreviewLoading} from '../preview-loading'
+import {ScrollArea} from "../../../ui/components/scroll-area"
+import {cn} from "../../../ui/lib/utils"
+import {usePreviewControls} from "../../contexts/preview-controls-context"
+import type {PreviewerProps} from "../../types"
+import {PreviewError} from "../preview-error"
+import {PreviewLoading} from "../preview-loading"
 
 export type PptxPreviewProps = PreviewerProps
 

@@ -5,6 +5,18 @@ import {type ConsumeEventCallback} from "./use-consume-event";
 /** 流式文本默认每 32ms 最多提交一次 React 状态。 */
 const DEFAULT_RENDER_BATCH_INTERVAL_MS = 32
 
+/**
+ * 每累计多少个增量把提交间隔放宽一档。
+ *
+ * 每次提交都会让 streamdown 重新解析整段文本（并重跑末段代码块高亮），
+ * 文本越长单次成本越高。答案超过几千字后仍按 32ms 提交会把主线程填满，
+ * 观感反而是「越来越卡」；这里按增量数分档放宽，保证每次提交都是完整一帧。
+ */
+const RENDER_BATCH_STEP_DELTAS = 240
+
+/** 提交间隔上限：仍保持约 14fps 的文本更新，肉眼不会觉得顿。 */
+const MAX_RENDER_BATCH_INTERVAL_MS = 72
+
 /** 单条 SSE 流的渲染批处理器。 */
 export type ChatStreamRenderBatcher = {
   /** 消费事件；Message/Think 延迟批量提交，其他事件立即提交。 */
@@ -47,6 +59,13 @@ export function createChatStreamRenderBatcher(
   let timer: ReturnType<typeof setTimeout> | null = null
   let hasPendingIncrement = false
   let disposed = false
+  let incrementCount = 0
+
+  /** 当前档位的提交间隔：文本越长，单次全量解析越贵，间隔越宽。 */
+  const resolveInterval = () => {
+    const steps = Math.floor(incrementCount / RENDER_BATCH_STEP_DELTAS)
+    return Math.min(intervalMs * (1 + steps), MAX_RENDER_BATCH_INTERVAL_MS)
+  }
 
   const clearScheduledFlush = () => {
     if (timer !== null) {
@@ -75,7 +94,7 @@ export function createChatStreamRenderBatcher(
     timer = setTimeout(() => {
       timer = null
       commitPendingIncrement()
-    }, intervalMs)
+    }, resolveInterval())
   }
 
   return {
@@ -87,6 +106,7 @@ export function createChatStreamRenderBatcher(
       currentChatItem = consumeEvent(currentChatItem, event)
 
       if (isBatchableIncrementEvent(event)) {
+        incrementCount += 1
         hasPendingIncrement = true
         scheduleFlush()
         return

@@ -1,10 +1,10 @@
 'use client'
 
 import {AlertTriangle, RefreshCw} from 'lucide-react'
-import {useAgentMessages} from '../../i18n/runtime'
-import {Button} from '../../ui/components/button'
-import {cn} from '../../ui/lib/utils'
-import {isFileBufferValidationError} from '../utils/validate-file-buffer'
+import {useAgentMessages} from "../../i18n/runtime"
+import {Button} from "../../ui/components/button"
+import {cn} from "../../ui/lib/utils"
+import {isFileBufferValidationError} from "../utils/validate-file-buffer"
 
 export interface PreviewErrorProps {
   /** 错误信息 */

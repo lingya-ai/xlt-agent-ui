@@ -1,7 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, RefObject } from "react";
+
+import { useClientSearch } from "../../search/client/use-client-search";
+import type { SearchDocument } from "../../search/types/search";
+
 import {
   findActiveInputSyntax,
   removeInputSyntaxToken,
@@ -18,6 +22,10 @@ export enum InputMenuSource {
 }
 
 type Cursor = { start: number; end: number };
+
+const MENU_SEARCH_OPTIONS = {
+  boost: { title: 3, description: 1, keywords: 2 },
+} as const;
 
 function getSyntaxKey(syntax: ActiveInputSyntax | null) {
   return syntax
@@ -62,17 +70,57 @@ export function useInputSuggestionMenu({
   const candidateGroups = groups.filter(
     (group) => trigger && group.triggers.includes(trigger),
   );
-  const query = (buttonOpen ? search : (activeSyntax?.query ?? ""))
-    .trim()
-    .toLocaleLowerCase();
-  const visibleGroups = candidateGroups
-    .map((group) => ({
-      ...group,
-      items: group.items.filter(
-        (item) => !query || item.searchText.toLocaleLowerCase().includes(query),
+  const query = (buttonOpen ? search : (activeSyntax?.query ?? "")).trim();
+  const groupOrder = candidateGroups.map((group) => group.id);
+  const documents = useMemo<SearchDocument[]>(
+    () =>
+      candidateGroups.flatMap((group, groupIndex) =>
+        group.items.map((item, itemIndex) => ({
+          id: item.id,
+          title: item.searchTitle ?? item.searchText,
+          description: item.searchDescription,
+          keywords: item.searchKeywords,
+          group: group.id,
+          order: groupIndex * 10000 + itemIndex,
+        })),
       ),
-    }))
-    .filter((group) => group.items.length > 0);
+    [candidateGroups],
+  );
+  const { groups: matchedGroups, hits } = useClientSearch({
+    documents,
+    query,
+    options: { ...MENU_SEARCH_OPTIONS, groupOrder },
+  });
+  const groupById = useMemo(
+    () => new Map(candidateGroups.map((group) => [group.id, group] as const)),
+    [candidateGroups],
+  );
+  const itemsById = useMemo(
+    () =>
+      new Map(
+        candidateGroups.flatMap((group) =>
+          group.items.map((item) => [item.id, item] as const),
+        ),
+      ),
+    [candidateGroups],
+  );
+  const visibleGroups: AgentsChatInputSuggestionGroup[] = useMemo(
+    () =>
+      matchedGroups.flatMap((result) => {
+        const group = groupById.get(result.group);
+        if (!group) return [];
+        const items = result.hits.flatMap((hit) => {
+          const item = itemsById.get(hit.id);
+          return item ? [item] : [];
+        });
+        return items.length > 0 ? [{ ...group, items }] : [];
+      }),
+    [groupById, itemsById, matchedGroups],
+  );
+  const hitById = useMemo(
+    () => new Map(hits.map((hit) => [hit.id, hit] as const)),
+    [hits],
+  );
   const selectableItems = visibleGroups
     .flatMap((group) => group.items)
     .filter((item) => !item.disabled);
@@ -173,6 +221,7 @@ export function useInputSuggestionMenu({
     activeSyntax,
     activeItem,
     visibleGroups,
+    hitById,
     ...accessibility,
     setAccessibility,
     hasCandidates: candidateGroups.some((group) => group.items.length > 0),

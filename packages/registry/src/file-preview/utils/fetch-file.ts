@@ -1,6 +1,6 @@
 'use client'
 
-import type {FileSource, FileSourceUrl} from '../types'
+import type {FileSource, FileSourceUrl} from "../types"
 
 export interface FetchAsArrayBufferOptions {
   /** 取消正在进行的 URL 请求。 */

@@ -1,98 +1,174 @@
 "use client";
 
-import {ImageOff} from "lucide-react";
-import {useAgentMessages} from "../../i18n/runtime";
-import React, {useState} from "react";
-import {Button} from "../../ui/components/button";
+import { FileTextIcon, ImageIcon, ImageOff } from "lucide-react";
+import { useAgentMessages } from "../../i18n/runtime";
+import React, { useState } from "react";
+import { formatFileSize } from "../../file-preview/utils/format-size";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "../../ui/components/popover";
 import {
   Attachment,
   type AttachmentData,
   AttachmentHoverCard,
   AttachmentHoverCardContent,
   AttachmentHoverCardTrigger,
-  AttachmentInfo,
   AttachmentPreview,
   Attachments,
-  useAttachmentsContext,
 } from "../components/attachments";
-import type {MediaAttachment} from "../hooks/use-chat/schema";
-import {useFileBlobUrlRequest} from "../hooks/use-chat/use-file-preview-url-callback";
-import {useAiChatContext} from "./context";
-import {FilePreviewSheet} from "./file-preview-sheet";
+import type { MediaAttachment } from "../hooks/use-chat/schema";
+import { useFileBlobUrlRequest } from "../hooks/use-chat/use-file-preview-url-callback";
+import { useAiChatContext } from "./context";
+import { FilePreviewSheet } from "./file-preview-sheet";
 
 export type UserMessageAttachmentsProps = {
   attachments: MediaAttachment[];
 };
 
 interface SelectedFile {
-  fileId: number
-  fileName?: string
-  mimeType?: string
+  fileId: number;
+  fileName?: string;
+  mimeType?: string;
 }
 
-/** 将 schema Attachment 转换为 attachments.tsx 的 AttachmentData */
-function toAttachmentData(a: MediaAttachment, url = ""): AttachmentData {
+/** 一行最多展示的附件数量（含“查看更多”入口）。 */
+const MAX_ROW_ITEMS = 4;
+
+/** 判断附件是否为图片。 */
+function isImageAttachment(attachment: MediaAttachment): boolean {
+  return attachment.mimeType.startsWith("image/");
+}
+
+/** 将 schema 附件转换为 attachments.tsx 的 AttachmentData。 */
+function toAttachmentData(
+  attachment: MediaAttachment,
+  url = "",
+): AttachmentData {
   return {
     type: "file" as const,
-    id: String(a.fileId),
-    mediaType: a.mimeType,
-    filename: a.fileName,
+    id: String(attachment.fileId),
+    mediaType: attachment.mimeType,
+    filename: attachment.fileName,
     url,
   };
 }
 
 /**
  * 用户消息附件渲染组件
- * 纯图片显示缩略图网格，混合附件统一显示图标和文件名；图片保留悬浮预览，点击附件打开 Sheet
+ *
+ * 所有附件固定占一行：图片显示缩略图、文档显示文件图标与文件名；
+ * 超出一行容量时在行尾显示“+N 查看全部”，点击后在浮层菜单中查看全部附件，
+ * 不占用消息列表的垂直空间。
  */
-export function UserMessageAttachments({attachments}: UserMessageAttachmentsProps) {
+export function UserMessageAttachments({
+  attachments,
+}: UserMessageAttachmentsProps) {
   const t = useAgentMessages("user-message-attachment-list");
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [selected, setSelected] = useState<SelectedFile | null>(null);
+
   if (attachments.length === 0) return null;
 
-  const variant = attachments.every(a => a.mimeType.startsWith("image/")) ? "grid" : "inline";
-  const visibleAttachments = isExpanded ? attachments : attachments.slice(0, 5);
+  const visibleAttachments =
+    attachments.length > MAX_ROW_ITEMS
+      ? attachments.slice(0, MAX_ROW_ITEMS - 1)
+      : attachments;
+  const hiddenCount = attachments.length - visibleAttachments.length;
 
-  const handleSelect = (a: MediaAttachment) => {
-    setSelected({fileId: a.fileId, fileName: a.fileName, mimeType: a.mimeType})
-  }
+  const handleSelect = (attachment: MediaAttachment) => {
+    setSelected({
+      fileId: attachment.fileId,
+      fileName: attachment.fileName,
+      mimeType: attachment.mimeType,
+    });
+  };
 
   return (
-    <div className="flex flex-col gap-2">
-      <Attachments variant={variant}>
-        {visibleAttachments.map(a => (
-          a.mimeType.startsWith("image/") ? (
-            <UserImageAttachment
-              key={a.fileId}
-              attachment={a}
+    <div
+      role="group"
+      aria-label={t.attachmentsLabel.value}
+      className="flex w-fit max-w-[32rem] flex-col rounded-lg border border-border bg-muted/20 p-2"
+    >
+      <Attachments
+        variant="grid"
+        className="flex-nowrap overflow-x-auto"
+      >
+        {visibleAttachments.map((attachment) =>
+          isImageAttachment(attachment) ? (
+            <UserImageTile
+              key={attachment.fileId}
+              attachment={attachment}
               onPreview={handleSelect}
             />
           ) : (
-            <UserFileAttachment
-              key={a.fileId}
-              attachment={a}
+            <UserFileTile
+              key={attachment.fileId}
+              attachment={attachment}
               onPreview={handleSelect}
             />
-          )
-        ))}
+          ),
+        )}
+        {hiddenCount > 0 && (
+          <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label={t.viewAllCount({ count: hiddenCount }).value}
+                className="flex size-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-dashed border-border bg-muted/40 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-16"
+              >
+                <span className="text-sm font-medium">+{hiddenCount}</span>
+                <span className="text-[10px] leading-3 sm:text-xs sm:leading-4">
+                  {t.viewAll}
+                </span>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              className="w-80 max-w-[calc(100vw-2rem)] p-1"
+            >
+              <div className="flex max-h-80 flex-col overflow-y-auto">
+                {attachments.map((attachment) => (
+                  <button
+                    key={attachment.fileId}
+                    type="button"
+                    aria-label={attachment.fileName}
+                    title={attachment.fileName}
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      handleSelect(attachment);
+                    }}
+                  >
+                    {isImageAttachment(attachment) ? (
+                      <ImageIcon
+                        className="size-4 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <FileTextIcon
+                        className="size-4 shrink-0 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="min-w-0 flex-1 truncate">
+                      {attachment.fileName}
+                    </span>
+                    <span className="shrink-0 text-xs text-muted-foreground">
+                      {formatFileSize(attachment.fileSize)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </PopoverContent>
+          </Popover>
+        )}
       </Attachments>
-      {attachments.length > 5 && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="self-end"
-          aria-expanded={isExpanded}
-          onClick={() => setIsExpanded(expanded => !expanded)}
-        >
-          {isExpanded ? t.collapse : t.expandAll({count: attachments.length})}
-        </Button>
-      )}
       <FilePreviewSheet
         open={Boolean(selected)}
         onOpenChange={(open) => {
-          if (!open) setSelected(null)
+          if (!open) setSelected(null);
         }}
         fileId={selected?.fileId}
         fileName={selected?.fileName}
@@ -103,25 +179,23 @@ export function UserMessageAttachments({attachments}: UserMessageAttachmentsProp
 }
 
 /**
- * 图片附件：悬浮预览 + 点击打开 Sheet 全功能预览
+ * 图片缩略图：悬停展示大图，点击打开预览 Sheet。
  */
-function UserImageAttachment({
+function UserImageTile({
   attachment,
   onPreview,
 }: {
   attachment: MediaAttachment;
-  onPreview: (a: MediaAttachment) => void;
+  onPreview: (attachment: MediaAttachment) => void;
 }) {
-  const {conversationId, httpClient} = useAiChatContext();
-  const {variant} = useAttachmentsContext();
+  const { conversationId, httpClient } = useAiChatContext();
 
   if (!conversationId) {
-    return variant === "inline" ? <UserFileAttachment attachment={attachment} onPreview={onPreview}/> : null;
+    return <UserFileTile attachment={attachment} onPreview={onPreview} />;
   }
 
   return (
-    <UserImageAttachmentContent
-      key={`${conversationId}-${attachment.fileId}`}
+    <UserImageTileContent
       attachment={attachment}
       conversationId={conversationId}
       httpClient={httpClient}
@@ -130,7 +204,7 @@ function UserImageAttachment({
   );
 }
 
-function UserImageAttachmentContent({
+function UserImageTileContent({
   attachment,
   conversationId,
   httpClient,
@@ -139,58 +213,52 @@ function UserImageAttachmentContent({
   attachment: MediaAttachment;
   conversationId: string;
   httpClient: ReturnType<typeof useAiChatContext>["httpClient"];
-  onPreview: (a: MediaAttachment) => void;
+  onPreview: (attachment: MediaAttachment) => void;
 }) {
   const t = useAgentMessages("user-message-attachments");
-  const {variant} = useAttachmentsContext();
-  const [hasRequestedPreview, setHasRequestedPreview] = useState(variant === "grid");
   const {
     data: imageUrl,
     loading,
     error,
   } = useFileBlobUrlRequest(httpClient, conversationId, attachment.fileId, {
-    ready: variant === "grid" || hasRequestedPreview,
-  })
-
-  if (error && variant === "grid") {
-    return (
-      <div className="size-full min-h-[120px] flex flex-col items-center justify-center bg-muted/50 rounded-md gap-2">
-        <ImageOff size={20} className="text-muted-foreground"/>
-        <span className="text-xs text-muted-foreground">{t.imageLoadError}</span>
-      </div>
-    )
-  }
-
-  if (loading && variant === "grid") {
-    return (
-      <div className="size-full min-h-[120px] flex items-center justify-center bg-muted/50 rounded-md">
-        <span className="text-xs text-muted-foreground">{t.loading}</span>
-      </div>
-    )
-  }
-
-  const data = toAttachmentData(attachment, variant === "grid" ? imageUrl ?? "" : "");
+    ready: true,
+  });
+  const data = toAttachmentData(attachment, imageUrl ?? "");
 
   return (
-    <AttachmentHoverCard onOpenChange={(open) => {
-      if (open) setHasRequestedPreview(true);
-    }}>
-      <AttachmentHoverCardTrigger>
-        <Attachment
-          data={data}
-          className="cursor-pointer"
+    <AttachmentHoverCard>
+      <AttachmentHoverCardTrigger asChild>
+        <button
+          type="button"
+          aria-label={attachment.fileName}
+          title={attachment.fileName}
+          className="block size-12 shrink-0 overflow-hidden rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-16"
           onClick={() => onPreview(attachment)}
         >
-          <AttachmentPreview/>
-          {variant === "inline" && <AttachmentInfo/>}
-        </Attachment>
+          {error ? (
+            <div className="flex size-full flex-col items-center justify-center rounded-lg bg-muted/50">
+              <ImageOff className="size-4 text-muted-foreground" />
+              <span className="sr-only">{t.imageLoadError}</span>
+            </div>
+          ) : loading || !imageUrl ? (
+            <div className="flex size-full items-center justify-center rounded-lg bg-muted/50">
+              <span className="max-w-full text-center text-[10px] leading-3 text-muted-foreground [overflow-wrap:anywhere]">
+                {t.loading}
+              </span>
+            </div>
+          ) : (
+            <Attachment data={data} className="size-full">
+              <AttachmentPreview />
+            </Attachment>
+          )}
+        </button>
       </AttachmentHoverCardTrigger>
       <AttachmentHoverCardContent>
         {imageUrl ? (
           <img
             src={imageUrl}
             alt={attachment.fileName}
-            className="max-w-[300px] max-h-[300px] rounded object-contain"
+            className="max-h-[300px] max-w-[300px] rounded object-contain"
           />
         ) : (
           <div className="flex h-24 w-40 items-center justify-center text-xs text-muted-foreground">
@@ -203,25 +271,30 @@ function UserImageAttachmentContent({
 }
 
 /**
- * 文件附件：点击打开 Sheet 全功能预览
+ * 非图片附件在一行中的卡片：文件图标 + 文件名。
  */
-function UserFileAttachment({
+function UserFileTile({
   attachment,
   onPreview,
 }: {
   attachment: MediaAttachment;
-  onPreview: (a: MediaAttachment) => void;
+  onPreview: (attachment: MediaAttachment) => void;
 }) {
-  const data = toAttachmentData(attachment);
-
   return (
-    <Attachment
-      data={data}
-      className="cursor-pointer"
+    <button
+      type="button"
+      aria-label={attachment.fileName}
+      title={attachment.fileName}
+      className="flex size-12 shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg border border-border bg-background/40 p-1 text-center transition-colors hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-16 sm:gap-1 sm:p-1.5"
       onClick={() => onPreview(attachment)}
     >
-      <AttachmentPreview/>
-      <AttachmentInfo/>
-    </Attachment>
+      <FileTextIcon
+        className="size-3.5 shrink-0 text-muted-foreground sm:size-4"
+        aria-hidden="true"
+      />
+      <span className="block w-full truncate text-[10px] leading-3 sm:text-xs sm:leading-4 [overflow-wrap:anywhere]">
+        {attachment.fileName}
+      </span>
+    </button>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import {useEffect, useRef} from 'react';
-import type {Plugin} from '../types';
+import type {Plugin} from "../types";
 
 /**
  * Refresh on window focus plugin for useRequest

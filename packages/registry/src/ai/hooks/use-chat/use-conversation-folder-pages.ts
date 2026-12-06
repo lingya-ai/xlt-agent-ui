@@ -34,6 +34,7 @@ export function useConversationFolderPages<
   enabled,
   identityKey,
   status = ConversationQueryStatus.ACTIVE,
+  pinnedFilter,
   getGroups,
   getPage,
   getConversationId,
@@ -41,6 +42,8 @@ export function useConversationFolderPages<
   enabled: boolean;
   identityKey?: string | null;
   status?: ConversationQueryStatus;
+  /** 文件夹分页是否附带置顶筛选；缺省表示不传该参数，保持宿主原有行为。 */
+  pinnedFilter?: boolean;
   getGroups: () => Promise<{ records: TGroup[] }>;
   getPage: (input: ConversationPageInput) => Promise<{
     records: TConversation[];
@@ -96,6 +99,7 @@ export function useConversationFolderPages<
             size: PAGE_SIZE,
             groupFilter: groupId === null ? "UNGROUPED" : "GROUP",
             groupId: groupId ?? undefined,
+            ...(pinnedFilter === undefined ? {} : { pinned: pinnedFilter }),
           });
         let result = await getFolderPage(append ? current : 0);
         const refreshedRecords = [...result.records];
@@ -144,7 +148,7 @@ export function useConversationFolderPages<
         }));
       }
     },
-    [getConversationId, getPage, status],
+    [getConversationId, getPage, pinnedFilter, status],
   );
 
   const reload = useCallback(async () => {

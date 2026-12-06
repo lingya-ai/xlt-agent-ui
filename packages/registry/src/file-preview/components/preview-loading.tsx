@@ -1,7 +1,7 @@
 'use client'
 import {FileIcon, Loader2} from 'lucide-react'
-import {useAgentMessages} from '../../i18n/runtime'
-import {cn} from '../../ui/lib/utils'
+import {useAgentMessages} from "../../i18n/runtime"
+import {cn} from "../../ui/lib/utils"
 
 export interface PreviewLoadingProps {
   className?: string

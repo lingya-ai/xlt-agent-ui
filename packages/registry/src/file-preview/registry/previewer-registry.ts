@@ -1,6 +1,6 @@
 'use client'
 
-import type {PreviewerDefinition, PreviewerKind} from '../types'
+import type {PreviewerDefinition, PreviewerKind} from "../types"
 
 const registry = new Map<PreviewerKind, PreviewerDefinition>()
 const extensionToKind = new Map<string, PreviewerKind>()

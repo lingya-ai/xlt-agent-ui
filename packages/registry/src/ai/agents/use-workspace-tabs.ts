@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
+  closeOtherWorkspacePages,
   closeWorkspacePage,
+  closeWorkspacePagesToRight,
   createWorkspaceTabsState,
   openWorkspacePage,
   WorkspacePageKind,
@@ -10,12 +12,33 @@ import {
   type WorkspaceTabsState,
 } from "./workspace-tabs-state";
 
+/** 标签维度的能力可用性；unknown 时不做剪枝，避免恢复瞬间误删。 */
+export type WorkspaceTabAvailability =
+  | "unknown"
+  | "available"
+  | "unavailable";
+
+type WorkspaceTabAvailabilityInput = WorkspaceTabAvailability | boolean;
+
+function normalizeAvailability(
+  value: WorkspaceTabAvailabilityInput,
+): WorkspaceTabAvailability {
+  if (typeof value === "boolean") return value ? "available" : "unavailable";
+  return value;
+}
+
 /** 会话内共享的标签生命周期，能力撤回时移除对应页面。 */
 export function useWorkspaceTabs(
   conversationId: string | undefined,
-  subagentsAvailable: boolean,
-  goalAvailable: boolean,
+  subagentsAvailabilityInput: WorkspaceTabAvailabilityInput,
+  goalAvailabilityInput: WorkspaceTabAvailabilityInput,
+  schedulesAvailabilityInput: WorkspaceTabAvailabilityInput = "unavailable",
 ) {
+  const subagentsAvailability = normalizeAvailability(subagentsAvailabilityInput);
+  const goalAvailability = normalizeAvailability(goalAvailabilityInput);
+  const schedulesAvailability = normalizeAvailability(
+    schedulesAvailabilityInput,
+  );
   const [scope, setScope] = useState<{
     conversationId?: string;
     state: WorkspaceTabsState;
@@ -36,16 +59,32 @@ export function useWorkspaceTabs(
       ),
     }));
   };
+  /**
+   * 恢复必须直接写入完整 state 并带上当前 conversationId。
+   *
+   * 如果走 updateTabs 增量路径或漏掉新 conversationId，下面的 passive 重置
+   * effect 会把 layout effect 刚恢复的标签覆盖回默认开始页。
+   */
+  const restoreTabs = useCallback(
+    (next: WorkspaceTabsState) => {
+      setScope({ conversationId, state: next });
+    },
+    [conversationId],
+  );
   useEffect(() => {
     setScope((current) => {
       if (current.conversationId !== conversationId)
         return { conversationId, state: createWorkspaceTabsState() };
       const unavailable = current.state.tabs.filter(
         (page) =>
-          (!subagentsAvailable &&
+          (subagentsAvailability === "unavailable" &&
             (page.kind === WorkspacePageKind.Subagents ||
-              page.kind === WorkspacePageKind.SubagentDetail)) ||
-          (!goalAvailable && page.kind === WorkspacePageKind.GoalHistory),
+              page.kind === WorkspacePageKind.SubagentDetail ||
+              page.kind === WorkspacePageKind.CollaborationDetail)) ||
+          (goalAvailability === "unavailable" &&
+            page.kind === WorkspacePageKind.GoalHistory) ||
+          (schedulesAvailability === "unavailable" &&
+            page.kind === WorkspacePageKind.Schedules),
       );
       if (!unavailable.length) return current;
       return {
@@ -56,10 +95,11 @@ export function useWorkspaceTabs(
         ),
       };
     });
-  }, [conversationId, subagentsAvailable, goalAvailable]);
+  }, [conversationId, subagentsAvailability, goalAvailability, schedulesAvailability]);
   return {
     ...state,
     updateTabs,
+    restoreTabs,
     openTab: (page: WorkspacePage) =>
       updateTabs((current) => openWorkspacePage(current, page)),
     activateTab: (key: string) =>
@@ -70,5 +110,9 @@ export function useWorkspaceTabs(
       ),
     closeTab: (key: string) =>
       updateTabs((current) => closeWorkspacePage(current, key)),
+    closeOtherTabs: (key: string) =>
+      updateTabs((current) => closeOtherWorkspacePages(current, key)),
+    closeTabsToRight: (key: string) =>
+      updateTabs((current) => closeWorkspacePagesToRight(current, key)),
   };
 }

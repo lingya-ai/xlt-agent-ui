@@ -16,15 +16,20 @@ import {
 } from "../../ui/components/empty";
 import { ScrollArea } from "../../ui/components/scroll-area";
 import { Skeleton } from "../../ui/components/skeleton";
-import { SubagentType } from "../hooks/use-chat/subagent-schema";
+import {
+  CollaborationLifecycle,
+  SubagentType,
+} from "../hooks/use-chat/subagent-schema";
 import { SubagentTaskStatusBadge } from "./subagent-task-status";
 import { useWorkspaceController } from "./workspace-controller";
 
 /** 当前根会话的子任务列表和详情，不因终态移除历史任务。 */
 export function WorkspaceSubagents() {
   const t = useAgentMessages("workspace-subagents");
-  const { subagents, selectSubagent } = useWorkspaceController();
+  const { subagents, selectSubagent, selectCollaborationChild } =
+    useWorkspaceController();
   if (!subagents) return null;
+  const collaborationChildren = subagents.collaborationChildren ?? [];
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b px-4">
@@ -82,7 +87,9 @@ export function WorkspaceSubagents() {
                 </div>
               ))}
             </div>
-          ) : subagents.loaded && subagents.tasks.length === 0 ? (
+          ) : subagents.loaded &&
+            subagents.tasks.length === 0 &&
+            collaborationChildren.length === 0 ? (
             <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
@@ -92,40 +99,106 @@ export function WorkspaceSubagents() {
               </EmptyHeader>
             </Empty>
           ) : (
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
-              {subagents.tasks.map((task) => (
-                <li key={task.taskId}>
-                  <button
-                    type="button"
-                    onClick={() => selectSubagent(task.taskId)}
-                    title={t.open.value}
-                    className="flex w-full cursor-pointer items-start gap-3 rounded-lg border border-border bg-card p-4 text-left transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
-                  >
-                    <GitBranch
-                      className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                    <span className="flex min-w-0 flex-1 flex-col gap-2">
-                      <span className="break-words text-sm font-medium">
-                        {task.description}
-                      </span>
-                      <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                        <span>
-                          {task.subagentType === SubagentType.FORK
-                            ? t.fork
-                            : t.general}
-                        </span>
-                        <SubagentTaskStatusBadge task={task} />
-                      </span>
-                    </span>
-                    <ChevronRight
-                      className="mt-0.5 size-4 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <div className="flex flex-col gap-4">
+              {subagents.tasks.length > 0 && (
+                <section className="flex flex-col gap-2">
+                  <h4 className="m-0 text-xs font-medium text-muted-foreground">
+                    {t.tasks}
+                  </h4>
+                  <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                    {subagents.tasks.map((task) => (
+                      <li key={task.taskId}>
+                        <button
+                          type="button"
+                          onClick={() => selectSubagent(task.taskId)}
+                          title={t.open.value}
+                          className="flex w-full cursor-pointer items-start gap-3 rounded-lg border border-border bg-card p-4 text-left transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                        >
+                          <GitBranch
+                            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <span className="flex min-w-0 flex-1 flex-col gap-2">
+                            <span className="break-words text-sm font-medium">
+                              {task.description}
+                            </span>
+                            <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                              <span>
+                                {task.subagentType === SubagentType.FORK
+                                  ? t.fork
+                                  : t.general}
+                              </span>
+                              <SubagentTaskStatusBadge task={task} />
+                            </span>
+                          </span>
+                          <ChevronRight
+                            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {collaborationChildren.length > 0 && (
+                <section className="flex flex-col gap-2">
+                  <h4 className="m-0 text-xs font-medium text-muted-foreground">
+                    {t.collaboration}
+                  </h4>
+                  <ul className="m-0 flex list-none flex-col gap-2 p-0">
+                    {collaborationChildren.map((child) => (
+                      <li key={child.agentId}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            selectCollaborationChild(child.agentId)
+                          }
+                          title={t.open.value}
+                          className="flex w-full cursor-pointer items-start gap-3 rounded-lg border border-border bg-card p-4 text-left transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                        >
+                          <GitBranch
+                            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                          <span className="flex min-w-0 flex-1 flex-col gap-2">
+                            <span className="break-words text-sm font-medium">
+                              {child.title ?? child.agentId}
+                            </span>
+                            <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                              <span>
+                                {child.lifecycle === CollaborationLifecycle.OPEN
+                                  ? t.collaborationOpen
+                                  : child.lifecycle ===
+                                      CollaborationLifecycle.CLOSING
+                                    ? t.collaborationClosing
+                                    : t.collaborationClosed}
+                              </span>
+                              {child.queuedMessageCount > 0 && (
+                                <span>
+                                  {t.queued({
+                                    count: child.queuedMessageCount,
+                                  })}
+                                </span>
+                              )}
+                              {child.latestRunId && (
+                                <span>
+                                  {t.latestRun}: {child.latestRunId}
+                                </span>
+                              )}
+                            </span>
+                          </span>
+                          <ChevronRight
+                            className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
           )}
         </div>
       </ScrollArea>

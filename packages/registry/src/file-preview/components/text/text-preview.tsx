@@ -1,12 +1,12 @@
 'use client'
 
 import {useEffect, useState} from 'react'
-import {cn} from '../../../ui/lib/utils'
-import {ScrollArea} from '../../../ui/components/scroll-area'
-import type {PreviewerProps} from '../../types'
-import {usePreviewControls} from '../../contexts/preview-controls-context'
-import {PreviewError} from '../preview-error'
-import {PreviewLoading} from '../preview-loading'
+import {cn} from "../../../ui/lib/utils"
+import {ScrollArea} from "../../../ui/components/scroll-area"
+import type {PreviewerProps} from "../../types"
+import {usePreviewControls} from "../../contexts/preview-controls-context"
+import {PreviewError} from "../preview-error"
+import {PreviewLoading} from "../preview-loading"
 
 export interface TextPreviewProps extends PreviewerProps {
 }
@@ -60,7 +60,9 @@ export function TextPreview({source, fileName, config, className}: TextPreviewPr
 
   return (
     <div className={cn('flex flex-col min-h-0', className)}>
-      <ScrollArea className="flex-1 min-h-0 bg-background">
+      {/* Radix ScrollArea 会把内容包进 display:table 的包装层，长行撑到 max-content 后被横向直接裁掉；
+          这里改用块级包装 + 软换行，窄容器下也能按面板宽度换行 */}
+      <ScrollArea overflowXHidden className="flex-1 min-h-0 bg-background">
         <pre
           className="p-4 text-sm font-mono whitespace-pre-wrap wrap-break-word"
           style={{

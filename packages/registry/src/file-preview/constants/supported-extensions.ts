@@ -1,6 +1,6 @@
 'use client'
 
-import type {FileKind} from '../types'
+import type {FileKind} from "../types"
 import {
   AUDIO_EXTENSIONS,
   CODE_EXTENSIONS,
@@ -13,7 +13,7 @@ import {
   PPTX_EXTENSIONS,
   TEXT_EXTENSIONS,
   VIDEO_EXTENSIONS,
-} from './file-type'
+} from "./file-type"
 
 /**
  * @file 扩展名 → FileKind 映射表（由常量聚合而成）

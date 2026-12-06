@@ -1,5 +1,7 @@
-/** 与虚拟列表的末端跟随阈值保持一致。 */
-export const STICK_TO_BOTTOM_THRESHOLD = 70;
+import { STICK_TO_BOTTOM_THRESHOLD } from "./message-scroll-constants";
+
+/** 与虚拟列表的末端跟随阈值保持一致（定义已迁至 `message-scroll-constants`）。 */
+export { STICK_TO_BOTTOM_THRESHOLD };
 
 export type MessageScrollRestoreTarget =
   | { kind: "bottom" }

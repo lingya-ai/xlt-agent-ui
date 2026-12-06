@@ -1,8 +1,8 @@
 'use client'
 import {Download, FileQuestion} from 'lucide-react'
-import {useAgentMessages} from '../../i18n/runtime'
-import {Button} from '../../ui/components/button'
-import {cn} from '../../ui/lib/utils'
+import {useAgentMessages} from "../../i18n/runtime"
+import {Button} from "../../ui/components/button"
+import {cn} from "../../ui/lib/utils"
 
 export interface PreviewUnsupportedProps {
   /** 文件名（用于展示） */

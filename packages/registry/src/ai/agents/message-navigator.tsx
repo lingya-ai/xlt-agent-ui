@@ -18,8 +18,12 @@ import {
 import { useIsMobile } from "../../ui/hooks/use-mobile";
 import { cn } from "../../ui/lib/utils";
 
-import { ConversationMessageStatus } from "../hooks/use-chat/conversation-message";
+import {
+  describeExecution,
+  type ConversationExecutionContext,
+} from "../hooks/use-chat/conversation-execution-type";
 import { type ChatItem } from "../hooks/use-chat/types";
+import { ExecutionOriginNotice } from "./execution-origin-notice";
 
 const NAVIGATOR_ROW_HEIGHT = 8;
 const NAVIGATOR_VERTICAL_PADDING = 16;
@@ -43,6 +47,8 @@ function getIndicatorScale(
 
 interface MessageNavigatorProps {
   items: ChatItem[];
+  /** 当前视图的会话角色；决定协作类消息在导航器里的说明文字。 */
+  conversationRole?: ConversationExecutionContext;
   /** 由虚拟消息列表提供的当前可见消息；未提供时保留 DOM 观察回退。 */
   activeMessageId?: string;
   /** 虚拟消息列表的导航入口；未提供时保留 DOM 查询回退。 */
@@ -54,11 +60,18 @@ interface MessageNavigatorProps {
  *
  * 导航项直接使用父级已经渲染的消息列表，确保流式新增、历史初始化和分页加载与页面内容同步。
  * 默认显示高密度消息指示点，hover 或键盘聚焦单个指示点后通过 Tooltip 显示用户问题原文。
+ * 指示点只用两种颜色：当前位置为品牌橙，其余为中性灰；执行状态（排队、执行中、异常、已中断）
+ * 不在导航条上着色，避免与位置指示争夺注意力。
  * 超长列表限制在聊天视口内滚动，并自动保持当前消息对应的导航项可见。
  *
  * @author 思追(shaco)
  */
-export function MessageNavigator({ items, activeMessageId, onNavigate }: MessageNavigatorProps) {
+export function MessageNavigator({
+  items,
+  conversationRole = "root",
+  activeMessageId,
+  onNavigate,
+}: MessageNavigatorProps) {
   const t = useAgentMessages("message-navigator");
   const isMobile = useIsMobile();
   const navigatorRef = useRef<HTMLDivElement>(null);
@@ -206,12 +219,21 @@ export function MessageNavigator({ items, activeMessageId, onNavigate }: Message
             const index = virtualItem.index;
             const item = items[index];
             if (!item) return null;
-            const rawMessageText = item.user?.text;
-            const messageText = rawMessageText?.trim()
-              ? rawMessageText
-              : undefined;
+            const messageText = item.user?.text?.trim() || undefined;
+            const presentation = describeExecution(
+              item.user,
+              item.executionType,
+              conversationRole,
+            );
+            // 非用户消息与消息列表保持一致：只展示来源说明，不透出内部指令原文。
+            const noticeLabel =
+              presentation.surface === "inline-note"
+                ? presentation.label
+                : undefined;
             const fallbackLabel = t.jumpToMessage({ index: index + 1 }).value;
-            const accessibleLabel = messageText || fallbackLabel;
+            const accessibleLabel = noticeLabel
+              ? fallbackLabel
+              : messageText || fallbackLabel;
             const indicatorScale = getIndicatorScale(
               index,
               interactionIndex,
@@ -245,18 +267,9 @@ export function MessageNavigator({ items, activeMessageId, onNavigate }: Message
                           Math.abs(index - interactionIndex) <
                             NAVIGATOR_INTERACTION_SCALES.length &&
                           "will-change-transform",
-                        item.loading ||
-                          item.status === ConversationMessageStatus.PENDING
-                          ? "bg-info"
-                          : item.status === ConversationMessageStatus.QUEUED
-                            ? "bg-warning"
-                          : item.status === ConversationMessageStatus.ERROR
-                            ? "bg-destructive"
-                            : item.status === ConversationMessageStatus.CANCELLED
-                              ? "bg-muted-foreground/20"
-                            : item.id === resolvedActiveMessageId
-                              ? "bg-brand-action"
-                              : "bg-muted-foreground/30 group-hover:bg-muted-foreground/60 group-focus-visible:bg-muted-foreground/60",
+                        item.id === resolvedActiveMessageId
+                          ? "bg-brand-action"
+                          : "bg-muted-foreground/30 group-hover:bg-muted-foreground/60 group-focus-visible:bg-muted-foreground/60",
                       )}
                     />
                   </button>
@@ -267,16 +280,25 @@ export function MessageNavigator({ items, activeMessageId, onNavigate }: Message
                   collisionPadding={16}
                   className="max-w-[min(320px,calc(100vw-2rem))] p-0 text-left"
                 >
-                  <div
-                    className="max-w-full overflow-hidden whitespace-pre-wrap break-words px-3 py-1.5 leading-4 [overflow-wrap:anywhere]"
-                    style={{
-                      display: "-webkit-box",
-                      WebkitBoxOrient: "vertical",
-                      WebkitLineClamp: 3,
-                    }}
-                  >
-                    {messageText || fallbackLabel}
-                  </div>
+                  {noticeLabel ? (
+                    <div className="px-3 py-1.5">
+                      <ExecutionOriginNotice
+                        label={noticeLabel}
+                        className="text-background"
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      className="max-w-full overflow-hidden whitespace-pre-wrap break-words px-3 py-1.5 leading-4 [overflow-wrap:anywhere]"
+                      style={{
+                        display: "-webkit-box",
+                        WebkitBoxOrient: "vertical",
+                        WebkitLineClamp: 3,
+                      }}
+                    >
+                      {messageText || fallbackLabel}
+                    </div>
+                  )}
                 </TooltipContent>
               </Tooltip>
             );

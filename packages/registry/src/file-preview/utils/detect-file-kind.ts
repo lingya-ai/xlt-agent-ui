@@ -1,10 +1,10 @@
 'use client'
 
-import type {FileKindOrAuto, FileSource, PreviewerDefinition, PreviewerKind} from '../types'
-import {EXTENSION_TO_KIND} from '../constants/supported-extensions'
-import {resolvePreviewerByFile} from '../registry/previewer-registry'
-import {resolvePreviewerByFileFromDefinitions} from './resolve-previewer'
-import {MIME_TO_KIND} from '../constants/file-type'
+import type {FileKindOrAuto, FileSource, PreviewerDefinition, PreviewerKind} from "../types"
+import {EXTENSION_TO_KIND} from "../constants/supported-extensions"
+import {resolvePreviewerByFile} from "../registry/previewer-registry"
+import {resolvePreviewerByFileFromDefinitions} from "./resolve-previewer"
+import {MIME_TO_KIND} from "../constants/file-type"
 
 /**
  * 从文件名提取扩展名（小写、不含点）
@@ -21,6 +21,36 @@ export function extractExtension(fileName?: string): string | undefined {
   if (idx < 0 || idx === fileName.length - 1) return undefined
   return fileName.slice(idx + 1).toLowerCase()
 }
+
+/**
+ * 从路径中提取文件名（小写，去掉目录部分）
+ * @param fileName 文件名或路径
+ * @returns 文件基础名，无法提取返回 undefined
+ *
+ * @example
+ * extractBaseName('deploy/Dockerfile')   // 'dockerfile'
+ * extractBaseName('src/.gitignore')      // '.gitignore'
+ */
+export function extractBaseName(fileName?: string): string | undefined {
+  if (!fileName) return undefined
+  const base = fileName.replace(/\\/g, '/').split('/').pop()?.trim().toLowerCase()
+  return base || undefined
+}
+
+/**
+ * 按文件名整体识别的纯文本文件（无扩展名或点前缀，扩展名规则无法命中）
+ *
+ * 与 `@workspace/editor/lib/file-types` 的 `PLAIN_TEXT_FILE_NAMES` 保持一致，
+ * 保证技能文件面板可编辑的文件在 FilePreview 侧也能正常预览。
+ */
+export const PLAIN_TEXT_FILE_NAMES: ReadonlySet<string> = new Set([
+  '.editorconfig',
+  '.gitattributes',
+  '.gitignore',
+  '.npmrc',
+  'dockerfile',
+  'makefile',
+])
 
 /**
  * 根据文件名和 MIME 类型识别文件类别
@@ -45,6 +75,12 @@ export function detectFileKind(
 
   const registeredPreviewer = resolvePreviewerByFile(fileName, mimeType)
   if (registeredPreviewer) return registeredPreviewer.kind
+
+  // 无扩展名的约定文件名（Dockerfile、Makefile、.gitignore 等）统一按纯文本预览。
+  const baseName = extractBaseName(fileName)
+  if (baseName && PLAIN_TEXT_FILE_NAMES.has(baseName)) {
+    return 'text'
+  }
 
   // 优先用扩展名判断
   const ext = extractExtension(fileName)

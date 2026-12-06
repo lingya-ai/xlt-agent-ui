@@ -1,4 +1,4 @@
-import type {PreviewerDefinition, PreviewerKind} from '../types'
+import type {PreviewerDefinition, PreviewerKind} from "../types"
 
 /** 根据类别从预览器定义中解析组件，后定义的同类别预览器优先。 */
 export function resolvePreviewerFromDefinitions(

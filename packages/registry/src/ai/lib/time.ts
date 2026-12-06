@@ -15,6 +15,34 @@ export function formatWorkingDuration(startedAt: number, now: number): string {
 }
 
 /**
+ * 格式化消息时间：当天 `HH:mm`；同年跨天 `MM-DD HH:mm`；跨年 `YYYY-MM-DD HH:mm`。
+ *
+ * 这是 `@workspace/ai` 在宿主未注入 formatter 时的浏览器本地时区兜底实现；
+ * Studio / Portal 应注入按租户时区计算的 `useFormatDate().formatMessageTime`。
+ *
+ * @param value - ISO 时间字符串或 Date
+ * @param now - 当前时间，用于判断当天/同年，测试可注入固定值
+ */
+export function formatMessageClock(value: string | Date, now: Date = new Date()): string {
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return "—"
+
+  const pad = (input: number) => String(input).padStart(2, "0")
+  const clock = `${pad(date.getHours())}:${pad(date.getMinutes())}`
+
+  if (date.getFullYear() !== now.getFullYear()) {
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${clock}`
+  }
+
+  const sameDay =
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate() &&
+    date.getFullYear() === now.getFullYear()
+
+  return sameDay ? clock : `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${clock}`
+}
+
+/**
  * 格式化任务执行时长。
  *
  * 不足一秒时保留毫秒单位；达到一秒后，前导和末尾值为 0 的时间单位不会展示，

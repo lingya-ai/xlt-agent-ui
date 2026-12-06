@@ -1,13 +1,13 @@
 'use client'
 
 import {useCallback, useEffect, useRef, useState} from 'react'
-import {cn} from '../../../ui/lib/utils'
-import {ScrollArea} from '../../../ui/components/scroll-area'
-import type {PreviewerProps} from '../../types'
-import {usePreviewControls} from '../../contexts/preview-controls-context'
-import {PreviewError} from '../preview-error'
-import {PreviewLoading} from '../preview-loading'
-import {pdfjs} from './pdf-worker'
+import {cn} from "../../../ui/lib/utils"
+import {ScrollArea} from "../../../ui/components/scroll-area"
+import type {PreviewerProps} from "../../types"
+import {usePreviewControls} from "../../contexts/preview-controls-context"
+import {PreviewError} from "../preview-error"
+import {PreviewLoading} from "../preview-loading"
+import {pdfjs} from "./pdf-worker"
 
 export interface PdfPreviewProps extends PreviewerProps {
 }

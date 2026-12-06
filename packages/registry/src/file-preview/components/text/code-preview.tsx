@@ -2,9 +2,9 @@
 
 import {useEffect, useState} from 'react'
 import {Download, FileWarning} from 'lucide-react'
-import {useAgentMessages} from '../../../i18n/runtime'
-import type {BundledLanguage} from 'shiki'
-import {Button} from '../../../ui/components/button'
+import {useAgentMessages} from "../../../i18n/runtime"
+import type {BundledLanguage, BundledTheme, Highlighter} from 'shiki'
+import {Button} from "../../../ui/components/button"
 import {
   Empty,
   EmptyContent,
@@ -12,14 +12,15 @@ import {
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-} from '../../../ui/components/empty'
-import {ScrollArea} from '../../../ui/components/scroll-area'
-import {cn} from '../../../ui/lib/utils'
-import {usePreviewControls} from '../../contexts/preview-controls-context'
-import type {PreviewerProps} from '../../types'
-import {extractExtension} from '../../utils/detect-file-kind'
-import {PreviewError} from '../preview-error'
-import {PreviewLoading} from '../preview-loading'
+} from "../../../ui/components/empty"
+import {ScrollArea} from "../../../ui/components/scroll-area"
+import {cn} from "../../../ui/lib/utils"
+import {usePreviewControls} from "../../contexts/preview-controls-context"
+import {useDarkTheme} from "../../hooks/use-dark-theme"
+import type {PreviewerProps} from "../../types"
+import {extractExtension} from "../../utils/detect-file-kind"
+import {PreviewError} from "../preview-error"
+import {PreviewLoading} from "../preview-loading"
 
 export type CodePreviewProps = PreviewerProps
 
@@ -33,24 +34,48 @@ interface ShikiToken {
 interface ShikiResult {
   tokens: ShikiToken[][]
   fg: string
-  bg: string
 }
 
 const MAX_CODE_BYTES = 2 * 1024 * 1024 // 2MB
 const MAX_JSON_BYTES = 100 * 1024 // 100KB
 
+/**
+ * 「语言 + 主题」维度的 highlighter 缓存。
+ *
+ * 单主题方案下切换深浅色会换一个主题，若每次都 `createHighlighter`，主题来回切换
+ * 就要重复加载语法包；按 key 复用后同一组合只创建一次。失败不缓存，允许重试。
+ */
+const highlighterCache = new Map<string, Promise<Highlighter>>()
+
+function loadHighlighter(lang: BundledLanguage, theme: BundledTheme): Promise<Highlighter> {
+  const cacheKey = `${lang}::${theme}`
+  const cached = highlighterCache.get(cacheKey)
+  if (cached) return cached
+
+  // 动态导入 shiki（peerDependency），首次真正用到时才请求
+  const created = import('shiki').then(({createHighlighter}) =>
+    createHighlighter({themes: [theme], langs: [lang]}),
+  )
+  highlighterCache.set(cacheKey, created)
+  created.catch(() => {
+    highlighterCache.delete(cacheKey)
+  })
+  return created
+}
+
 const EXT_TO_LANG: Record<string, BundledLanguage> = {
   js: 'javascript', jsx: 'jsx', ts: 'typescript', tsx: 'tsx',
-  mjs: 'javascript', cjs: 'javascript',
+  mjs: 'javascript', cjs: 'javascript', mts: 'typescript', cts: 'typescript',
   json: 'json', json5: 'json', jsonc: 'json',
   html: 'html', htm: 'html', css: 'css', scss: 'scss', sass: 'sass',
   less: 'less', vue: 'vue', svelte: 'svelte', astro: 'astro',
   py: 'python', rb: 'ruby', php: 'php', java: 'java',
-  kt: 'kotlin', kotlin: 'kotlin', swift: 'swift',
-  go: 'go', rs: 'rust', rust: 'rust', c: 'c', cpp: 'cpp',
+  kt: 'kotlin', kotlin: 'kotlin', kts: 'kotlin', swift: 'swift',
+  go: 'go', rs: 'rust', rust: 'rust', c: 'c', cpp: 'cpp', cxx: 'cpp',
   cs: 'csharp', scala: 'scala', dart: 'dart', lua: 'lua',
   r: 'r', sql: 'sql',
-  yaml: 'yaml', yml: 'yaml', toml: 'toml', ini: 'ini',
+  groovy: 'groovy', gradle: 'groovy', gvy: 'groovy', gsh: 'groovy',
+  yaml: 'yaml', yml: 'yaml', toml: 'toml', ini: 'ini', properties: 'properties',
   sh: 'bash', bash: 'bash', zsh: 'bash',
   dockerfile: 'docker',
   xml: 'xml', svg: 'xml',
@@ -61,6 +86,11 @@ const EXT_TO_LANG: Record<string, BundledLanguage> = {
  *
  * shiki 作为 peerDependency，使用动态 import 避免影响未使用代码预览的页面。
  * JSON 文件在高亮前格式化；超过 100KB 时不再解析和渲染，避免阻塞页面主线程。
+ *
+ * 主题策略：按 `html.dark` 单主题着色。聊天里的 `@workspace/ai` 代码块用的是
+ * 「双主题 + `--shiki-dark` CSS 变量 + `dark:!text-[var(--shiki-dark)]`」方案，
+ * 但那条链路依赖 Tailwind 为依赖产物生成工具类；预览器这里不引入全局 CSS，
+ * 直接按当前主题取色，主题切换时重新着色一次，行为与视觉效果都可预期。
  */
 export function CodePreview({source, fileName, mimeType, config, className, onDownload}: CodePreviewProps) {
   const t = useAgentMessages('code-preview')
@@ -69,6 +99,9 @@ export function CodePreview({source, fileName, mimeType, config, className, onDo
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<Error>()
   const previewState = usePreviewControls({zoom: config.initialZoom ?? 1})
+  // 主题跟随应用：Studio/Portal 通过 next-themes 在 <html> 上切换 dark 类。
+  const isDarkTheme = useDarkTheme()
+  const shikiTheme: BundledTheme = isDarkTheme ? 'github-dark' : 'github-light'
   const extension = extractExtension(fileName)
   const normalizedMimeType = mimeType?.split(';', 1)[0]?.trim().toLowerCase()
   const isJson = extension === 'json' || normalizedMimeType === 'application/json'
@@ -102,27 +135,21 @@ export function CodePreview({source, fileName, mimeType, config, className, onDo
 
       setRawText(text)
 
-      // 动态导入 shiki（peerDependency）
-      import('shiki')
-        .then(async ({createHighlighter}) => {
+      // 未知扩展名 fallback 到 typescript（语法宽泛，对任意代码兼容）
+      const lang: BundledLanguage = (extension && EXT_TO_LANG[extension]) || 'typescript'
+      loadHighlighter(lang, shikiTheme)
+        .then(async (highlighter) => {
           if (cancelled) return
-          // 未知扩展名 fallback 到 typescript（语法宽泛，对任意代码兼容）
-          const lang: BundledLanguage = (extension && EXT_TO_LANG[extension]) || 'typescript'
           try {
-            const highlighter = await createHighlighter({
-              themes: ['github-light', 'github-dark'],
-              langs: [lang],
-            })
-            if (cancelled) return
+            // 单主题着色：token 直接带 color，不依赖双主题的 --shiki-dark CSS 变量
             const result = highlighter.codeToTokens(text, {
               lang,
-              themes: {light: 'github-light', dark: 'github-dark'},
+              theme: shikiTheme,
             })
             if (cancelled) return
             setHighlighted({
               tokens: result.tokens as unknown as ShikiToken[][],
               fg: result.fg ?? 'inherit',
-              bg: result.bg ?? 'transparent',
             })
             setLoading(false)
           } catch (caughtError: unknown) {
@@ -145,7 +172,7 @@ export function CodePreview({source, fileName, mimeType, config, className, onDo
     return () => {
       cancelled = true
     }
-  }, [extension, isJson, isJsonTooLarge, source])
+  }, [extension, isJson, isJsonTooLarge, shikiTheme, source])
 
   if (isJsonTooLarge) {
     return (
@@ -174,11 +201,12 @@ export function CodePreview({source, fileName, mimeType, config, className, onDo
 
   return (
     <div className={cn('flex flex-col min-h-0', className)}>
-      <ScrollArea className="flex-1 min-h-0 bg-background">
+      {/* 窄容器下代码需要软换行：ScrollArea 默认只裁剪横向溢出，长行会被直接截断 */}
+      <ScrollArea overflowXHidden className="flex-1 min-h-0 bg-background">
         <pre
-          className="dark:bg-(--shiki-dark-bg)! dark:text-(--shiki-dark)! p-4 m-0"
+          className="p-4 m-0 whitespace-pre-wrap wrap-break-word"
           style={{
-            backgroundColor: highlighted?.bg ?? 'transparent',
+            // 背景沿用面板的 bg-background，只让文字颜色跟随当前主题
             color: highlighted?.fg ?? 'inherit',
             fontSize: `${Math.round(13 * previewState.zoom)}px`,
             lineHeight: 1.6,

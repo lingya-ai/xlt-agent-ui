@@ -1,3 +1,5 @@
+// 文件名清洗必须覆盖 C0 控制字符（\u0000-\u001F），此处匹配范围是有意为之。
+// eslint-disable-next-line no-control-regex
 const INVALID_FILE_NAME_CHARACTERS = /[<>:"/\\|?*\u0000-\u001F]/g
 const MAX_FILE_NAME_LENGTH = 180
 

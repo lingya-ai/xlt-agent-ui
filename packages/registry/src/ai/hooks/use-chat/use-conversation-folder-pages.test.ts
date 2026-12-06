@@ -11,7 +11,7 @@ import {
 
 afterEach(cleanup);
 
-function createFolderPages() {
+function createFolderPages(options: { pinnedFilter?: boolean } = {}) {
   let records = Array.from({ length: 18 }, (_, index) => ({
     id: String(index),
   }));
@@ -21,14 +21,15 @@ function createFolderPages() {
       page: { current, size, total: records.length },
     }),
   );
-  const options = {
+  const resolvedOptions = {
     enabled: true,
     identityKey: "user-1",
     getGroups: async () => ({ records: [] }),
     getPage,
     getConversationId: (record: { id: string }) => record.id,
+    ...options,
   };
-  const hook = renderHook(() => useConversationFolderPages(options));
+  const hook = renderHook(() => useConversationFolderPages(resolvedOptions));
   return {
     ...hook,
     getPage,
@@ -165,4 +166,20 @@ it("本地归档移除后继续展开会补齐页边界，不跳过下一条会�
   await act(() => result.current.loadMore(null));
   expect(result.current.records).toEqual(remaining.slice(0, 15));
   expect(result.current.folders[0]).toMatchObject({ current: 2, total: 17 });
+});
+
+it("指定 pinnedFilter 时给文件夹分页附带置顶筛选", async () => {
+  const { getPage } = createFolderPages({ pinnedFilter: false });
+  await waitFor(() => expect(getPage).toHaveBeenCalled());
+
+  expect(getPage).toHaveBeenCalledWith(
+    expect.objectContaining({ pinned: false }),
+  );
+});
+
+it("未指定 pinnedFilter 时不改变原有分页参数", async () => {
+  const { getPage } = createFolderPages();
+  await waitFor(() => expect(getPage).toHaveBeenCalled());
+
+  expect(getPage.mock.calls[0]?.[0]).not.toHaveProperty("pinned");
 });

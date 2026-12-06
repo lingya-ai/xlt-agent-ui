@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { useEffect, useRef, type ReactNode } from "react";
+import { useForm, useFormState, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useAgentMessages } from "../../i18n/runtime";
+import { ApiError } from "../../api/types";
 import { useFormApiRequest } from "../../api/hooks/use-form-api-request";
-import { useApiRequest } from "../../api/hooks/use-api-request";
 import { Button } from "../../ui/components/button";
 import { Textarea } from "../../ui/components/textarea";
 import {
@@ -29,7 +29,6 @@ interface AgentGoalFormProps {
   onCancel: () => void;
   footerStart?: ReactNode;
   onSubmittingChange?: (submitting: boolean) => void;
-  showSaveAndStart?: boolean;
 }
 
 /** 编辑目标正文；目标创建统一经由聊天 goalMode。 */
@@ -40,7 +39,6 @@ export function AgentGoalForm({
   onCancel,
   footerStart,
   onSubmittingChange,
-  showSaveAndStart = false,
 }: AgentGoalFormProps) {
   const t = useAgentMessages("agent-goal-form");
   const schema = z.object({
@@ -54,9 +52,18 @@ export function AgentGoalForm({
     resolver: zodResolver(schema),
     defaultValues: { objective: initialGoal.objective },
   });
+  const currentScope = useRef(controller.scopeKey);
+  currentScope.current = controller.scopeKey;
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const submitting = useRef(false);
   const savedGoal = useRef(initialGoal);
-  const [starting, setStarting] = useState(false);
+  const { isSubmitting } = useFormState({ control: form.control });
   const objective =
     useWatch({ control: form.control, name: "objective" }) ?? "";
   const request = useFormApiRequest<
@@ -71,51 +78,38 @@ export function AgentGoalForm({
       }),
     {
       form,
+      noticeError: false,
     },
   );
-  const startRequest = useApiRequest(
-    (goal: AgentGoal) => controller.resume(goal),
-    {
-      manual: true,
-      disableErrorNotification: true,
-    },
-  );
-  const submit = async (values: z.infer<typeof schema>, start: boolean) => {
+  const submit = async (values: z.infer<typeof schema>) => {
     if (submitting.current) return;
+    const capturedScope = currentScope.current;
+    const stillCurrent = () =>
+      mounted.current && currentScope.current === capturedScope;
     submitting.current = true;
-    setStarting(start);
     onSubmittingChange?.(true);
     try {
       const goal = await request.runAsync(values);
+      if (!stillCurrent()) return;
       savedGoal.current = goal;
       form.reset(values);
-      if (start) {
-        try {
-          await startRequest.runAsync(goal);
-        } catch {
-          toast.warning(t.savedButStartFailed);
-          return;
-        }
-      }
-      toast.success(start ? t.savedAndStarted : t.saved);
+      toast.success(t.saved);
       onSuccess();
-    } catch {
-      /* 字段错误由表单 Hook 回填，失败保留草稿。 */
+    } catch (failure) {
+      if (
+        stillCurrent() &&
+        !(failure instanceof ApiError && failure.statusCode === 422)
+      )
+        toast.error(t.failed.value, { description: t.refreshHint.value });
     } finally {
       submitting.current = false;
-      setStarting(false);
-      onSubmittingChange?.(false);
+      if (stillCurrent()) {
+        onSubmittingChange?.(false);
+      }
     }
   };
-  const handleSubmit = form.handleSubmit((values) => submit(values, false));
-  const handleSaveAndStart = form.handleSubmit((values) =>
-    submit(values, true),
-  );
-  const loading =
-    form.formState.isSubmitting ||
-    request.loading ||
-    startRequest.loading ||
-    controller.loading;
+  const handleSubmit = form.handleSubmit(submit);
+  const loading = isSubmitting || request.loading || controller.loading;
   return (
     <Form {...form}>
       <form
@@ -156,20 +150,11 @@ export function AgentGoalForm({
             </Button>
             <Button
               type="submit"
-              variant={showSaveAndStart ? "outline" : "default"}
+              variant="default"
               disabled={loading}
             >
-              {loading && !starting ? t.saving : t.save}
+              {loading ? t.saving : t.save}
             </Button>
-            {showSaveAndStart && (
-              <Button
-                type="button"
-                disabled={loading}
-                onClick={handleSaveAndStart}
-              >
-                {loading && starting ? t.savingAndStarting : t.saveAndStart}
-              </Button>
-            )}
           </div>
         </div>
       </form>
