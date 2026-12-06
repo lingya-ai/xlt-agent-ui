@@ -4,7 +4,7 @@
     "method": "POST",
     "path": "/presign",
     "source": "OpenApiChannelChatController.kt",
-    "line": 70,
+    "line": 94,
     "feature": "agent-client",
     "transport": "server"
   },
@@ -13,8 +13,17 @@
     "method": "GET",
     "path": "/config",
     "source": "AbstractAgentsController.kt",
-    "line": 373,
+    "line": 442,
     "feature": "agent-client",
+    "transport": "json"
+  },
+  {
+    "id": "transcribeSpeech",
+    "method": "POST",
+    "path": "/speech/transcriptions",
+    "source": "AbstractAgentsController.kt",
+    "line": 508,
+    "feature": "agent-voice",
     "transport": "json"
   },
   {
@@ -22,7 +31,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/config",
     "source": "AbstractAgentsController.kt",
-    "line": 408,
+    "line": 548,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -31,7 +40,7 @@
     "method": "POST",
     "path": "",
     "source": "AbstractAgentsController.kt",
-    "line": 428,
+    "line": 568,
     "feature": "agent-client",
     "transport": "json"
   },
@@ -40,7 +49,7 @@
     "method": "POST",
     "path": "/conversations/{conversationId}",
     "source": "AbstractAgentsController.kt",
-    "line": 445,
+    "line": 585,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -49,8 +58,71 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/goal",
     "source": "AbstractAgentsController.kt",
-    "line": 958,
+    "line": 1325,
     "feature": "agent-goal",
+    "transport": "json"
+  },
+  {
+    "id": "listConversationSchedules",
+    "method": "GET",
+    "path": "/conversations/{conversationId}/schedules",
+    "source": "AbstractAgentsController.kt",
+    "line": 1335,
+    "feature": "agent-schedules",
+    "transport": "json"
+  },
+  {
+    "id": "getConversationSchedule",
+    "method": "GET",
+    "path": "/conversations/{conversationId}/schedules/{scheduleUk}",
+    "source": "AbstractAgentsController.kt",
+    "line": 1353,
+    "feature": "agent-schedules",
+    "transport": "json"
+  },
+  {
+    "id": "listConversationScheduleFires",
+    "method": "GET",
+    "path": "/conversations/{conversationId}/schedules/{scheduleUk}/fires",
+    "source": "AbstractAgentsController.kt",
+    "line": 1364,
+    "feature": "agent-schedules",
+    "transport": "json"
+  },
+  {
+    "id": "pauseConversationSchedule",
+    "method": "POST",
+    "path": "/conversations/{conversationId}/schedules/{scheduleUk}/pause",
+    "source": "AbstractAgentsController.kt",
+    "line": 1382,
+    "feature": "agent-schedules",
+    "transport": "json"
+  },
+  {
+    "id": "resumeConversationSchedule",
+    "method": "POST",
+    "path": "/conversations/{conversationId}/schedules/{scheduleUk}/resume",
+    "source": "AbstractAgentsController.kt",
+    "line": 1399,
+    "feature": "agent-schedules",
+    "transport": "json"
+  },
+  {
+    "id": "updateConversationSchedule",
+    "method": "PATCH",
+    "path": "/conversations/{conversationId}/schedules/{scheduleUk}",
+    "source": "AbstractAgentsController.kt",
+    "line": 1415,
+    "feature": "agent-schedules",
+    "transport": "json"
+  },
+  {
+    "id": "cancelConversationSchedule",
+    "method": "POST",
+    "path": "/conversations/{conversationId}/schedules/{scheduleUk}/cancel",
+    "source": "AbstractAgentsController.kt",
+    "line": 1438,
+    "feature": "agent-schedules",
     "transport": "json"
   },
   {
@@ -58,7 +130,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/goal/history",
     "source": "AbstractAgentsController.kt",
-    "line": 968,
+    "line": 1455,
     "feature": "agent-goal",
     "transport": "json"
   },
@@ -67,7 +139,7 @@
     "method": "PATCH",
     "path": "/conversations/{conversationId}/goal",
     "source": "AbstractAgentsController.kt",
-    "line": 980,
+    "line": 1467,
     "feature": "agent-goal",
     "transport": "json"
   },
@@ -76,7 +148,7 @@
     "method": "POST",
     "path": "/conversations/{conversationId}/goal/pause",
     "source": "AbstractAgentsController.kt",
-    "line": 991,
+    "line": 1478,
     "feature": "agent-goal",
     "transport": "json"
   },
@@ -85,7 +157,7 @@
     "method": "POST",
     "path": "/conversations/{conversationId}/goal/resume",
     "source": "AbstractAgentsController.kt",
-    "line": 1002,
+    "line": 1489,
     "feature": "agent-goal",
     "transport": "json"
   },
@@ -94,7 +166,7 @@
     "method": "POST",
     "path": "/conversations/{conversationId}/goal/clear",
     "source": "AbstractAgentsController.kt",
-    "line": 1015,
+    "line": 1502,
     "feature": "agent-goal",
     "transport": "json"
   },
@@ -103,7 +175,16 @@
     "method": "DELETE",
     "path": "/conversations/{conversationId}/interrupt",
     "source": "AbstractAgentsController.kt",
-    "line": 1028,
+    "line": 1515,
+    "feature": "agent-conversations",
+    "transport": "json"
+  },
+  {
+    "id": "getExecution",
+    "method": "GET",
+    "path": "/conversations/{conversationId}/execution",
+    "source": "AbstractAgentsController.kt",
+    "line": 1543,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -112,7 +193,7 @@
     "method": "POST",
     "path": "/conversations/{conversationId}/compact",
     "source": "AbstractAgentsController.kt",
-    "line": 1049,
+    "line": 1560,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -121,7 +202,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/context-usage",
     "source": "AbstractAgentsController.kt",
-    "line": 1067,
+    "line": 1578,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -130,7 +211,7 @@
     "method": "GET",
     "path": "/conversations",
     "source": "AbstractAgentsController.kt",
-    "line": 1103,
+    "line": 1615,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -139,7 +220,16 @@
     "method": "GET",
     "path": "/conversations/{conversationId}",
     "source": "AbstractAgentsController.kt",
-    "line": 1113,
+    "line": 1625,
+    "feature": "agent-conversations",
+    "transport": "json"
+  },
+  {
+    "id": "getConversationReferenceCandidates",
+    "method": "GET",
+    "path": "/conversation-reference-candidates",
+    "source": "AbstractAgentsController.kt",
+    "line": 1655,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -148,7 +238,7 @@
     "method": "GET",
     "path": "/conversation-groups",
     "source": "AbstractAgentsController.kt",
-    "line": 1137,
+    "line": 1670,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -157,7 +247,7 @@
     "method": "POST",
     "path": "/conversation-groups",
     "source": "AbstractAgentsController.kt",
-    "line": 1142,
+    "line": 1675,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -166,7 +256,7 @@
     "method": "PATCH",
     "path": "/conversation-groups/{groupId}",
     "source": "AbstractAgentsController.kt",
-    "line": 1152,
+    "line": 1685,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -175,7 +265,7 @@
     "method": "DELETE",
     "path": "/conversation-groups/{groupId}",
     "source": "AbstractAgentsController.kt",
-    "line": 1164,
+    "line": 1697,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -184,7 +274,7 @@
     "method": "PATCH",
     "path": "/conversations/{conversationId}/group",
     "source": "AbstractAgentsController.kt",
-    "line": 1174,
+    "line": 1707,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -193,7 +283,7 @@
     "method": "GET",
     "path": "/conversations/active",
     "source": "AbstractAgentsController.kt",
-    "line": 1193,
+    "line": 1726,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -202,7 +292,7 @@
     "method": "GET",
     "path": "/conversations/unread",
     "source": "AbstractAgentsController.kt",
-    "line": 1200,
+    "line": 1733,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -211,7 +301,7 @@
     "method": "POST",
     "path": "/conversations/activity/query",
     "source": "AbstractAgentsController.kt",
-    "line": 1207,
+    "line": 1740,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -220,7 +310,7 @@
     "method": "PUT",
     "path": "/conversations/{conversationId}/read-receipt",
     "source": "AbstractAgentsController.kt",
-    "line": 1218,
+    "line": 1751,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -229,7 +319,7 @@
     "method": "GET",
     "path": "/conversations/stats",
     "source": "AbstractAgentsController.kt",
-    "line": 1244,
+    "line": 1777,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -238,7 +328,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/title",
     "source": "AbstractAgentsController.kt",
-    "line": 1265,
+    "line": 1798,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -247,7 +337,7 @@
     "method": "PATCH",
     "path": "/conversations/{conversationId}/title",
     "source": "AbstractAgentsController.kt",
-    "line": 1277,
+    "line": 1810,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -256,7 +346,7 @@
     "method": "PATCH",
     "path": "/conversations/{conversationId}/status",
     "source": "AbstractAgentsController.kt",
-    "line": 1291,
+    "line": 1824,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -265,7 +355,7 @@
     "method": "DELETE",
     "path": "/conversations/{conversationId}",
     "source": "AbstractAgentsController.kt",
-    "line": 1304,
+    "line": 1837,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -274,7 +364,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/sql-query-results/{resultId}",
     "source": "AbstractAgentsController.kt",
-    "line": 1324,
+    "line": 1857,
     "feature": "agent-sql",
     "transport": "json"
   },
@@ -283,7 +373,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/sql-query-results/{resultId}/chart-data",
     "source": "AbstractAgentsController.kt",
-    "line": 1338,
+    "line": 1871,
     "feature": "agent-sql",
     "transport": "json"
   },
@@ -292,7 +382,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/sql-query-results/{resultId}/export",
     "source": "AbstractAgentsController.kt",
-    "line": 1350,
+    "line": 1883,
     "feature": "agent-sql",
     "transport": "download"
   },
@@ -301,7 +391,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/messages",
     "source": "AbstractAgentsController.kt",
-    "line": 1366,
+    "line": 1899,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -310,7 +400,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/messages/sync",
     "source": "AbstractAgentsController.kt",
-    "line": 1378,
+    "line": 1911,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -319,7 +409,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/messages/{messageId}",
     "source": "AbstractAgentsController.kt",
-    "line": 1400,
+    "line": 1933,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -328,7 +418,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/async-tasks",
     "source": "AbstractAgentsController.kt",
-    "line": 1412,
+    "line": 1945,
     "feature": "agent-async-tasks",
     "transport": "json"
   },
@@ -337,7 +427,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/async-tasks/sync",
     "source": "AbstractAgentsController.kt",
-    "line": 1424,
+    "line": 1957,
     "feature": "agent-async-tasks",
     "transport": "json"
   },
@@ -346,7 +436,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/async-tasks/{asyncTaskId}",
     "source": "AbstractAgentsController.kt",
-    "line": 1436,
+    "line": 1969,
     "feature": "agent-async-tasks",
     "transport": "json"
   },
@@ -355,7 +445,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/subagents",
     "source": "AbstractAgentsController.kt",
-    "line": 1448,
+    "line": 1981,
     "feature": "agent-subagents",
     "transport": "json"
   },
@@ -364,7 +454,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/subagents/sync",
     "source": "AbstractAgentsController.kt",
-    "line": 1460,
+    "line": 1993,
     "feature": "agent-subagents",
     "transport": "json"
   },
@@ -373,7 +463,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/subagents/{subagentTaskId}",
     "source": "AbstractAgentsController.kt",
-    "line": 1472,
+    "line": 2005,
     "feature": "agent-subagents",
     "transport": "json"
   },
@@ -382,7 +472,34 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/subagents/{subagentTaskId}/result",
     "source": "AbstractAgentsController.kt",
-    "line": 1484,
+    "line": 2017,
+    "feature": "agent-subagents",
+    "transport": "json"
+  },
+  {
+    "id": "getCollaborationChildConversation",
+    "method": "GET",
+    "path": "/conversations/{conversationId}/collaboration/children/{childConversationId}",
+    "source": "AbstractAgentsController.kt",
+    "line": 2029,
+    "feature": "agent-subagents",
+    "transport": "json"
+  },
+  {
+    "id": "getCollaborationChildEventsBatch",
+    "method": "POST",
+    "path": "/conversations/{conversationId}/collaboration/children/{childConversationId}/events/batch",
+    "source": "AbstractAgentsController.kt",
+    "line": 2044,
+    "feature": "agent-subagents",
+    "transport": "json"
+  },
+  {
+    "id": "syncCollaborationChildMessages",
+    "method": "GET",
+    "path": "/conversations/{conversationId}/collaboration/children/{childConversationId}/messages/sync",
+    "source": "AbstractAgentsController.kt",
+    "line": 2062,
     "feature": "agent-subagents",
     "transport": "json"
   },
@@ -391,7 +508,7 @@
     "method": "DELETE",
     "path": "/conversations/{conversationId}/subagents/{subagentTaskId}",
     "source": "AbstractAgentsController.kt",
-    "line": 1496,
+    "line": 2111,
     "feature": "agent-subagents",
     "transport": "json"
   },
@@ -400,7 +517,16 @@
     "method": "DELETE",
     "path": "/conversations/{conversationId}/messages/{messageId}/queue",
     "source": "AbstractAgentsController.kt",
-    "line": 1508,
+    "line": 2123,
+    "feature": "agent-conversations",
+    "transport": "json"
+  },
+  {
+    "id": "updateQueuedMessage",
+    "method": "PATCH",
+    "path": "/conversations/{conversationId}/messages/{messageId}/queue",
+    "source": "AbstractAgentsController.kt",
+    "line": 2139,
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -409,7 +535,7 @@
     "method": "GET",
     "path": "/events",
     "source": "AbstractAgentsController.kt",
-    "line": 1520,
+    "line": 2154,
     "feature": "agent-session",
     "transport": "json"
   },
@@ -418,7 +544,7 @@
     "method": "POST",
     "path": "/events/batch",
     "source": "AbstractAgentsController.kt",
-    "line": 1532,
+    "line": 2166,
     "feature": "agent-session",
     "transport": "json"
   },
@@ -427,7 +553,7 @@
     "method": "POST",
     "path": "/plan/approve",
     "source": "AbstractAgentsController.kt",
-    "line": 1547,
+    "line": 2181,
     "feature": "agent-interactions",
     "transport": "json"
   },
@@ -436,7 +562,7 @@
     "method": "GET",
     "path": "/plan/{planId}/status",
     "source": "AbstractAgentsController.kt",
-    "line": 1569,
+    "line": 2203,
     "feature": "agent-interactions",
     "transport": "json"
   },
@@ -445,7 +571,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/messages/{messageId}/plan/status",
     "source": "AbstractAgentsController.kt",
-    "line": 1587,
+    "line": 2221,
     "feature": "agent-interactions",
     "transport": "json"
   },
@@ -454,7 +580,7 @@
     "method": "GET",
     "path": "/user-input/{questionId}/status",
     "source": "AbstractAgentsController.kt",
-    "line": 1602,
+    "line": 2236,
     "feature": "agent-interactions",
     "transport": "json"
   },
@@ -463,7 +589,7 @@
     "method": "POST",
     "path": "/user-input/answer",
     "source": "AbstractAgentsController.kt",
-    "line": 1628,
+    "line": 2262,
     "feature": "agent-interactions",
     "transport": "json"
   },
@@ -472,7 +598,7 @@
     "method": "POST",
     "path": "/files/pre-signed-url/write",
     "source": "AbstractAgentsController.kt",
-    "line": 1695,
+    "line": 2329,
     "feature": "agent-files",
     "transport": "json"
   },
@@ -481,7 +607,7 @@
     "method": "POST",
     "path": "/files/pre-signed-url/confirm",
     "source": "AbstractAgentsController.kt",
-    "line": 1720,
+    "line": 2354,
     "feature": "agent-files",
     "transport": "json"
   },
@@ -490,7 +616,7 @@
     "method": "POST",
     "path": "/files/contentMd5",
     "source": "AbstractAgentsController.kt",
-    "line": 1734,
+    "line": 2368,
     "feature": "agent-files",
     "transport": "json"
   },
@@ -499,7 +625,7 @@
     "method": "GET",
     "path": "/files/meta/contentMd5",
     "source": "AbstractAgentsController.kt",
-    "line": 1748,
+    "line": 2382,
     "feature": "agent-files",
     "transport": "json"
   },
@@ -508,7 +634,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/files/{fileId}/preview",
     "source": "AbstractAgentsController.kt",
-    "line": 1759,
+    "line": 2393,
     "feature": "agent-files",
     "transport": "json"
   },
@@ -517,7 +643,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/messages/{messageId}/plan-intermediate-files/{fileId}/preview",
     "source": "AbstractAgentsController.kt",
-    "line": 1771,
+    "line": 2405,
     "feature": "agent-interactions",
     "transport": "json"
   },
@@ -526,7 +652,7 @@
     "method": "POST",
     "path": "/knowledge-bases/citations/metadata",
     "source": "AbstractAgentsController.kt",
-    "line": 1789,
+    "line": 2423,
     "feature": "agent-citations",
     "transport": "json"
   },
@@ -535,7 +661,7 @@
     "method": "GET",
     "path": "/knowledge-bases/citations/{citationType}/{referenceId}/metadata",
     "source": "AbstractAgentsController.kt",
-    "line": 1800,
+    "line": 2434,
     "feature": "agent-citations",
     "transport": "json"
   },
@@ -544,7 +670,16 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/workspace/files",
     "source": "AbstractAgentsController.kt",
-    "line": 1810,
+    "line": 2444,
+    "feature": "agent-workspace",
+    "transport": "json"
+  },
+  {
+    "id": "listWorkspaceFileVersions",
+    "method": "GET",
+    "path": "/conversations/{conversationId}/workspace/files/versions",
+    "source": "AbstractAgentsController.kt",
+    "line": 2456,
     "feature": "agent-workspace",
     "transport": "json"
   },
@@ -553,7 +688,7 @@
     "method": "GET",
     "path": "/conversations/{conversationId}/workspace/files/preview",
     "source": "AbstractAgentsController.kt",
-    "line": 1822,
+    "line": 2468,
     "feature": "agent-workspace",
     "transport": "json"
   },

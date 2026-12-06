@@ -12,6 +12,12 @@ export const endpoints = {
     "feature": "agent-client",
     "transport": "json"
   },
+  "transcribeSpeech": {
+    "method": "POST",
+    "path": "/speech/transcriptions",
+    "feature": "agent-voice",
+    "transport": "json"
+  },
   "getConversationConfig": {
     "method": "GET",
     "path": "/conversations/{conversationId}/config",
@@ -34,6 +40,48 @@ export const endpoints = {
     "method": "GET",
     "path": "/conversations/{conversationId}/goal",
     "feature": "agent-goal",
+    "transport": "json"
+  },
+  "listConversationSchedules": {
+    "method": "GET",
+    "path": "/conversations/{conversationId}/schedules",
+    "feature": "agent-schedules",
+    "transport": "json"
+  },
+  "getConversationSchedule": {
+    "method": "GET",
+    "path": "/conversations/{conversationId}/schedules/{scheduleUk}",
+    "feature": "agent-schedules",
+    "transport": "json"
+  },
+  "listConversationScheduleFires": {
+    "method": "GET",
+    "path": "/conversations/{conversationId}/schedules/{scheduleUk}/fires",
+    "feature": "agent-schedules",
+    "transport": "json"
+  },
+  "pauseConversationSchedule": {
+    "method": "POST",
+    "path": "/conversations/{conversationId}/schedules/{scheduleUk}/pause",
+    "feature": "agent-schedules",
+    "transport": "json"
+  },
+  "resumeConversationSchedule": {
+    "method": "POST",
+    "path": "/conversations/{conversationId}/schedules/{scheduleUk}/resume",
+    "feature": "agent-schedules",
+    "transport": "json"
+  },
+  "updateConversationSchedule": {
+    "method": "PATCH",
+    "path": "/conversations/{conversationId}/schedules/{scheduleUk}",
+    "feature": "agent-schedules",
+    "transport": "json"
+  },
+  "cancelConversationSchedule": {
+    "method": "POST",
+    "path": "/conversations/{conversationId}/schedules/{scheduleUk}/cancel",
+    "feature": "agent-schedules",
     "transport": "json"
   },
   "getGoalHistory": {
@@ -72,6 +120,12 @@ export const endpoints = {
     "feature": "agent-conversations",
     "transport": "json"
   },
+  "getExecution": {
+    "method": "GET",
+    "path": "/conversations/{conversationId}/execution",
+    "feature": "agent-conversations",
+    "transport": "json"
+  },
   "compactByConversation": {
     "method": "POST",
     "path": "/conversations/{conversationId}/compact",
@@ -93,6 +147,12 @@ export const endpoints = {
   "getConversationSummary": {
     "method": "GET",
     "path": "/conversations/{conversationId}",
+    "feature": "agent-conversations",
+    "transport": "json"
+  },
+  "getConversationReferenceCandidates": {
+    "method": "GET",
+    "path": "/conversation-reference-candidates",
     "feature": "agent-conversations",
     "transport": "json"
   },
@@ -258,6 +318,24 @@ export const endpoints = {
     "feature": "agent-subagents",
     "transport": "json"
   },
+  "getCollaborationChildConversation": {
+    "method": "GET",
+    "path": "/conversations/{conversationId}/collaboration/children/{childConversationId}",
+    "feature": "agent-subagents",
+    "transport": "json"
+  },
+  "getCollaborationChildEventsBatch": {
+    "method": "POST",
+    "path": "/conversations/{conversationId}/collaboration/children/{childConversationId}/events/batch",
+    "feature": "agent-subagents",
+    "transport": "json"
+  },
+  "syncCollaborationChildMessages": {
+    "method": "GET",
+    "path": "/conversations/{conversationId}/collaboration/children/{childConversationId}/messages/sync",
+    "feature": "agent-subagents",
+    "transport": "json"
+  },
   "cancelConversationSubagent": {
     "method": "DELETE",
     "path": "/conversations/{conversationId}/subagents/{subagentTaskId}",
@@ -266,6 +344,12 @@ export const endpoints = {
   },
   "cancelQueuedMessage": {
     "method": "DELETE",
+    "path": "/conversations/{conversationId}/messages/{messageId}/queue",
+    "feature": "agent-conversations",
+    "transport": "json"
+  },
+  "updateQueuedMessage": {
+    "method": "PATCH",
     "path": "/conversations/{conversationId}/messages/{messageId}/queue",
     "feature": "agent-conversations",
     "transport": "json"
@@ -363,6 +447,12 @@ export const endpoints = {
   "listWorkspaceFiles": {
     "method": "GET",
     "path": "/conversations/{conversationId}/workspace/files",
+    "feature": "agent-workspace",
+    "transport": "json"
+  },
+  "listWorkspaceFileVersions": {
+    "method": "GET",
+    "path": "/conversations/{conversationId}/workspace/files/versions",
     "feature": "agent-workspace",
     "transport": "json"
   },

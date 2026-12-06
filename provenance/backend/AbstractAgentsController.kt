@@ -1,5 +1,8 @@
 package cc.lingya.xiaolingtong.agentruntime
 
+import cc.lingya.xiaolingtong.agentruntime.model.AgentQueueAction
+import cc.lingya.xiaolingtong.agentruntime.model.dto.input.AgentQueueActionInput
+import cc.lingya.xiaolingtong.agentruntime.submission.AgentSubmissionReplay
 import cc.lingya.xiaolingtong.ai.AgentsConversationGroupService
 import cc.lingya.xiaolingtong.ai.AgentsStateMachineFactory
 import cc.lingya.xiaolingtong.ai.ConversationActivityService
@@ -11,28 +14,40 @@ import cc.lingya.xiaolingtong.ai.agents.async_task.AgentAsyncTaskService
 import cc.lingya.xiaolingtong.ai.agents.context.BuiltInToolOptions
 import cc.lingya.xiaolingtong.ai.agents.context.messages.SessionMessageHelper
 import cc.lingya.xiaolingtong.ai.agents.context.state.cancel.CancelReason
+import cc.lingya.xiaolingtong.ai.agents.delegation.AgentDelegation
+import cc.lingya.xiaolingtong.ai.agents.delegation.AgentDelegationBackgroundSubagent
+import cc.lingya.xiaolingtong.ai.agents.delegation.AgentDelegationCollaboration
+import cc.lingya.xiaolingtong.ai.agents.delegation.AgentDelegationContext
+import cc.lingya.xiaolingtong.ai.agents.delegation.AgentDelegationNone
+import cc.lingya.xiaolingtong.ai.agents.delegation.AgentHostDelegationSupport
+import cc.lingya.xiaolingtong.ai.agents.engine.ConversationReference
 import cc.lingya.xiaolingtong.ai.agents.engine.MediaAttachment
 import cc.lingya.xiaolingtong.ai.agents.engine.UserMessage
+import cc.lingya.xiaolingtong.ai.agents.scope.AgentCapability
 import cc.lingya.xiaolingtong.ai.agents.tools.InternalToolFactory
 import cc.lingya.xiaolingtong.ai.agents.tools.askuser.AskUserAnswer
 import cc.lingya.xiaolingtong.ai.agents.tools.askuser.store.AskUserMeta
 import cc.lingya.xiaolingtong.ai.agents.tools.askuser.store.AskUserQuestionStoreService
 import cc.lingya.xiaolingtong.ai.agents.tools.plan.PlanApprovalResult
 import cc.lingya.xiaolingtong.ai.agents.tools.plan.store.PlanApprovalStoreService
-import cc.lingya.xiaolingtong.ai.agents.tools.subagent.SubagentExecutionContext
 import cc.lingya.xiaolingtong.ai.agents.tools.subagent.SubagentTaskQueryService
 import cc.lingya.xiaolingtong.ai.agents.tools.subagent.collaboration.AgentCollaborationService
 import cc.lingya.xiaolingtong.ai.agents.tools.subagent.collaboration.CollaborationExecutionDescriptor
 import cc.lingya.xiaolingtong.ai.agents.tools.workspace.WorkspaceInputFileService
 import cc.lingya.xiaolingtong.ai.agents.tools.workspace.dto.MAX_SEGMENT_BYTES
-import cc.lingya.xiaolingtong.ai.agents.tools.workspace.text.TextFileSupport
+import cc.lingya.xiaolingtong.ai.agents.tools.workspace.text.WorkspaceFileClassifier
 import cc.lingya.xiaolingtong.ai.apps.authoring.model.AuthoringExecutionBinding
 import cc.lingya.xiaolingtong.ai.apps.authoring.model.AuthoringExecutionBindingContext
 import cc.lingya.xiaolingtong.ai.config.AgentGoalProperties
+import cc.lingya.xiaolingtong.ai.config.ConversationScheduleProperties
+import cc.lingya.xiaolingtong.ai.conversation.reference.ConversationReferenceCandidateService
+import cc.lingya.xiaolingtong.ai.conversation.reference.ConversationReferenceInternalConfig
+import cc.lingya.xiaolingtong.ai.conversation.reference.model.ConversationReferenceCandidateOutput
 import cc.lingya.xiaolingtong.ai.model.AgentConversationTypeEnum.SUBAGENT
+import cc.lingya.xiaolingtong.ai.model.AgentExecutionRoute
 import cc.lingya.xiaolingtong.ai.model.AgentExecutionType
-import cc.lingya.xiaolingtong.ai.model.AgentGoalExecutionRoute
 import cc.lingya.xiaolingtong.ai.model.AgentMessageDispatchDisposition
+import cc.lingya.xiaolingtong.ai.model.AgentMessagePlacementIntent
 import cc.lingya.xiaolingtong.ai.model.AgentOptions
 import cc.lingya.xiaolingtong.ai.model.AgentOptionsContext
 import cc.lingya.xiaolingtong.ai.model.AgentsConfigContext
@@ -43,12 +58,18 @@ import cc.lingya.xiaolingtong.ai.model.ChatModelSpec
 import cc.lingya.xiaolingtong.ai.model.ConversationMessageStatus
 import cc.lingya.xiaolingtong.ai.model.EffectiveChatModelSpecContext
 import cc.lingya.xiaolingtong.ai.model.SqlQueryResultExportFormat
+import cc.lingya.xiaolingtong.ai.model.UserMessageTitleSource
 import cc.lingya.xiaolingtong.ai.model.chat.brief.AiChatBriefEvent
+import cc.lingya.xiaolingtong.ai.model.concurrency.AgentMessageAdmission
+import cc.lingya.xiaolingtong.ai.model.concurrency.AgentMessageAdmissionContext
 import cc.lingya.xiaolingtong.ai.model.concurrency.AgentRequestSubmission
 import cc.lingya.xiaolingtong.ai.model.concurrency.AgentRequestSubmissionContext
+import cc.lingya.xiaolingtong.ai.model.concurrency.AgentSubmissionContext
+import cc.lingya.xiaolingtong.ai.model.dto.ConversationExecutionPermit
 import cc.lingya.xiaolingtong.ai.model.dto.input.PlanApprovalInput
 import cc.lingya.xiaolingtong.ai.model.dto.input.UserInputAnswerInput
 import cc.lingya.xiaolingtong.ai.model.dto.output.AgentsConfigOutput
+import cc.lingya.xiaolingtong.ai.model.dto.output.AgentsSpeechConfigOutput
 import cc.lingya.xiaolingtong.ai.model.dto.output.AttachmentExtOutput
 import cc.lingya.xiaolingtong.ai.model.dto.output.DefaultModelOutput
 import cc.lingya.xiaolingtong.ai.model.dto.output.ModelConfigOutput
@@ -66,16 +87,25 @@ import cc.lingya.xiaolingtong.ai.model.input.AgentsConversationTitleInput
 import cc.lingya.xiaolingtong.ai.model.input.AgentsMessageListInput
 import cc.lingya.xiaolingtong.ai.model.input.AiChatEventsBatchInput
 import cc.lingya.xiaolingtong.ai.model.input.AiChatInput
+import cc.lingya.xiaolingtong.ai.model.input.CancelConversationScheduleInput
 import cc.lingya.xiaolingtong.ai.model.input.ConversationActivityBatchInput
 import cc.lingya.xiaolingtong.ai.model.input.ConversationGroupNameInput
 import cc.lingya.xiaolingtong.ai.model.input.ConversationMessageSyncInput
 import cc.lingya.xiaolingtong.ai.model.input.ConversationReadReceiptInput
+import cc.lingya.xiaolingtong.ai.model.input.ConversationReferenceCandidateInput
+import cc.lingya.xiaolingtong.ai.model.input.ConversationReferenceInput
 import cc.lingya.xiaolingtong.ai.model.input.CreateAgentGoalInput
 import cc.lingya.xiaolingtong.ai.model.input.EditAgentGoalInput
+import cc.lingya.xiaolingtong.ai.model.input.EditConversationScheduleCommand
 import cc.lingya.xiaolingtong.ai.model.input.ExcelSqlQueryResultPageInput
+import cc.lingya.xiaolingtong.ai.model.input.PauseConversationScheduleInput
+import cc.lingya.xiaolingtong.ai.model.input.ResumeConversationScheduleInput
+import cc.lingya.xiaolingtong.ai.model.input.SpeechTranscriptionInput
 import cc.lingya.xiaolingtong.ai.model.input.SubagentTaskSyncInput
 import cc.lingya.xiaolingtong.ai.model.input.UpdateConversationGroupInput
+import cc.lingya.xiaolingtong.ai.model.input.UpdateConversationScheduleInput
 import cc.lingya.xiaolingtong.ai.model.input.WorkspaceFileListInput
+import cc.lingya.xiaolingtong.ai.model.input.WorkspaceFileVersionListInput
 import cc.lingya.xiaolingtong.ai.model.output.ActiveConversationsOutput
 import cc.lingya.xiaolingtong.ai.model.output.AgentAsyncTaskOutput
 import cc.lingya.xiaolingtong.ai.model.output.AgentAsyncTaskSyncOutput
@@ -85,47 +115,66 @@ import cc.lingya.xiaolingtong.ai.model.output.AgentGoalOutput
 import cc.lingya.xiaolingtong.ai.model.output.AgentGoalViewOutput
 import cc.lingya.xiaolingtong.ai.model.output.AiChatEventsBatchOutput
 import cc.lingya.xiaolingtong.ai.model.output.AiChatSubmissionOutput
+import cc.lingya.xiaolingtong.ai.model.output.CollaborationChildConversationOutput
+import cc.lingya.xiaolingtong.ai.model.output.CollaborationChildSummaryOutput
 import cc.lingya.xiaolingtong.ai.model.output.ConversationActivityOutput
 import cc.lingya.xiaolingtong.ai.model.output.ConversationConfigOutput
 import cc.lingya.xiaolingtong.ai.model.output.ConversationContextUsageOutput
+import cc.lingya.xiaolingtong.ai.model.output.ConversationExecutionStateOutput
 import cc.lingya.xiaolingtong.ai.model.output.ConversationGroupDeletedOutput
 import cc.lingya.xiaolingtong.ai.model.output.ConversationGroupOutput
 import cc.lingya.xiaolingtong.ai.model.output.ConversationMessageOutput
 import cc.lingya.xiaolingtong.ai.model.output.ConversationMessageSyncOutput
 import cc.lingya.xiaolingtong.ai.model.output.ConversationMetadataOutput
 import cc.lingya.xiaolingtong.ai.model.output.ConversationReadReceiptOutput
+import cc.lingya.xiaolingtong.ai.model.output.ConversationScheduleConfigOutput
+import cc.lingya.xiaolingtong.ai.model.output.ConversationScheduleFirePageOutput
+import cc.lingya.xiaolingtong.ai.model.output.ConversationScheduleOutput
+import cc.lingya.xiaolingtong.ai.model.output.ConversationSchedulePageOutput
 import cc.lingya.xiaolingtong.ai.model.output.ConversationTitleOutput
 import cc.lingya.xiaolingtong.ai.model.output.ExcelSqlChartDatasetOutput
 import cc.lingya.xiaolingtong.ai.model.output.ExcelSqlQueryResultPageOutput
+import cc.lingya.xiaolingtong.ai.model.output.SpeechTranscriptionOutput
 import cc.lingya.xiaolingtong.ai.model.output.SubagentTaskOutput
 import cc.lingya.xiaolingtong.ai.model.output.SubagentTaskResultOutput
 import cc.lingya.xiaolingtong.ai.model.output.SubagentTaskSyncOutput
 import cc.lingya.xiaolingtong.ai.model.output.UnreadConversationsOutput
 import cc.lingya.xiaolingtong.ai.model.output.WorkspaceArtifactListOutput
+import cc.lingya.xiaolingtong.ai.model.output.WorkspaceFileVersionOutput
 import cc.lingya.xiaolingtong.ai.model.queue.AgentExecutorPayload
 import cc.lingya.xiaolingtong.ai.model.queue.EnqueueAgentMessageRequest
 import cc.lingya.xiaolingtong.ai.model.queue.QueuedAgentMessageContext
 import cc.lingya.xiaolingtong.ai.model.queue.QueuedAgentMessageExecution
 import cc.lingya.xiaolingtong.ai.model.queue.QueuedAgentMessageExecutionContext
 import cc.lingya.xiaolingtong.ai.model_provider.model.ChatOptionsContext
+import cc.lingya.xiaolingtong.ai.service.AgentExecutionRouteContext
 import cc.lingya.xiaolingtong.ai.service.AgentExecutorAuthorizationScope
-import cc.lingya.xiaolingtong.ai.service.AgentGoalRouteContext
 import cc.lingya.xiaolingtong.ai.service.AgentGoalService
 import cc.lingya.xiaolingtong.ai.service.AgentMessageQueueService
 import cc.lingya.xiaolingtong.ai.service.AgentRequestConcurrencyService
+import cc.lingya.xiaolingtong.ai.service.ConversationScheduleService
 import cc.lingya.xiaolingtong.ai.service.QueuedAgentMessageExecutor
+import cc.lingya.xiaolingtong.ai.speech.input.SpeechInputAudio
+import cc.lingya.xiaolingtong.ai.speech.input.SpeechInputCommand
+import cc.lingya.xiaolingtong.ai.speech.input.SpeechInputService
 import cc.lingya.xiaolingtong.auth.service.StudioExecutionPurposeAccess
+import cc.lingya.xiaolingtong.common.ControlOperationDeadline
+import cc.lingya.xiaolingtong.common.newTransactional
 import cc.lingya.xiaolingtong.common.transactional
+import cc.lingya.xiaolingtong.common.transactionalAfterCommit
 import cc.lingya.xiaolingtong.common_util.context.execution.StudioExecutionPurposeContext
 import cc.lingya.xiaolingtong.common_util.context.space.CollaborationSpaceContext
 import cc.lingya.xiaolingtong.common_util.context.space.CollaborationSpaceInfo
 import cc.lingya.xiaolingtong.common_util.context.tenant.TenantContext
+import cc.lingya.xiaolingtong.common_util.context.user.UserContext
 import cc.lingya.xiaolingtong.common_util.exception.BadRequestException
 import cc.lingya.xiaolingtong.common_util.exception.ConflictException
 import cc.lingya.xiaolingtong.common_util.exception.ForbiddenException
 import cc.lingya.xiaolingtong.common_util.exception.NotFoundException
 import cc.lingya.xiaolingtong.common_util.exception.NotSupportedException
 import cc.lingya.xiaolingtong.common_util.exception.UnauthorizedException
+import cc.lingya.xiaolingtong.common_util.restful.specification.PageRespMsg
+import cc.lingya.xiaolingtong.common_util.restful.specification.PageRespMsg.Companion.specification
 import cc.lingya.xiaolingtong.common_util.utils.MediaTypeFactory
 import cc.lingya.xiaolingtong.common_util.utils.randomString
 import cc.lingya.xiaolingtong.files.FileService
@@ -143,8 +192,10 @@ import cc.lingya.xiaolingtong.knowledge.model.ReturnedReference
 import cc.lingya.xiaolingtong.knowledge.model.dto.output.CitationMetadataOutput
 import cc.lingya.xiaolingtong.oss.GeneratePreSignedUrlOptions
 import cc.lingya.xiaolingtong.oss.HttpMethod
+import io.github.oshai.kotlinlogging.KotlinLogging
 import jakarta.validation.Valid
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.data.domain.Page
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -153,6 +204,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.util.ClassUtils
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -188,6 +240,8 @@ abstract class AbstractAgentsController(
 
     private companion object {
 
+        val logger = KotlinLogging.logger {}
+
         const val MAX_ATTACHMENT_COUNT = 10
         const val MAX_ATTACHMENT_NAME_ATTEMPTS = 16
         const val ATTACHMENT_NAME_SUFFIX_LENGTH = 8
@@ -198,6 +252,22 @@ abstract class AbstractAgentsController(
 
     @Autowired
     private var requestConcurrency: AgentRequestConcurrencyService? = null
+
+    /**
+     * 调用方提交幂等键的回放能力。
+     *
+     * 可空：`agent-runtime` 的部分测试上下文不装配它；未装配时"带键提交"退化为普通提交
+     * （即不提供跨请求幂等），不影响任何不带键的既有入口。
+     */
+    @Autowired
+    private var submissionReplay: AgentSubmissionReplay? = null
+
+    /** 当前入口是否开放输入框语音输入；默认关闭，需宿主显式覆写开启。 */
+    protected open val speechInputEnabled: Boolean = false
+
+    /** 输入框语音转写能力；未装配时 `/config` 不下发语音入口。 */
+    @Autowired
+    private var speechInputService: SpeechInputService? = null
 
     @Autowired
     protected lateinit var studioExecutionPurposeAccess: StudioExecutionPurposeAccess
@@ -226,6 +296,10 @@ abstract class AbstractAgentsController(
     @Autowired
     protected lateinit var agentsConversationGroupService: AgentsConversationGroupService
 
+    /** 会话引用候选：与工具读取共用同一可见性规则。 */
+    @Autowired
+    protected lateinit var conversationReferenceCandidateService: ConversationReferenceCandidateService
+
     @Autowired
     protected lateinit var agentsStateMachineFactory: AgentsStateMachineFactory
 
@@ -243,6 +317,12 @@ abstract class AbstractAgentsController(
 
     @Autowired
     protected lateinit var agentGoalService: AgentGoalService
+
+    @Autowired
+    protected lateinit var conversationScheduleService: ConversationScheduleService
+
+    @Autowired
+    protected lateinit var conversationScheduleProperties: ConversationScheduleProperties
 
     @Autowired
     protected lateinit var goalTransactionManager: PlatformTransactionManager
@@ -289,40 +369,29 @@ abstract class AbstractAgentsController(
     protected open fun assertCitationAccess(references: List<ReturnedReference>) = Unit
 
     /**
-     * 根据业务 id 与对话 id 获取智能体实例
+     * 根据统一请求获取智能体实例。
      *
-     * @param pathVariables 路径变量参数
-     * @param conversationId 对话 id，非空
-     * @param conversationIdSource 会话 ID 来源，底层可据此区分新建会话与历史会话
-     * @return 智能体实例
+     * 宿主必须用 [AgentsResolutionRequest.conversation] 区分业务会话与执行会话。
      */
-    protected abstract fun getAgents(
-        pathVariables: Map<String, String>,
-        conversationId: String,
-        conversationIdSource: ConversationIdSource,
-        chatModelSpec: ChatModelSpec? = null,
-    ): AgentHandle
+    protected abstract fun getAgents(request: AgentsResolutionRequest): AgentHandle
+
+    /**
+     * 宿主声明的委派能力上限。
+     *
+     * 内核在构造 [AgentsResolutionRequest] 时读取并透传；宿主不得据此做业务分支。
+     */
+    open val delegationSupport: AgentHostDelegationSupport = AgentHostDelegationSupport.ALL
 
     /**
      * 创建聊天 Agent，并返回本轮实际采用的模型配置。
      *
      * 默认实现适用于直接使用请求模型或当前默认模型的入口；运行时会忽略、冻结或规范化请求配置的入口应覆写本方法。
      */
-    protected fun getAgentsForChat(
-        pathVariables: Map<String, String>,
-        conversationId: String,
-        conversationIdSource: ConversationIdSource,
-        chatModelSpec: ChatModelSpec?,
-    ): ResolvedChatAgents {
-        val effectiveModel = chatModelSpec ?: getAgentsConfigContext(pathVariables).defaultModel as? ChatModelSpec
+    protected open fun getAgentsForChat(request: AgentsResolutionRequest): ResolvedChatAgents {
+        val effectiveModel =
+            request.chatModelSpec ?: getAgentsConfigContext(request.pathVariables).defaultModel as? ChatModelSpec
         return ResolvedChatAgents(
-            handle =
-            getAgents(
-                pathVariables = pathVariables,
-                conversationId = conversationId,
-                conversationIdSource = conversationIdSource,
-                chatModelSpec = chatModelSpec,
-            ),
+            handle = getAgents(request),
             chatModelSpec = effectiveModel,
         )
     }
@@ -378,6 +447,8 @@ abstract class AbstractAgentsController(
 
         val modelKeyGroups = getModelKeyGroupOutputs(pathVariables, context)
 
+        val speech = resolveSpeechConfig(pathVariables)
+
         return AgentsConfigOutput(
             modelConfig =
             ModelConfigOutput(
@@ -397,7 +468,76 @@ abstract class AbstractAgentsController(
                 supported = true,
                 continuationEnabled = true,
             ),
+            conversationSchedule =
+            ConversationScheduleConfigOutput(
+                supported = isConversationScheduleSupported(pathVariables),
+            ),
+            speech = speech,
+            asrConfigId = speech?.asrConfigId,
         )
+    }
+
+    /**
+     * 解析当前入口的语音输入能力。
+     *
+     * 入口未开放、租户未配置或 ASR 配置不可用时返回 null，调用方隐藏语音入口；
+     * 本方法不抛业务异常，避免 `/config` 因 ASR 配置问题整体失败。
+     */
+    private fun resolveSpeechConfig(pathVariables: Map<String, String>): AgentsSpeechConfigOutput? {
+        if (!speechInputEnabled) return null
+        val service = speechInputService ?: return null
+        val spaceId = pathVariables["spaceId"]?.toLongOrNull()
+            ?: CollaborationSpaceContext.getOrNull()?.spaceId
+        val config = service.resolveCurrentConfig(TenantContext.getTenantId(), spaceId) ?: return null
+        return AgentsSpeechConfigOutput(
+            asrConfigId = config.asrConfigId,
+            provider = config.provider.name,
+            maxDurationMillis = config.maxDurationMillis,
+            maxFileSizeBytes = config.maxFileSizeBytes,
+            supportedLanguages = config.supportedLanguages,
+        )
+    }
+
+    /**
+     * 录音转文字。
+     *
+     * 只接收已上传到 `files` 模块的文件 ID，不接收文件内容；宿主未开放入口时按 404 处理。
+     * 文件归属由服务层校验（同租户、同创建者、仍在时间窗口内），宿主可通过
+     * [assertAttachmentAccess] 追加更严格的文件访问校验。
+     */
+    @PostMapping("/speech/transcriptions")
+    fun transcribeSpeech(
+        @PathVariable pathVariables: Map<String, String>,
+        @Valid @RequestBody input: SpeechTranscriptionInput,
+    ): SpeechTranscriptionOutput {
+        if (!speechInputEnabled) {
+            throw NotFoundException("speech.disabled", "当前入口未开放语音输入")
+        }
+        val service = speechInputService
+            ?: throw NotFoundException("speech.disabled", "当前入口未开放语音输入")
+        parseAgentsIdentity(pathVariables)
+        assertAttachmentAccess(input.fileId)
+        val user = UserContext.getAuthenticatedUser()
+        val spaceId = pathVariables["spaceId"]?.toLongOrNull()
+            ?: CollaborationSpaceContext.getOrNull()?.spaceId
+        val command = SpeechInputCommand(
+            tenantId = TenantContext.getTenantId(),
+            requesterId = user.userId,
+            fileId = input.fileId,
+            asrConfigId = input.asrConfigId,
+            clientRequestId = input.clientRequestId,
+            audio = SpeechInputAudio(
+                format = input.audio.format,
+                channels = input.audio.channels,
+                sampleRateHz = input.audio.sampleRateHz,
+                durationMillis = input.audio.durationMillis,
+                sizeBytes = input.audio.sizeBytes,
+            ),
+            language = input.language,
+            waitMillis = input.waitMillis,
+            spaceId = spaceId,
+        )
+        return SpeechTranscriptionOutput.from(service.transcribe(command))
     }
 
     /**
@@ -454,6 +594,17 @@ abstract class AbstractAgentsController(
         input = input,
     )
 
+    // 在调用方幂等键上下文内执行：上下文只在这里与直连 claim 处设置，
+    // 既不进两个 `fun` 入口的方法体，也不必把 `doChat` 的 500+ 行函数体抽出去。
+    // 未带键（Web/OpenAPI/Portal/Studio）时直接执行，不产生上下文，行为与改造前一致。
+    private fun <R> withClientMessageId(clientMessageId: String?, block: () -> R): R {
+        return if (clientMessageId == null) {
+            block()
+        } else {
+            AgentSubmissionContext.runWithContext(clientMessageId) { block() }
+        }
+    }
+
     /**
      * 接纳一条用户消息，并在直接执行与持久排队之间完成统一调度。
      *
@@ -465,6 +616,9 @@ abstract class AbstractAgentsController(
      * 历史会话会在创建 Agent 或写入队列前校验身份归属，保证直接执行和排队执行使用相同的访问边界。
      *
      * `goalMode=true` 的消息在接纳阶段创建目标：排队期间控制面即可查询到目标，执行路由与聊天入口一致。
+     *
+     * `input.clientMessageId` 非空时：先按键回放既有回合；未命中则在直连分支内 claim（会话与消息行
+     * 同一事务），排队路径由 `submitQueuedMessage` 内部同步写入，两条路径都带上幂等键。
      *
      * @param conversationIdSource 会话 ID 来源；历史会话必须已存在且属于当前 Agent 身份
      * @return 服务端接纳后的权威消息 ID、调度结果和公开状态
@@ -486,8 +640,24 @@ abstract class AbstractAgentsController(
         if (conversationIdSource == ConversationIdSource.HISTORY) {
             agentsConversationService.assertConversationBelongsToIdentity(identityMo, conversationId)
         }
+        // 调用方幂等键命中既有回合：直接回放，不再产生第二个回合。
+        // 位置在会话归属校验之后：跨身份的键复用只能得到 409，不给出键探测面。
+        input.clientMessageId?.let { clientMessageId ->
+            submissionReplay?.replayOrNull(
+                identity = identityMo,
+                conversationId = conversationId,
+                conversationIdSource = conversationIdSource,
+                clientMessageId = clientMessageId,
+            )?.let { return it }
+        }
+        applyRequestedConversationGroup(
+            identity = identityMo,
+            conversationId = conversationId,
+            conversationIdSource = conversationIdSource,
+            input = input,
+        )
         input.files.orEmpty().forEach { assertAttachmentAccess(it.id) }
-        val userMessage = buildUserMessage(conversationId, input)
+        val userMessage = buildUserMessage(identityMo, conversationId, input)
         val agentOptions = getAgentOptions(pathVariables, input).copy(planMode = input.planMode)
 
         val messageId = SessionMessageHelper.generateMessageId()
@@ -496,58 +666,111 @@ abstract class AbstractAgentsController(
                 ?: AgentRequestSubmission(conversationId, messageId, null)
         try {
             return AgentRequestSubmissionContext.runWithContext(submission) {
-                val binding = prepareExecutionBinding(
-                    pathVariables = pathVariables,
-                    identity = identityMo,
-                    conversationId = conversationId,
-                    conversationIdSource = conversationIdSource,
-                    messageId = messageId,
-                    requestedChatModelSpec = input.chatModelSpec,
-                )
-                binding?.let { requireBindingSource(it, pathVariables, conversationId) }
-                val authoringPayload = binding?.let {
-                    buildQueuedControllerPayload(
+                val binding =
+                    prepareExecutionBinding(
                         pathVariables = pathVariables,
-                        requestedChatModelSpec = it.effectiveModel,
-                        agentOptions = agentOptions,
-                        authoringBinding = it,
-                    )
-                }
-                // 目标必须在消息被接纳前建立：直接执行与排队恢复都不会再创建第二个目标。
-                if (input.goalMode == true) {
-                    createGoalForMessage(
-                        pathVariables = pathVariables,
+                        identity = identityMo,
                         conversationId = conversationId,
                         conversationIdSource = conversationIdSource,
-                        objective = input.query,
-                        executorPayload = authoringPayload,
+                        messageId = messageId,
+                        requestedChatModelSpec = input.chatModelSpec,
                     )
-                }
+                binding?.let { requireBindingSource(it, pathVariables, conversationId) }
+                val authoringPayload =
+                    binding?.let {
+                        buildQueuedControllerPayload(
+                            pathVariables = pathVariables,
+                            requestedChatModelSpec = it.effectiveModel,
+                            agentOptions = agentOptions,
+                            authoringBinding = it,
+                        )
+                    }
                 // 已有积压时即使租约短暂空闲也必须继续排队，否则新消息可能越过已接纳的队首。
                 if (agentMessageQueueService.shouldQueueNewMessage(conversationId)) {
-                    return@runWithContext submitQueuedMessage(
-                        pathVariables = pathVariables,
-                        identity = identityMo,
-                        conversationId = conversationId,
-                        input = input,
-                        userMessage = userMessage,
-                        agentOptions = agentOptions,
-                        executorPayload = authoringPayload,
-                    )
+                    return@runWithContext withClientMessageId(input.clientMessageId) {
+                        submitQueuedMessage(
+                            pathVariables = pathVariables,
+                            identity = identityMo,
+                            conversationId = conversationId,
+                            input = input,
+                            userMessage = userMessage,
+                            agentOptions = agentOptions,
+                            executorPayload = authoringPayload,
+                            conversationIdSource = conversationIdSource,
+                        )
+                    }
                 }
 
+                // 直连分支 claim：把调用方幂等键落到本回合的消息行上。
+                // 会话与消息行必须同一事务——并发重投时冲突回滚会一起带走会话，不留孤儿会话。
+                // 排队分支不在此 claim：它由 submitQueuedMessage 内部同步写入。
+                input.clientMessageId?.let { clientMessageId ->
+                    try {
+                        AgentSubmissionContext.runWithContext(clientMessageId) {
+                            newTransactional {
+                                agentsConversationService.getOrCreateConversation(
+                                    identity = identityMo,
+                                    conversationId = conversationId,
+                                    firstUserMessage = UserMessageTitleSource.of(userMessage),
+                                )
+                                agentsConversationService.createQueuedMessage(
+                                    conversationId = conversationId,
+                                    messageId = messageId,
+                                    userMessage = userMessage,
+                                    requestedChatModelSpec = binding?.effectiveModel ?: input.chatModelSpec,
+                                    executionType = AgentExecutionType.USER_MESSAGE,
+                                )
+                            }
+                        }
+                    } catch (error: DataIntegrityViolationException) {
+                        // 并发首条或重复提交：另一请求已写入 claim，新事务回读后回放。
+                        val replayed =
+                            submissionReplay?.replayOrNull(
+                                identity = identityMo,
+                                conversationId = conversationId,
+                                conversationIdSource = conversationIdSource,
+                                clientMessageId = clientMessageId,
+                            )
+                        if (replayed != null) {
+                            return@runWithContext replayed
+                        }
+                        throw error
+                    }
+                }
                 val executeDirect = {
-                    executeChat(
-                        identity = identityMo,
-                        pathVariables = pathVariables,
-                        conversationId = conversationId,
-                        conversationIdSource = conversationIdSource,
-                        requestedChatModelSpec = binding?.effectiveModel ?: input.chatModelSpec,
-                        agentOptions = agentOptions,
-                        userMessage = userMessage,
-                        authoringBinding = binding,
-                        executorPayloadOverride = authoringPayload,
-                    )
+                    val admission =
+                        object : AgentMessageAdmission {
+
+                            override fun onAcquired(permit: ConversationExecutionPermit) {
+                                if (input.goalMode != true || permit.conversationId != conversationId ||
+                                    permit.messageId != messageId || permit.tenantId != TenantContext.getTenantId() ||
+                                    permit.executionType != AgentExecutionType.USER_MESSAGE
+                                ) {
+                                    return
+                                }
+                                createGoalForMessage(
+                                    pathVariables = pathVariables,
+                                    conversationId = conversationId,
+                                    conversationIdSource = conversationIdSource,
+                                    objective = input.query,
+                                    executorPayload =
+                                    AgentExecutionRouteContext.getOrNull()?.executorPayload ?: authoringPayload,
+                                )
+                            }
+                        }
+                    AgentMessageAdmissionContext.runWithContext(admission) {
+                        executeChat(
+                            identity = identityMo,
+                            pathVariables = pathVariables,
+                            conversationId = conversationId,
+                            conversationIdSource = conversationIdSource,
+                            requestedChatModelSpec = binding?.effectiveModel ?: input.chatModelSpec,
+                            agentOptions = agentOptions,
+                            userMessage = userMessage,
+                            authoringBinding = binding,
+                            executorPayloadOverride = authoringPayload,
+                        )
+                    }
                 }
                 val response =
                     try {
@@ -559,16 +782,21 @@ abstract class AbstractAgentsController(
                         }
                     } catch (error: ConflictException) {
                         // 预检查不是原子门禁；只有租约冲突可以转为排队，避免吞掉权限或资源状态冲突。
-                        if (error.businessMessage.getCode() == "conversation.execution.running") {
-                            return@runWithContext submitQueuedMessage(
-                                pathVariables = pathVariables,
-                                identity = identityMo,
-                                conversationId = conversationId,
-                                input = input,
-                                userMessage = userMessage,
-                                agentOptions = agentOptions,
-                                executorPayload = authoringPayload,
-                            )
+                        if (error.businessMessage.getCode() in
+                            setOf("conversation.execution.running", "conversation.execution.handoff_pending")
+                        ) {
+                            return@runWithContext withClientMessageId(input.clientMessageId) {
+                                submitQueuedMessage(
+                                    pathVariables = pathVariables,
+                                    identity = identityMo,
+                                    conversationId = conversationId,
+                                    input = input,
+                                    userMessage = userMessage,
+                                    agentOptions = agentOptions,
+                                    executorPayload = authoringPayload,
+                                    conversationIdSource = conversationIdSource,
+                                )
+                            }
                         }
                         throw error
                     }
@@ -586,6 +814,13 @@ abstract class AbstractAgentsController(
 
     /** 校验本条消息的模式组合；计划模式与目标模式互斥，不能在同一条消息上同时开启。 */
     private fun assertChatInputModes(input: AiChatInput) {
+        // 目标模式以正文为目标描述：只有附件时没有可创建的 objective。
+        if (input.goalMode == true && input.query.isBlank()) {
+            throw BadRequestException("ai.chat.goal_objective_required", "开启目标模式时需要输入目标内容")
+        }
+        if (input.goalMode == true && input.query.trim().length > MAX_GOAL_OBJECTIVE_LENGTH) {
+            throw BadRequestException("ai.agent_goal.objective_too_long", "目标内容长度不能超过 $MAX_GOAL_OBJECTIVE_LENGTH")
+        }
         if (input.planMode == true && input.goalMode == true) {
             throw BadRequestException(
                 "ai.chat.mode_conflict",
@@ -597,7 +832,7 @@ abstract class AbstractAgentsController(
     /**
      * 以本条人类消息正文创建一个新目标。
      *
-     * 创建发生在消息接纳阶段：排队期间控制面即可查询到目标，恢复执行时也不会重复创建。
+     * 排队时与队列接纳同事务创建；直接执行时取得真实租约后创建，恢复执行不会重复创建。
      * 新会话先建立会话再创建目标，避免出现找不到所属会话的当前目标；两步同事务，
      * 创建失败时不会遗留空会话。执行路由复用聊天入口，目标轮才能跨实例回到同一入口。
      *
@@ -610,21 +845,22 @@ abstract class AbstractAgentsController(
         objective: String,
         executorPayload: AgentExecutorPayload?,
     ) {
-        if (objective.length > MAX_GOAL_OBJECTIVE_LENGTH) {
+        if (objective.trim().length > MAX_GOAL_OBJECTIVE_LENGTH) {
             throw BadRequestException(
                 "ai.agent_goal.objective_too_long",
                 "目标内容长度不能超过 $MAX_GOAL_OBJECTIVE_LENGTH",
             )
         }
-        val goalInput = CreateAgentGoalInput(objective = objective)
+        val goalInput = CreateAgentGoalInput(objective = objective.trim())
         transactional(transactionManager = goalTransactionManager) {
             if (conversationIdSource == ConversationIdSource.GENERATED) {
                 prepareGoalConversation(pathVariables, conversationId, goalInput)
             }
-            AgentGoalRouteContext.runWithContext(
-                AgentGoalExecutionRoute(
+            AgentExecutionRouteContext.runWithContext(
+                AgentExecutionRoute(
                     executorKey = executorKey(),
-                    executorPayload = executorPayload ?: buildQueuedControllerPayload(
+                    executorPayload =
+                    executorPayload ?: buildQueuedControllerPayload(
                         pathVariables = pathVariables,
                         requestedChatModelSpec = null,
                         agentOptions = AgentOptions(),
@@ -641,7 +877,21 @@ abstract class AbstractAgentsController(
      *
      * 排队消息会在认领它的实例调用该钩子，因此跨实例路由等状态不会提前写到接纳请求所在实例。
      */
-    protected open fun beforeChatExecution(pathVariables: Map<String, String>, conversationId: String,) = Unit
+    protected open fun beforeChatExecution(request: AgentsResolutionRequest) = Unit
+
+    /**
+     * 在宿主执行回合期间包裹整个聊天调用。
+     *
+     * 与 [beforeChatExecution] 的区别：本钩子的作用域覆盖 `agent.chatStream`，用于绑定"只在执行期间
+     * 有效"的上下文（例如渠道上下文）。[beforeChatExecution] 返回后上下文即失效，不能替代本钩子。
+     *
+     * 默认直接执行，不引入任何上下文；需要渠道能力的宿主覆写本方法。
+     *
+     * @param request 与 [beforeChatExecution] 相同的解析请求
+     * @param block 真正的执行体
+     * @return 执行结果
+     */
+    protected open fun <T> aroundChatExecution(request: AgentsResolutionRequest, block: () -> T): T = block()
 
     /**
      * 使用 Spring 代理背后的 Controller 类名作为持久执行器键。
@@ -668,7 +918,7 @@ abstract class AbstractAgentsController(
                     snapshot.childMessageId == execution.messageId,
             ) { "子任务快照与队列不一致" }
             require(command.collaboration == null) { "一次性子任务不能携带协作描述" }
-            SubagentExecutionContext.runWithContext(snapshot) {
+            AgentDelegationContext.runWithContext(AgentDelegationBackgroundSubagent(snapshot)) {
                 executeQueuedMessageInContext(execution, collaboration = null)
             }
         } else {
@@ -692,7 +942,15 @@ abstract class AbstractAgentsController(
             require(command.collaboration == null || collaboration != null) {
                 "协作恢复载荷没有通过服务端授权"
             }
-            executeQueuedMessageInContext(execution, collaboration)
+            val delegation =
+                if (collaboration != null) {
+                    AgentDelegationCollaboration(collaboration)
+                } else {
+                    AgentDelegationNone
+                }
+            AgentDelegationContext.runWithContext(delegation) {
+                executeQueuedMessageInContext(execution, collaboration)
+            }
         }
     }
 
@@ -774,15 +1032,17 @@ abstract class AbstractAgentsController(
         userMessage: UserMessage,
         agentOptions: AgentOptions,
         executorPayload: AgentExecutorPayload?,
+        conversationIdSource: ConversationIdSource = ConversationIdSource.HISTORY,
     ): AiChatSubmissionOutput {
         val messageId = AgentRequestSubmissionContext.getOrNull()?.messageId ?: SessionMessageHelper.generateMessageId()
         val requestedModel = executorPayload?.requestedChatModelSpec ?: input.chatModelSpec
-        val payload = executorPayload ?: buildQueuedControllerPayload(
-            pathVariables = pathVariables,
-            requestedChatModelSpec = requestedModel,
-            agentOptions = agentOptions,
-        )
-        return agentMessageQueueService.submit(
+        val payload =
+            executorPayload ?: buildQueuedControllerPayload(
+                pathVariables = pathVariables,
+                requestedChatModelSpec = requestedModel,
+                agentOptions = agentOptions,
+            )
+        val request =
             EnqueueAgentMessageRequest(
                 identity = identity,
                 conversationId = conversationId,
@@ -791,9 +1051,42 @@ abstract class AbstractAgentsController(
                 requestedChatModelSpec = requestedModel,
                 executorKey = executorKey(),
                 executorPayload = payload,
-            ),
-        )
+                placementIntent = resolvePlacementIntent(input),
+            )
+        if (input.goalMode != true) return agentMessageQueueService.submit(request)
+        val accepted =
+            transactional(transactionManager = goalTransactionManager) {
+                createGoalForMessage(
+                    pathVariables = pathVariables,
+                    conversationId = conversationId,
+                    conversationIdSource = conversationIdSource,
+                    objective = input.query,
+                    executorPayload = payload,
+                )
+                agentMessageQueueService.enqueue(request)
+            }
+        val tenantId = TenantContext.getTenantId()
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            transactionalAfterCommit { agentMessageQueueService.scheduleAdvance(tenantId, conversationId) }
+        } else {
+            agentMessageQueueService.scheduleAdvance(tenantId, conversationId)
+        }
+        return accepted
     }
+
+    /**
+     * 解析本条消息的提交位置意图。
+     *
+     * 计划模式与目标模式需要独立回合才能真正生效，插入当前执行无法承载这两种语义，因此一律
+     * 降级为普通排队；其余情况沿用请求里的意图，缺省即排队。真正的插入判定仍由队列服务按
+     * 会话运行态与条件更新裁决。
+     */
+    private fun resolvePlacementIntent(input: AiChatInput): AgentMessagePlacementIntent =
+        if (input.planMode == true || input.goalMode == true) {
+            AgentMessagePlacementIntent.QUEUE
+        } else {
+            input.placement ?: AgentMessagePlacementIntent.QUEUE
+        }
 
     /**
      * 在完整请求上下文中启动一次标准 Agent 流式执行。
@@ -812,14 +1105,18 @@ abstract class AbstractAgentsController(
         executorPayloadOverride: AgentExecutorPayload? = null,
         authoringBinding: AuthoringExecutionBinding? = executorPayloadOverride?.authoringBinding,
     ): AiChatStreamResponse {
-        authoringBinding?.let { requireBindingSource(it, pathVariables, conversationId) }
+        authoringBinding?.let { requireBindingSource(it, pathVariables, businessConversationId(conversationId)) }
+        val resolution =
+            resolutionRequest(
+                pathVariables = pathVariables,
+                executionConversationId = conversationId,
+                conversationIdSource = conversationIdSource,
+                chatModelSpec = requestedChatModelSpec,
+            )
         val resolve = {
             resolveChatAgents(
                 identity = identity,
-                pathVariables = pathVariables,
-                conversationId = conversationId,
-                conversationIdSource = conversationIdSource,
-                chatModelSpec = requestedChatModelSpec,
+                request = resolution,
             )
         }
         val resolvedAgents =
@@ -830,16 +1127,16 @@ abstract class AbstractAgentsController(
             }
         val handle =
             try {
-                when {
-                    SubagentExecutionContext.getOrNull() != null -> {
+                when (val delegation = AgentDelegationContext.getOrNull()) {
+                    is AgentDelegationBackgroundSubagent -> {
                         RestoredSubagentHandle(
                             resolvedAgents.handle,
-                            requireNotNull(SubagentExecutionContext.getOrNull()),
+                            delegation.snapshot,
                         )
                     }
 
-                    collaboration != null -> {
-                        RestoredCollaborationHandle(resolvedAgents.handle, collaboration)
+                    is AgentDelegationCollaboration -> {
+                        RestoredCollaborationHandle(resolvedAgents.handle, delegation.descriptor)
                     }
 
                     else -> {
@@ -851,37 +1148,48 @@ abstract class AbstractAgentsController(
                 throw error
             }
         return AgentHandleExecution(handle).execute { agent ->
-            beforeChatExecution(pathVariables, conversationId)
-            val executionRoute =
-                AgentAsyncTaskExecutionRoute(
-                    executorKey = executorKey(),
-                    // 异步完成通知必须恢复任务创建时实际使用的模型，不能在未来重新解析可能已经变化的默认模型。
-                    executorPayload =
+            aroundChatExecution(resolution) {
+                beforeChatExecution(resolution)
+                val basePayload =
                     executorPayloadOverride ?: buildQueuedControllerPayload(
                         pathVariables = pathVariables,
                         requestedChatModelSpec = resolvedAgents.chatModelSpec,
                         agentOptions = agentOptions,
                         authoringBinding = authoringBinding,
-                    ),
-                )
-            AgentAsyncTaskExecutionContext.runWithContext(executionRoute) {
-                AgentsConversationIdentityContext.runWithContext(identity) {
-                    EffectiveChatModelSpecContext.runWithContext(resolvedAgents.chatModelSpec) {
-                        ChatOptionsContext.runWithContext(requestedChatModelSpec) {
-                            AgentOptionsContext.runWithContext(agentOptions) {
-                                // 目标领域需要知道可恢复的执行入口，才能在创建后跨实例唤醒目标轮。
-                                // 这里复用同一条执行路由，避免出现第二份路由定义。
-                                AgentGoalRouteContext.runWithContext(
-                                    AgentGoalExecutionRoute(
-                                        executorKey = executionRoute.executorKey,
-                                        executorPayload = executionRoute.executorPayload,
-                                    ),
-                                ) {
-                                    if (authoringBinding == null) {
-                                        agent.chatStream(userMessage)
-                                    } else {
-                                        AuthoringExecutionBindingContext.runWithContext(authoringBinding) {
+                    )
+                // 已冻结的额度优先：协作轮次与子任务轮次从队列恢复时不能被当前 Agent 配置覆盖。
+                val frozenQuota = resolvedAgents.handle.agent.delegationQuota
+                val executionPayload =
+                    if (basePayload.delegationQuota != null || frozenQuota == null) {
+                        basePayload
+                    } else {
+                        basePayload.copy(delegationQuota = frozenQuota)
+                    }
+                val executionRoute =
+                    AgentAsyncTaskExecutionRoute(
+                        executorKey = executorKey(),
+                        // 异步完成通知必须恢复任务创建时实际使用的模型，不能在未来重新解析可能已经变化的默认模型。
+                        executorPayload = executionPayload,
+                    )
+                AgentAsyncTaskExecutionContext.runWithContext(executionRoute) {
+                    AgentsConversationIdentityContext.runWithContext(identity) {
+                        EffectiveChatModelSpecContext.runWithContext(resolvedAgents.chatModelSpec) {
+                            ChatOptionsContext.runWithContext(requestedChatModelSpec) {
+                                AgentOptionsContext.runWithContext(agentOptions) {
+                                    // 目标领域需要知道可恢复的执行入口，才能在创建后跨实例唤醒目标轮。
+                                    // 这里复用同一条执行路由，避免出现第二份路由定义。
+                                    AgentExecutionRouteContext.runWithContext(
+                                        AgentExecutionRoute(
+                                            executorKey = executionRoute.executorKey,
+                                            executorPayload = executionRoute.executorPayload,
+                                        ),
+                                    ) {
+                                        if (authoringBinding == null) {
                                             agent.chatStream(userMessage)
+                                        } else {
+                                            AuthoringExecutionBindingContext.runWithContext(authoringBinding) {
+                                                agent.chatStream(userMessage)
+                                            }
                                         }
                                     }
                                 }
@@ -923,19 +1231,59 @@ abstract class AbstractAgentsController(
         agentsConversationService.assertConversationBelongsToIdentity(identity, conversationId)
     }
 
+    /**
+     * 宿主是否开放会话日程控制面。
+     *
+     * 默认关闭（白名单）：Web/OpenAPI 渠道、Portal 定时任务与分享入口不暴露该能力，
+     * 只有明确的 Studio/Portal UI 宿主覆写为 `true`。关闭时所有日程路由返回 404。
+     */
+    protected open val supportsConversationScheduleControl: Boolean
+        get() = false
+
+    /**
+     * 当前入口是否可使用会话日程。
+     *
+     * 默认按“入口开放控制面 + 全局开关”判定；装配结果与上述不一致的宿主覆写本方法，
+     * 例如按 Agent 定义的实际工具集判断是否绑定 `conversation_schedule`。
+     */
+    protected open fun isConversationScheduleSupported(pathVariables: Map<String, String>): Boolean =
+        supportsConversationScheduleControl && conversationScheduleProperties.enabled
+
+    /**
+     * 定时日程控制面的会话级鉴权。
+     *
+     * 默认与 [assertGoalAccess] 共用同一归属校验；宿主可覆写收紧（租户、应用访问、渠道启用等）。
+     */
+    protected open fun assertScheduleAccess(conversationId: String) {
+        if (!supportsConversationScheduleControl) {
+            throw NotFoundException("ai.conversation_schedule.unsupported", "当前入口不支持定时日程")
+        }
+        val identity =
+            currentRequestIdentity()
+                ?: throw UnauthorizedException("ai.conversation_schedule.unauthenticated", "未认证")
+        agentsConversationService.assertConversationBelongsToIdentity(identity, conversationId)
+    }
+
     private fun requireBindingSource(
         binding: AuthoringExecutionBinding,
         pathVariables: Map<String, String>,
-        conversationId: String,
+        businessConversationId: String,
     ) {
         val pathSpaceId = pathVariables["spaceId"]?.toLongOrNull()
-        if (binding.conversationId != conversationId || binding.tenantId != TenantContext.getTenantId() ||
+        if (binding.conversationId != businessConversationId || binding.tenantId != TenantContext.getTenantId() ||
             binding.spaceId != pathSpaceId
         ) {
-            throw ForbiddenException("ai.authoring.binding.scope-mismatch", "创作执行目标与冻结能力不一致")
+            val code =
+                if (binding.conversationId != businessConversationId) {
+                    "ai.authoring.legacy-binding"
+                } else {
+                    "ai.authoring.binding.scope-mismatch"
+                }
+            throw ForbiddenException(code, "创作执行目标与冻结能力不一致，旧版载荷请重新发起")
         }
-        val purpose = StudioExecutionPurposeContext.getOrNull()
-            ?: throw ForbiddenException("ai.authoring.binding.origin-missing", "创作执行缺少原始用途授权")
+        val purpose =
+            StudioExecutionPurposeContext.getOrNull()
+                ?: throw ForbiddenException("ai.authoring.binding.origin-missing", "创作执行缺少原始用途授权")
         if (!binding.executionOrigin.matches(purpose)) {
             throw ForbiddenException("ai.authoring.binding.origin-mismatch", "创作执行来源与冻结能力不一致")
         }
@@ -954,6 +1302,25 @@ abstract class AbstractAgentsController(
         )
     }
 
+    /**
+     * 在消息接纳阶段为本次新建的会话创建并归组。
+     *
+     * 先校验分组归属再建会话，任一步失败都在消息被接纳前拒绝请求，避免留下未归组会话；
+     * 继续已有会话时忽略该字段，不做跨组移动。会话由预创建建立后，标题仍按首条消息生成。
+     */
+    private fun applyRequestedConversationGroup(
+        identity: AgentsConversationIdentity,
+        conversationId: String,
+        conversationIdSource: ConversationIdSource,
+        input: AiChatInput,
+    ) {
+        val groupId = input.conversationGroupId ?: return
+        if (conversationIdSource != ConversationIdSource.GENERATED) return
+        agentsConversationGroupService.require(identity, groupId)
+        agentsConversationService.preCreateConversation(identity, conversationId, input.query)
+        agentsConversationGroupService.move(identity, conversationId, groupId)
+    }
+
     /** 查询当前目标；没有目标时返回空结果而不是 404。 */
     @GetMapping("/conversations/{conversationId}/goal")
     fun getGoal(
@@ -962,6 +1329,126 @@ abstract class AbstractAgentsController(
     ): AgentGoalViewOutput {
         assertGoalAccess(conversationId)
         return agentGoalService.findCurrent(conversationId)
+    }
+
+    /** 分页查询当前会话的定时日程。 */
+    @GetMapping("/conversations/{conversationId}/schedules")
+    fun listConversationSchedules(
+        @PathVariable pathVariables: Map<String, String>,
+        @PathVariable conversationId: String,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int,
+        @RequestParam(defaultValue = "false") includeTerminal: Boolean,
+    ): ConversationSchedulePageOutput {
+        assertScheduleAccess(conversationId)
+        return conversationScheduleService.list(
+            conversationId = conversationId,
+            page = page,
+            size = size,
+            includeTerminal = includeTerminal,
+        )
+    }
+
+    /** 查询单条定时日程详情。 */
+    @GetMapping("/conversations/{conversationId}/schedules/{scheduleUk}")
+    fun getConversationSchedule(
+        @PathVariable pathVariables: Map<String, String>,
+        @PathVariable conversationId: String,
+        @PathVariable scheduleUk: String,
+    ): ConversationScheduleOutput {
+        assertScheduleAccess(conversationId)
+        return conversationScheduleService.detail(conversationId, scheduleUk)
+    }
+
+    /** 分页查询单条日程的触发历史（含实际唤醒方式）。 */
+    @GetMapping("/conversations/{conversationId}/schedules/{scheduleUk}/fires")
+    fun listConversationScheduleFires(
+        @PathVariable pathVariables: Map<String, String>,
+        @PathVariable conversationId: String,
+        @PathVariable scheduleUk: String,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int,
+    ): ConversationScheduleFirePageOutput {
+        assertScheduleAccess(conversationId)
+        return conversationScheduleService.fires(
+            conversationId = conversationId,
+            scheduleUk = scheduleUk,
+            page = page,
+            size = size,
+        )
+    }
+
+    /** 暂停定时日程。 */
+    @PostMapping("/conversations/{conversationId}/schedules/{scheduleUk}/pause")
+    fun pauseConversationSchedule(
+        @PathVariable pathVariables: Map<String, String>,
+        @PathVariable conversationId: String,
+        @PathVariable scheduleUk: String,
+        @Valid @RequestBody input: PauseConversationScheduleInput,
+    ): ConversationScheduleOutput = ControlOperationDeadline.request {
+        assertScheduleAccess(conversationId)
+        return@request conversationScheduleService.pause(
+            conversationId = conversationId,
+            scheduleUk = scheduleUk,
+            reason = input.reason,
+            expectedRevision = input.expectedRevision,
+        )
+    }
+
+    /** 恢复定时日程。 */
+    @PostMapping("/conversations/{conversationId}/schedules/{scheduleUk}/resume")
+    fun resumeConversationSchedule(
+        @PathVariable pathVariables: Map<String, String>,
+        @PathVariable conversationId: String,
+        @PathVariable scheduleUk: String,
+        @Valid @RequestBody input: ResumeConversationScheduleInput,
+    ): ConversationScheduleOutput = ControlOperationDeadline.request {
+        assertScheduleAccess(conversationId)
+        return@request conversationScheduleService.resume(
+            conversationId = conversationId,
+            scheduleUk = scheduleUk,
+            expectedRevision = input.expectedRevision,
+        )
+    }
+
+    /** 编辑定时日程；按类型只接受 `fireAt` 或 `cron`。 */
+    @PatchMapping("/conversations/{conversationId}/schedules/{scheduleUk}")
+    fun updateConversationSchedule(
+        @PathVariable pathVariables: Map<String, String>,
+        @PathVariable conversationId: String,
+        @PathVariable scheduleUk: String,
+        @Valid @RequestBody input: UpdateConversationScheduleInput,
+    ): ConversationScheduleOutput = ControlOperationDeadline.request {
+        assertScheduleAccess(conversationId)
+        return@request conversationScheduleService.edit(
+            conversationId = conversationId,
+            scheduleUk = scheduleUk,
+            command =
+            EditConversationScheduleCommand(
+                title = input.title,
+                prompt = input.prompt,
+                fireAt = input.fireAt,
+                cron = input.cron,
+            ),
+            expectedRevision = input.expectedRevision,
+        )
+    }
+
+    /** 取消定时日程。 */
+    @PostMapping("/conversations/{conversationId}/schedules/{scheduleUk}/cancel")
+    fun cancelConversationSchedule(
+        @PathVariable pathVariables: Map<String, String>,
+        @PathVariable conversationId: String,
+        @PathVariable scheduleUk: String,
+        @Valid @RequestBody input: CancelConversationScheduleInput,
+    ): ConversationScheduleOutput = ControlOperationDeadline.request {
+        assertScheduleAccess(conversationId)
+        return@request conversationScheduleService.cancel(
+            conversationId = conversationId,
+            scheduleUk = scheduleUk,
+            reason = input.reason,
+            expectedRevision = input.expectedRevision,
+        )
     }
 
     /** 查询目标历史。 */
@@ -982,9 +1469,9 @@ abstract class AbstractAgentsController(
         @PathVariable pathVariables: Map<String, String>,
         @PathVariable conversationId: String,
         @Valid @RequestBody input: EditAgentGoalInput,
-    ): AgentGoalOutput {
+    ): AgentGoalOutput = ControlOperationDeadline.request {
         assertGoalAccess(conversationId)
-        return agentGoalService.edit(conversationId, input)
+        return@request agentGoalService.edit(conversationId, input)
     }
 
     /** 暂停目标并撤销自动续跑授权。 */
@@ -993,9 +1480,9 @@ abstract class AbstractAgentsController(
         @PathVariable pathVariables: Map<String, String>,
         @PathVariable conversationId: String,
         @Valid @RequestBody input: AgentGoalRefInput,
-    ): AgentGoalOutput {
+    ): AgentGoalOutput = ControlOperationDeadline.request {
         assertGoalAccess(conversationId)
-        return agentGoalService.pause(conversationId, input)
+        return@request agentGoalService.pause(conversationId, input)
     }
 
     /** 恢复目标并重新授予自动续跑授权。 */
@@ -1004,11 +1491,11 @@ abstract class AbstractAgentsController(
         @PathVariable pathVariables: Map<String, String>,
         @PathVariable conversationId: String,
         @Valid @RequestBody input: AgentGoalRefInput,
-    ): AgentGoalOutput {
+    ): AgentGoalOutput = ControlOperationDeadline.request {
         assertGoalAccess(conversationId)
         val identity = parseAgentsIdentity(pathVariables)
         val binding = prepareGoalResumeBinding(pathVariables, identity, conversationId)
-        return agentGoalService.resume(conversationId, input, binding)
+        return@request agentGoalService.resume(conversationId, input, binding)
     }
 
     /** 清除目标并保留墓碑。 */
@@ -1017,9 +1504,9 @@ abstract class AbstractAgentsController(
         @PathVariable pathVariables: Map<String, String>,
         @PathVariable conversationId: String,
         @Valid @RequestBody input: AgentGoalRefInput,
-    ): AgentGoalOutput {
+    ): AgentGoalOutput = ControlOperationDeadline.request {
         assertGoalAccess(conversationId)
-        return agentGoalService.clear(conversationId, input)
+        return@request agentGoalService.clear(conversationId, input)
     }
 
     /**
@@ -1029,7 +1516,7 @@ abstract class AbstractAgentsController(
     open fun interruptByConversation(
         @PathVariable pathVariables: Map<String, String>,
         @PathVariable conversationId: String,
-    ) {
+    ) = ControlOperationDeadline.request {
         val identity = parseAgentsIdentity(pathVariables)
         assertConversationInterruptAccess(pathVariables, identity, conversationId)
         agentsConversationService.assertConversationBelongsToIdentity(identity, conversationId)
@@ -1042,6 +1529,30 @@ abstract class AbstractAgentsController(
         identity: AgentsConversationIdentity,
         conversationId: String,
     ) = Unit
+
+    /**
+     * 查询已有会话的执行租约快照。
+     *
+     * 只读接口，供前端展示"正在执行 / 正在停止 / 等待回答"；与中断入口复用同一套身份与归属校验，
+     * 不存在控制行时返回 404。不返回 owner、leaseToken 等内部身份字段。
+     *
+     * @param pathVariables 宿主路径变量，交给身份解析
+     * @param conversationId 会话 ID
+     * @return 裁剪后的执行状态视图
+     */
+    @GetMapping("/conversations/{conversationId}/execution")
+    fun getExecution(
+        @PathVariable pathVariables: Map<String, String>,
+        @PathVariable conversationId: String,
+    ): ConversationExecutionStateOutput = ControlOperationDeadline.request {
+        val identity = parseAgentsIdentity(pathVariables)
+        assertConversationInterruptAccess(pathVariables, identity, conversationId)
+        agentsConversationService.assertConversationBelongsToIdentity(identity, conversationId)
+        val snapshot =
+            agentsStateMachineFactory.forConversation(conversationId).snapshot()
+                ?: throw NotFoundException("conversation.execution.not_found", "当前会话没有执行记录")
+        ConversationExecutionStateOutput.from(snapshot)
+    }
 
     /**
      * 压缩已有会话的上下文。
@@ -1070,14 +1581,15 @@ abstract class AbstractAgentsController(
         @PathVariable conversationId: String,
     ): ConversationContextUsageOutput {
         val identity = parseAgentsIdentity(pathVariables)
-        val messages = agentsConversationService.getMessages(
-            identity,
-            conversationId,
-            AgentsMessageListInput().also {
-                it.current = 0
-                it.size = 1
-            },
-        )
+        val messages =
+            agentsConversationService.getMessages(
+                identity,
+                conversationId,
+                AgentsMessageListInput().also {
+                    it.current = 0
+                    it.size = 1
+                },
+            )
         // 消息查询先校验会话归属；尚未开始对话时按零占用展示，不要求配置默认模型。
         if (messages.isEmpty) {
             return ConversationContextUsageOutput(
@@ -1133,9 +1645,30 @@ abstract class AbstractAgentsController(
         conversationId: String,
     ): Any = agentsConversationService.getConversationSummary(identity, conversationId)
 
+    /**
+     * 列出当前会话可以引用的历史会话。
+     *
+     * 候选与 `conversation_read` 共用可见性规则：Portal 按平台用户、Studio 按场景身份类型；
+     * 只返回当前租户内活跃的主会话，并排除当前会话自身。候选只提供 ID 与标题，
+     * 实际读取仍由工具执行时的裁决决定。
+     */
+    @GetMapping("/conversation-reference-candidates")
+    fun getConversationReferenceCandidates(
+        @PathVariable pathVariables: Map<String, String>,
+        @Valid input: ConversationReferenceCandidateInput,
+    ): List<ConversationReferenceCandidateOutput> {
+        val identity = parseAgentsIdentity(pathVariables)
+        return conversationReferenceCandidateService.list(
+            identity = identity,
+            currentConversationId = input.currentConversationId,
+            query = input.query,
+            limit = input.limit,
+        )
+    }
+
     /** 一次性读取当前身份作用域下的完整分组目录。 */
     @GetMapping("/conversation-groups")
-    fun getConversationGroups(@PathVariable pathVariables: Map<String, String>): List<ConversationGroupOutput> =
+    fun getConversationGroups(@PathVariable pathVariables: Map<String, String>,): List<ConversationGroupOutput> =
         agentsConversationGroupService.list(parseAgentsIdentity(pathVariables))
 
     /** 创建当前身份作用域下的会话分组。 */
@@ -1492,6 +2025,88 @@ abstract class AbstractAgentsController(
         subagentTaskId,
     )
 
+    /** 读取当前会话直接协作子会话的只读摘要与消息分页。 */
+    @GetMapping("/conversations/{conversationId}/collaboration/children/{childConversationId}")
+    fun getCollaborationChildConversation(
+        @PathVariable pathVariables: Map<String, String>,
+        @PathVariable conversationId: String,
+        @PathVariable childConversationId: String,
+        @Valid input: AgentsMessageListInput,
+    ): CollaborationChildConversationOutput {
+        val (identity, child) = requireCollaborationChild(pathVariables, conversationId, childConversationId)
+        return CollaborationChildConversationOutput(
+            child = child,
+            messages = readConversationMessages(identity, childConversationId, input).specification(),
+        )
+    }
+
+    /** 批量读取当前会话直接协作子会话的消息事件。 */
+    @PostMapping("/conversations/{conversationId}/collaboration/children/{childConversationId}/events/batch")
+    fun getCollaborationChildEventsBatch(
+        @PathVariable pathVariables: Map<String, String>,
+        @PathVariable conversationId: String,
+        @PathVariable childConversationId: String,
+        @Valid @RequestBody input: AiChatEventsBatchInput,
+    ): AiChatEventsBatchOutput {
+        val (identity, _) = requireCollaborationChild(pathVariables, conversationId, childConversationId)
+        if (input.conversationId != childConversationId) {
+            throw BadRequestException(
+                "agent.collaboration.child_mismatch",
+                "conversationId 必须与路径中的协作子会话一致",
+            )
+        }
+        return readChatEventsBatch(identity, childConversationId, input.messageIds)
+    }
+
+    /** 增量同步当前会话直接协作子会话的新增可见消息。 */
+    @GetMapping("/conversations/{conversationId}/collaboration/children/{childConversationId}/messages/sync")
+    fun syncCollaborationChildMessages(
+        @PathVariable pathVariables: Map<String, String>,
+        @PathVariable conversationId: String,
+        @PathVariable childConversationId: String,
+        @Valid input: ConversationMessageSyncInput,
+    ): ConversationMessageSyncOutput {
+        val (identity, _) = requireCollaborationChild(pathVariables, conversationId, childConversationId)
+        val candidates =
+            agentsConversationService.getNewMessages(
+                identity = identity,
+                conversationId = childConversationId,
+                afterMessageId = input.afterMessageId,
+                limit = input.size + 1,
+            )
+        val messages = candidates.take(input.size)
+        return ConversationMessageSyncOutput(
+            messages = messages,
+            nextMessageId = messages.lastOrNull()?.messageId ?: input.afterMessageId,
+            hasMore = candidates.size > input.size,
+        )
+    }
+
+    /**
+     * 校验宿主协作读取能力、父会话归属与直接子级关系。
+     *
+     * 顺序不可调换：先拒绝不支持协作的宿主，再校验父会话归属，最后才查询子会话，
+     * 避免通过错误码差异探测子会话是否存在。
+     */
+    private fun requireCollaborationChild(
+        pathVariables: Map<String, String>,
+        parentConversationId: String,
+        childConversationId: String,
+    ): Pair<AgentsConversationIdentity, CollaborationChildSummaryOutput> {
+        if (!delegationSupport.allows(AgentCapability.READ_COLLABORATION_RUN)) {
+            throw NotFoundException("agent.collaboration.host_unsupported", "当前宿主不支持协作子会话")
+        }
+        val identity = parseAgentsIdentity(pathVariables)
+        agentsConversationService.assertConversationBelongsToIdentity(identity, parentConversationId)
+        val child =
+            agentCollaborationService.getDirectChildSummary(
+                parentConversationId = parentConversationId,
+                agentId = childConversationId,
+                identity = identity,
+            )
+        return identity to child
+    }
+
     /** 取消当前 master 会话下尚未完成的 Subagent。 */
     @DeleteMapping("/conversations/{conversationId}/subagents/{subagentTaskId}")
     fun cancelConversationSubagent(
@@ -1515,6 +2130,25 @@ abstract class AbstractAgentsController(
         conversationId,
         messageId,
     )
+
+    /**
+     * 修改排队消息的调度意图。
+     *
+     * 目前只支持 `STEER`：把消息插入当前正在执行的上下文，状态仍为排队中，装载后才离开队列。
+     */
+    @PatchMapping("/conversations/{conversationId}/messages/{messageId}/queue")
+    fun updateQueuedMessage(
+        @PathVariable pathVariables: Map<String, String>,
+        @PathVariable conversationId: String,
+        @PathVariable messageId: String,
+        @Valid @RequestBody input: AgentQueueActionInput,
+    ): ConversationMessageOutput = when (input.action) {
+        AgentQueueAction.STEER -> agentMessageQueueService.steerQueuedMessage(
+            parseAgentsIdentity(pathVariables),
+            conversationId,
+            messageId,
+        )
+    }
 
     /** 获取已完结对话消息的事件列表。 */
     @GetMapping("/events", produces = [MediaType.APPLICATION_JSON_VALUE])
@@ -1818,6 +2452,18 @@ abstract class AbstractAgentsController(
         input,
     )
 
+    /** 获取会话工作区文件的历史版本列表。 */
+    @GetMapping("/conversations/{conversationId}/workspace/files/versions")
+    fun listWorkspaceFileVersions(
+        @PathVariable pathVariables: Map<String, String>,
+        @PathVariable conversationId: String,
+        @Valid input: WorkspaceFileVersionListInput,
+    ): PageRespMsg<WorkspaceFileVersionOutput> = readWorkspaceFileVersions(
+        parseAgentsIdentity(pathVariables),
+        conversationId,
+        input,
+    )
+
     /** 生成会话工作区文件的预签名读取 URL。 */
     @GetMapping("/conversations/{conversationId}/workspace/files/preview")
     fun generateWorkspaceFilePreviewUrl(
@@ -1851,12 +2497,16 @@ abstract class AbstractAgentsController(
         if (conversationIdSource == ConversationIdSource.HISTORY) {
             agentsConversationService.assertConversationBelongsToIdentity(identity, conversationId)
         }
-        return getAgents(
-            pathVariables = pathVariables,
-            conversationId = conversationId,
-            conversationIdSource = conversationIdSource,
-            chatModelSpec = chatModelSpec,
-        )
+        val request =
+            resolutionRequest(
+                pathVariables = pathVariables,
+                executionConversationId = conversationId,
+                conversationIdSource = conversationIdSource,
+                chatModelSpec = chatModelSpec,
+            )
+        val handle = getAgents(request)
+        requireExecutionBinding(handle, request)
+        return handle
     }
 
     private fun resolveChatAgents(
@@ -1865,15 +2515,91 @@ abstract class AbstractAgentsController(
         conversationId: String,
         conversationIdSource: ConversationIdSource,
         chatModelSpec: ChatModelSpec?,
-    ): ResolvedChatAgents {
-        if (conversationIdSource == ConversationIdSource.HISTORY) {
-            agentsConversationService.assertConversationBelongsToIdentity(identity, conversationId)
-        }
-        return getAgentsForChat(
+    ): ResolvedChatAgents = resolveChatAgents(
+        identity = identity,
+        request =
+        resolutionRequest(
             pathVariables = pathVariables,
-            conversationId = conversationId,
+            executionConversationId = conversationId,
             conversationIdSource = conversationIdSource,
             chatModelSpec = chatModelSpec,
+        ),
+    )
+
+    private fun resolveChatAgents(
+        identity: AgentsConversationIdentity,
+        request: AgentsResolutionRequest,
+    ): ResolvedChatAgents {
+        if (request.conversationIdSource == ConversationIdSource.HISTORY) {
+            agentsConversationService.assertConversationBelongsToIdentity(
+                identity,
+                request.conversation.executionConversationId,
+            )
+        }
+        val resolved = getAgentsForChat(request)
+        requireExecutionBinding(resolved.handle, request)
+        return resolved
+    }
+
+    /** 校验宿主确实按执行会话创建了 Agent；失败立即释放句柄。 */
+    protected fun requireExecutionBinding(handle: AgentHandle, request: AgentsResolutionRequest) {
+        val actual: String? = handle.agent.conversationId
+        // 测试桩/旧实现可能返回空值；真实 Agents 始终返回非空会话。
+        if (actual.isNullOrBlank() || actual == request.conversation.executionConversationId) return
+        handle.close()
+        logger.warn {
+            "agent.delegation.host_binding_mismatch executorKey=${executorKey()} " +
+                "executionConversationId=${request.conversation.executionConversationId} " +
+                "businessConversationId=${request.conversation.businessConversationId} actual=$actual"
+        }
+        throw AgentHostBindingException(
+            message =
+            "宿主未按执行会话创建 Agent: expected=${request.conversation.executionConversationId} actual=$actual",
+            executionConversationId = request.conversation.executionConversationId,
+            businessConversationId = request.conversation.businessConversationId,
+        )
+    }
+
+    private fun businessConversationId(executionConversationId: String): String =
+        when (val delegation = AgentDelegationContext.getOrNull()) {
+            is AgentDelegationBackgroundSubagent -> delegation.snapshot.parentConversationId
+            is AgentDelegationCollaboration -> delegation.descriptor.parentConversationId
+            else -> executionConversationId
+        }
+
+    /**
+     * 构造宿主解析请求；业务会话由内核从委派上下文推导，宿主不得自行推断。
+     */
+    protected fun resolutionRequest(
+        pathVariables: Map<String, String>,
+        executionConversationId: String,
+        conversationIdSource: ConversationIdSource,
+        chatModelSpec: ChatModelSpec?,
+    ): AgentsResolutionRequest {
+        val delegation = AgentDelegationContext.getOrNull()
+        val businessConversationId =
+            when (delegation) {
+                is AgentDelegationBackgroundSubagent -> delegation.snapshot.parentConversationId
+                is AgentDelegationCollaboration -> delegation.descriptor.parentConversationId
+                else -> executionConversationId
+            }
+        if (delegation != null && delegation !is AgentDelegationNone &&
+            conversationIdSource == ConversationIdSource.GENERATED
+        ) {
+            throw AgentDelegationInvariantException(
+                "新建会话不能同时携带委派上下文: execution=$executionConversationId",
+            )
+        }
+        return AgentsResolutionRequest(
+            pathVariables = pathVariables,
+            conversation =
+            AgentsConversationRef(
+                executionConversationId = executionConversationId,
+                businessConversationId = businessConversationId,
+            ),
+            conversationIdSource = conversationIdSource,
+            chatModelSpec = chatModelSpec,
+            hostDelegationSupport = delegationSupport,
         )
     }
 
@@ -1881,7 +2607,7 @@ abstract class AbstractAgentsController(
      * 解析支持的附件拓展名列表
      *
      * 合并 context 自带的内置工具/内部工具与 skills 中绑定的工具，
-     * 内置工具中的 [BuiltInToolOptions.FILES] 贡献 [TextFileSupport.SUPPORTED_EXTENSIONS]，
+     * 内置工具中的 [BuiltInToolOptions.FILES] 贡献 [WorkspaceFileClassifier.knownTextExtensions]，
      * 内部工具通过 [InternalToolFactory.supportAttachmentsExt] 声明各自支持的拓展名。
      * 最终按 MIME 类型匹配过滤，转为 [AttachmentExtOutput] 列表供前端展示。
      */
@@ -1904,10 +2630,24 @@ abstract class AbstractAgentsController(
      * 实际的附件下载与工作区登记（`AgentWorkspaceCache.createFile`）由 [DelegatingAgent] 在
      * `messageId` 生成后执行，避免此处还没拿到真实 `messageId` 时只能用临时序号兜底写入映射表。
      */
-    private fun buildUserMessage(conversationId: String, input: AiChatInput,): UserMessage {
+    private fun buildUserMessage(
+        identity: AgentsConversationIdentity,
+        conversationId: String,
+        input: AiChatInput,
+    ): UserMessage {
+        val referencedConversations = normalizeReferencedConversations(
+            identity = identity,
+            conversationId = conversationId,
+            references = input.referenceConversations,
+        )
         val files = input.files
+        // 只上传附件时 query 为空串：统一收敛为 null，避免把空串当成用户正文写入消息与标题。
+        val text = input.query.takeIf(String::isNotBlank)
         if (files.isNullOrEmpty()) {
-            return UserMessage(input.query)
+            return UserMessage(
+                text = text,
+                referenceConversations = referencedConversations,
+            )
         }
 
         val fileIds = files.map { it.id }
@@ -1941,9 +2681,32 @@ abstract class AbstractAgentsController(
             }
 
         return UserMessage(
-            text = input.query,
+            text = text,
             attachments = attachments,
+            referenceConversations = referencedConversations,
         )
+    }
+
+    /**
+     * 归一化引用会话：去空白、按 ID 首次出现顺序去重、按上限截断，再经候选服务做可见性裁决并填充权威标题。
+     *
+     * 引用只是用户的意图表达，越权或不存在不在此处拒绝：
+     * 对应引用保留空标题，实际读取时由 `conversation_read` 统一裁决。
+     */
+    private fun normalizeReferencedConversations(
+        identity: AgentsConversationIdentity,
+        conversationId: String,
+        references: List<ConversationReferenceInput>?,
+    ): List<ConversationReference>? {
+        if (references.isNullOrEmpty()) return null
+        val ids = references.asSequence()
+            .map { it.id.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .take(ConversationReferenceInternalConfig.MAX_REFERENCES_PER_MESSAGE)
+            .toList()
+        if (ids.isEmpty()) return null
+        return conversationReferenceCandidateService.resolveReferences(identity, conversationId, ids)
     }
 
     /** 重新确认排队期间附件没有被删除，且仍属于当前租户可见范围。 */

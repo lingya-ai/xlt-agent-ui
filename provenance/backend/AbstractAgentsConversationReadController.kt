@@ -13,15 +13,18 @@ import cc.lingya.xiaolingtong.ai.model.chat.brief.AiChatEndBriefEvent
 import cc.lingya.xiaolingtong.ai.model.input.AgentsMessageListInput
 import cc.lingya.xiaolingtong.ai.model.input.ExcelSqlQueryResultPageInput
 import cc.lingya.xiaolingtong.ai.model.input.WorkspaceFileListInput
+import cc.lingya.xiaolingtong.ai.model.input.WorkspaceFileVersionListInput
 import cc.lingya.xiaolingtong.ai.model.output.AiChatEventsBatchOutput
 import cc.lingya.xiaolingtong.ai.model.output.ConversationMessageOutput
 import cc.lingya.xiaolingtong.ai.model.output.ExcelSqlChartDatasetOutput
 import cc.lingya.xiaolingtong.ai.model.output.ExcelSqlQueryResultPageOutput
 import cc.lingya.xiaolingtong.ai.model.output.WorkspaceArtifactListOutput
+import cc.lingya.xiaolingtong.ai.model.output.WorkspaceFileVersionOutput
 import cc.lingya.xiaolingtong.ai.model.output.WorkspaceNonFileArtifactOutput.Companion.toWorkspaceNonFileArtifactOutput
 import cc.lingya.xiaolingtong.common_util.context.space.CollaborationSpaceContext
 import cc.lingya.xiaolingtong.common_util.context.tenant.TenantContext
 import cc.lingya.xiaolingtong.common_util.exception.NotAcceptableException
+import cc.lingya.xiaolingtong.common_util.restful.specification.PageRespMsg
 import cc.lingya.xiaolingtong.common_util.restful.specification.PageRespMsg.Companion.specification
 import cc.lingya.xiaolingtong.files.FilePreviewService
 import cc.lingya.xiaolingtong.files.model.dto.output.PreSignedUrlReadOutput
@@ -629,6 +632,49 @@ abstract class AbstractAgentsConversationReadController(
             .map { it.toWorkspaceNonFileArtifactOutput() }
         return WorkspaceArtifactListOutput(fileArtifacts = fileArtifacts, nonFileArtifacts = nonFileArtifacts)
     }
+
+    /** 按当前登录身份读取根工作区文件的历史版本。 */
+    protected fun readWorkspaceFileVersions(
+        identity: AgentsConversationIdentity,
+        conversationId: String,
+        input: WorkspaceFileVersionListInput,
+    ): PageRespMsg<WorkspaceFileVersionOutput> = readWorkspaceFileVersions(
+        tenantId = TenantContext.getTenantId(),
+        identity = identity,
+        conversationId = conversationId,
+        input = input,
+    )
+
+    /** 按显式租户范围读取会话工作区文件的历史版本。 */
+    protected fun readWorkspaceFileVersions(
+        tenantId: Long,
+        identity: AgentsConversationIdentity,
+        conversationId: String,
+        input: WorkspaceFileVersionListInput,
+    ): PageRespMsg<WorkspaceFileVersionOutput> {
+        agentsConversationService.assertConversationBelongsToIdentity(
+            tenantId = tenantId,
+            identity = identity,
+            conversationId = conversationId,
+        )
+        val workspaceId = conversationCorrelationQueryService.findRootConversationId(tenantId, conversationId)
+        return readWorkspaceFileVersions(tenantId = tenantId, workspaceId = workspaceId, input = input)
+    }
+
+    /** 按已验证的根工作区读取指定路径的历史版本。 */
+    protected fun readWorkspaceFileVersions(
+        tenantId: Long,
+        workspaceId: String,
+        input: WorkspaceFileVersionListInput,
+    ): PageRespMsg<WorkspaceFileVersionOutput> = agentWorkspaceService
+        .listWorkspaceFileVersions(
+            tenantId = tenantId,
+            workspaceId = workspaceId,
+            relativePath = requireNotNull(input.path),
+            includeDeleted = input.includeDeleted,
+            pageable = input.toPageable(),
+        )
+        .specification()
 
     /** 按当前登录身份生成根工作区文件预览 URL。 */
     protected fun readWorkspaceFilePreviewUrl(

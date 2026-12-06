@@ -1,8 +1,7 @@
 {
   "package": "@lingya-ai/agents-sdk",
-  "version": "1.0.0",
-  "contract": "1.0.0",
-  "localTarballSha256": "f7fe3f9855dc585c08a59d62b801155c0c6b620853c1bb5e59ba77a959c68817",
+  "version": "1.1.0",
+  "contract": "1.1.0",
   "operations": [
     {
       "operationId": "getAgentsConfig",
@@ -413,6 +412,18 @@
       }
     },
     {
+      "operationId": "updateQueuedMessage",
+      "group": "messages",
+      "method": "PATCH",
+      "relativePath": "/conversations/{conversationId}/messages/{messageId}/queue",
+      "response": {
+        "status": "200",
+        "mediaType": "application/json",
+        "schema": "ConversationMessage",
+        "format": null
+      }
+    },
+    {
       "operationId": "getChatEvents",
       "group": "events",
       "method": "GET",
@@ -444,7 +455,7 @@
       "response": {
         "status": "201",
         "mediaType": "application/json",
-        "schema": "OperationResult",
+        "schema": "PlanApprovalResult",
         "format": null
       }
     },
@@ -771,62 +782,177 @@
         "schema": "AgentGoal",
         "format": null
       }
+    },
+    {
+      "operationId": "transcribeSpeech",
+      "group": "chat",
+      "method": "POST",
+      "relativePath": "/speech/transcriptions",
+      "response": {
+        "status": "201",
+        "mediaType": "application/json",
+        "schema": "SpeechTranscription",
+        "format": null
+      }
+    },
+    {
+      "operationId": "listConversationSchedules",
+      "group": "conversations",
+      "method": "GET",
+      "relativePath": "/conversations/{conversationId}/schedules",
+      "response": {
+        "status": "200",
+        "mediaType": "application/json",
+        "schema": "ConversationSchedulePage",
+        "format": null
+      }
+    },
+    {
+      "operationId": "getConversationSchedule",
+      "group": "conversations",
+      "method": "GET",
+      "relativePath": "/conversations/{conversationId}/schedules/{scheduleUk}",
+      "response": {
+        "status": "200",
+        "mediaType": "application/json",
+        "schema": "ConversationSchedule",
+        "format": null
+      }
+    },
+    {
+      "operationId": "updateConversationSchedule",
+      "group": "conversations",
+      "method": "PATCH",
+      "relativePath": "/conversations/{conversationId}/schedules/{scheduleUk}",
+      "response": {
+        "status": "200",
+        "mediaType": "application/json",
+        "schema": "ConversationSchedule",
+        "format": null
+      }
+    },
+    {
+      "operationId": "listConversationScheduleFires",
+      "group": "conversations",
+      "method": "GET",
+      "relativePath": "/conversations/{conversationId}/schedules/{scheduleUk}/fires",
+      "response": {
+        "status": "200",
+        "mediaType": "application/json",
+        "schema": "ConversationScheduleFirePage",
+        "format": null
+      }
+    },
+    {
+      "operationId": "pauseConversationSchedule",
+      "group": "conversations",
+      "method": "POST",
+      "relativePath": "/conversations/{conversationId}/schedules/{scheduleUk}/pause",
+      "response": {
+        "status": "201",
+        "mediaType": "application/json",
+        "schema": "ConversationSchedule",
+        "format": null
+      }
+    },
+    {
+      "operationId": "resumeConversationSchedule",
+      "group": "conversations",
+      "method": "POST",
+      "relativePath": "/conversations/{conversationId}/schedules/{scheduleUk}/resume",
+      "response": {
+        "status": "201",
+        "mediaType": "application/json",
+        "schema": "ConversationSchedule",
+        "format": null
+      }
+    },
+    {
+      "operationId": "cancelConversationSchedule",
+      "group": "conversations",
+      "method": "POST",
+      "relativePath": "/conversations/{conversationId}/schedules/{scheduleUk}/cancel",
+      "response": {
+        "status": "201",
+        "mediaType": "application/json",
+        "schema": "ConversationSchedule",
+        "format": null
+      }
+    },
+    {
+      "operationId": "listConversationReferenceCandidates",
+      "group": "conversations",
+      "method": "GET",
+      "relativePath": "/conversation-reference-candidates",
+      "response": {
+        "status": "200",
+        "mediaType": "application/json",
+        "schema": "ConversationReferenceCandidateList",
+        "format": null
+      }
+    },
+    {
+      "operationId": "getConversationExecution",
+      "group": "conversations",
+      "method": "GET",
+      "relativePath": "/conversations/{conversationId}/execution",
+      "response": {
+        "status": "200",
+        "mediaType": "application/json",
+        "schema": "ConversationExecutionState",
+        "format": null
+      }
+    },
+    {
+      "operationId": "getCollaborationChildConversation",
+      "group": "messages",
+      "method": "GET",
+      "relativePath": "/conversations/{conversationId}/collaboration/children/{childConversationId}",
+      "response": {
+        "status": "200",
+        "mediaType": "application/json",
+        "schema": "CollaborationChildConversation",
+        "format": null
+      }
+    },
+    {
+      "operationId": "getCollaborationChildEventsBatch",
+      "group": "messages",
+      "method": "POST",
+      "relativePath": "/conversations/{conversationId}/collaboration/children/{childConversationId}/events/batch",
+      "response": {
+        "status": "201",
+        "mediaType": "application/json",
+        "schema": "AiChatEventsBatch",
+        "format": null
+      }
+    },
+    {
+      "operationId": "syncCollaborationChildMessages",
+      "group": "messages",
+      "method": "GET",
+      "relativePath": "/conversations/{conversationId}/collaboration/children/{childConversationId}/messages/sync",
+      "response": {
+        "status": "200",
+        "mediaType": "application/json",
+        "schema": "ConversationMessageSync",
+        "format": null
+      }
+    },
+    {
+      "operationId": "listWorkspaceFileVersions",
+      "group": "workspace",
+      "method": "GET",
+      "relativePath": "/conversations/{conversationId}/workspace/files/versions",
+      "response": {
+        "status": "200",
+        "mediaType": "application/json",
+        "schema": "WorkspaceFileVersionPage",
+        "format": null
+      }
     }
   ],
   "websocket": {
-    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/stream/ws",
-    "method": "GET",
-    "query": {
-      "messageId": {
-        "type": "string",
-        "required": true
-      }
-    },
-    "authentication": {
-      "tokenSubprotocolPrefix": "xlt-openapi-token.",
-      "hmac": "request-headers"
-    },
-    "frames": {
-      "ready": {
-        "required": [
-          "id",
-          "event"
-        ],
-        "event": "ready"
-      },
-      "business": {
-        "required": [
-          "id",
-          "event",
-          "data"
-        ],
-        "dataSchema": "AiChatBriefEvent"
-      },
-      "complete": {
-        "required": [
-          "id",
-          "event"
-        ],
-        "event": "complete"
-      },
-      "transportError": {
-        "required": [
-          "id",
-          "event",
-          "data"
-        ],
-        "event": "transport-error",
-        "data": {
-          "code": "string",
-          "message": "string"
-        }
-      }
-    },
-    "completion": {
-      "endEvent": "end",
-      "closeOnEnd": true,
-      "completeFrame": "complete",
-      "normalCloseCode": 1000
-    }
+    "path": "/api/agents/channel/openapi/v1/{channelId}/chat/conversations/{conversationId}/stream/ws"
   }
 }

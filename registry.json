@@ -86,7 +86,7 @@
         "@dnd-kit/react@0.5.1",
         "@file-viewer/pptx@3.2.2",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.0.0",
+        "@lingya-ai/agents-sdk@1.1.0",
         "@radix-ui/react-alert-dialog@1.2.1",
         "@radix-ui/react-checkbox@1.4.1",
         "@radix-ui/react-collapsible@1.2.1",
@@ -120,7 +120,8 @@
         "immer@11.1.21",
         "js-md5@0.8.3",
         "jszip@3.10.2",
-        "lucide-react@0.475.0",
+        "lucide-react@0.552.0",
+        "minisearch@7.2.0",
         "motion@12.43.0",
         "nanoid@5.1.16",
         "next-themes@0.4.6",
@@ -169,6 +170,11 @@
           "path": "packages/registry/src/ai/agents/agents-chat-async-tasks.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/agents-chat-async-tasks.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/agents-chat-conversation-schedules.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/agents-chat-conversation-schedules.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/agents-chat-input.tsx",
@@ -221,9 +227,24 @@
           "target": "@components/xlt-agent/ai/agents/chat-attachment-file-name.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/chat-queue-preview.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-queue-preview.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/chat-stream-status-panel.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/chat-stream-status-panel.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/chat-ui-state-scope.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state-scope.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/chat-ui-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/config.ts",
@@ -276,6 +297,11 @@
           "target": "@components/xlt-agent/ai/agents/events.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/execution-origin-notice.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/execution-origin-notice.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/file-preview-sheet.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/file-preview-sheet.tsx"
@@ -311,6 +337,11 @@
           "target": "@components/xlt-agent/ai/agents/message-disclosure-policy.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/message-list-skeleton.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/message-list-skeleton.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/message-navigator.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/message-navigator.tsx"
@@ -324,6 +355,11 @@
           "path": "packages/registry/src/ai/agents/message-scroll-anchor.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/message-scroll-anchor.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/message-scroll-constants.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/message-scroll-constants.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/message-view-controller.tsx",
@@ -496,6 +532,11 @@
           "target": "@components/xlt-agent/ai/agents/user-message-attachments.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/user-message-references.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-references.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/virtualized-message-list.tsx"
@@ -571,6 +612,11 @@
           "target": "@components/xlt-agent/ai/agents/workspace-tabs-state.ts"
         },
         {
+          "path": "packages/registry/src/ai/components/ai-generated-label.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/ai-generated-label.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/components/ask.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/ask.tsx"
@@ -621,9 +667,19 @@
           "target": "@components/xlt-agent/ai/components/knowledge-citation-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/components/link-safety.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/link-safety.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/components/loader.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/loader.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-options.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-options.ts"
         },
         {
           "path": "packages/registry/src/ai/components/message.tsx",
@@ -661,9 +717,9 @@
           "target": "@components/xlt-agent/ai/components/shimmer.tsx"
         },
         {
-          "path": "packages/registry/src/ai/components/speech-input.tsx",
+          "path": "packages/registry/src/ai/components/streamdown-plugins.ts",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/components/speech-input.tsx"
+          "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
         },
         {
           "path": "packages/registry/src/ai/components/tool.tsx",
@@ -674,6 +730,21 @@
           "path": "packages/registry/src/ai/components/types.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/types.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/components/voice-input-button.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/voice-input-button.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/voice-keyboard-button.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/voice-keyboard-button.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/voice-recording-bar.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/voice-recording-bar.tsx"
         },
         {
           "path": "packages/registry/src/ai/components/web-preview.tsx",
@@ -694,6 +765,16 @@
           "path": "packages/registry/src/ai/hooks/use-chat/agent-goal-schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/agent-goal-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-message-view-preference.ts",
@@ -754,6 +835,21 @@
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-message.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-api.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-api.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-schema.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-status.ts",
@@ -826,6 +922,11 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-chat-events-batch.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-chat-input-draft.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-chat-input-draft.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/use-chat-messages.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-chat-messages.ts"
@@ -891,6 +992,11 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-conversation-operations.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-conversation-schedules.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-conversation-schedules.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/use-conversation-title-sync.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-conversation-title-sync.ts"
@@ -914,6 +1020,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/use-hitl.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-hitl.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-long-press.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-long-press.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/use-server-countdown.ts",
@@ -951,6 +1062,11 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-upload-chat-attachment.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-voice-input.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-voice-input.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/use-workspace-file-preview-url.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-workspace-file-preview-url.ts"
@@ -959,6 +1075,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/use-workspace-files.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-workspace-files.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/voice-transcribe-api.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/voice-transcribe-api.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/workspace-non-file-artifact-schema.ts",
@@ -979,6 +1100,11 @@
           "path": "packages/registry/src/ai/lib/chat-client-cache-key.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/chat-client-cache-key.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/lib/chat-input-draft.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/chat-input-draft.ts"
         },
         {
           "path": "packages/registry/src/ai/lib/citation-utils.ts",
@@ -1136,6 +1262,11 @@
           "target": "@components/xlt-agent/api/schemas/common.ts"
         },
         {
+          "path": "packages/registry/src/api/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/types.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/abort.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/abort.ts"
@@ -1271,9 +1402,39 @@
           "target": "@components/xlt-agent/file-preview/components/docx/docx-preview.tsx"
         },
         {
+          "path": "packages/registry/src/file-preview/components/excel/excel-preview-limits.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-preview-limits.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/excel/excel-preview-too-large.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-preview-too-large.tsx"
+        },
+        {
           "path": "packages/registry/src/file-preview/components/excel/excel-preview.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/components/excel/excel-preview.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/excel/excel-sheet-data.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-sheet-data.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/excel/excel-workbook-client.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-workbook-client.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/excel/excel-workbook-protocol.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-workbook-protocol.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/excel/use-excel-preview-source.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/use-excel-preview-source.ts"
         },
         {
           "path": "packages/registry/src/file-preview/components/file-preview.tsx",
@@ -1369,6 +1530,11 @@
           "path": "packages/registry/src/file-preview/contexts/previewer-context.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/contexts/previewer-context.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/hooks/use-dark-theme.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-dark-theme.ts"
         },
         {
           "path": "packages/registry/src/file-preview/hooks/use-file-source.ts",
@@ -1479,6 +1645,36 @@
           "path": "packages/registry/src/openapi/provider.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/provider.tsx"
+        },
+        {
+          "path": "packages/registry/src/search/client/create-client-search.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/client/create-client-search.ts"
+        },
+        {
+          "path": "packages/registry/src/search/client/use-client-search.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/client/use-client-search.ts"
+        },
+        {
+          "path": "packages/registry/src/search/lib/highlight.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/lib/highlight.ts"
+        },
+        {
+          "path": "packages/registry/src/search/lib/index-document.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/lib/index-document.ts"
+        },
+        {
+          "path": "packages/registry/src/search/lib/tokenize.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/lib/tokenize.ts"
+        },
+        {
+          "path": "packages/registry/src/search/types/search.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/types/search.ts"
         },
         {
           "path": "packages/registry/src/styles/agent.css",
@@ -1755,7 +1951,7 @@
       "title": "agent-client",
       "description": "SDK 标准客户端、公开类型与契约索引",
       "dependencies": [
-        "@lingya-ai/agents-sdk@1.0.0"
+        "@lingya-ai/agents-sdk@1.1.0"
       ],
       "registryDependencies": [],
       "files": [
@@ -1808,7 +2004,7 @@
       "title": "agent-server",
       "description": "服务端签名、短期令牌签发与认证 Handler",
       "dependencies": [
-        "@lingya-ai/agents-sdk@1.0.0"
+        "@lingya-ai/agents-sdk@1.1.0"
       ],
       "registryDependencies": [],
       "files": [
@@ -1856,7 +2052,7 @@
       "title": "agent-session",
       "description": "流式事件、历史恢复、完整接口 Hook 与身份 Provider",
       "dependencies": [
-        "@lingya-ai/agents-sdk@1.0.0",
+        "@lingya-ai/agents-sdk@1.1.0",
         "@radix-ui/react-tooltip@1.4.1",
         "ahooks@3.10.0",
         "clsx@2.1.1",
@@ -1871,6 +2067,11 @@
           "path": "packages/registry/src/ai/agents/context.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/context.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-health.ts",
@@ -1911,6 +2112,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-message.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/message-dispatch-state.ts",
@@ -2103,6 +2309,11 @@
           "target": "@components/xlt-agent/api/hooks/use-update.ts"
         },
         {
+          "path": "packages/registry/src/api/schemas/common.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/schemas/common.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/abort.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/abort.ts"
@@ -2201,13 +2412,14 @@
       "title": "agent-messages",
       "description": "消息、工具过程、引用和执行状态渲染",
       "dependencies": [
-        "@lingya-ai/agents-sdk@1.0.0",
+        "@lingya-ai/agents-sdk@1.1.0",
         "@radix-ui/react-checkbox@1.4.1",
         "@radix-ui/react-collapsible@1.2.1",
         "@radix-ui/react-dialog@1.3.1",
         "@radix-ui/react-dropdown-menu@2.2.1",
         "@radix-ui/react-hover-card@1.2.1",
         "@radix-ui/react-label@2.1.17",
+        "@radix-ui/react-popover@1.3.1",
         "@radix-ui/react-radio-group@1.5.1",
         "@radix-ui/react-scroll-area@1.4.0",
         "@radix-ui/react-select@2.4.1",
@@ -2225,7 +2437,7 @@
         "clsx@2.1.1",
         "copy-to-clipboard@4.0.2",
         "embla-carousel-react@8.6.0",
-        "lucide-react@0.475.0",
+        "lucide-react@0.552.0",
         "motion@12.43.0",
         "next-themes@0.4.6",
         "react-resizable-panels@3.0.6",
@@ -2261,6 +2473,16 @@
           "target": "@components/xlt-agent/ai/agents/assistant-turn-segments.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/chat-ui-state-scope.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state-scope.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/chat-ui-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/context.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/context.tsx"
@@ -2281,6 +2503,11 @@
           "target": "@components/xlt-agent/ai/agents/events.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/execution-origin-notice.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/execution-origin-notice.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/file-preview-sheet.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/file-preview-sheet.tsx"
@@ -2296,6 +2523,11 @@
           "target": "@components/xlt-agent/ai/agents/message-disclosure-policy.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/message-list-skeleton.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/message-list-skeleton.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/message-navigator.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/message-navigator.tsx"
@@ -2304,6 +2536,11 @@
           "path": "packages/registry/src/ai/agents/message-scroll-anchor.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/message-scroll-anchor.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/message-scroll-constants.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/message-scroll-constants.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/message-view-controller.tsx",
@@ -2431,6 +2668,11 @@
           "target": "@components/xlt-agent/ai/agents/user-message-attachments.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/user-message-references.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-references.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/virtualized-message-list.tsx"
@@ -2511,6 +2753,16 @@
           "target": "@components/xlt-agent/ai/components/knowledge-citation-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/components/link-safety.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/link-safety.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-options.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-options.ts"
+        },
+        {
           "path": "packages/registry/src/ai/components/message.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/message.tsx"
@@ -2529,6 +2781,11 @@
           "path": "packages/registry/src/ai/components/shimmer.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/shimmer.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/streamdown-plugins.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
         },
         {
           "path": "packages/registry/src/ai/components/tool.tsx",
@@ -2554,6 +2811,16 @@
           "path": "packages/registry/src/ai/hooks/use-chat/agent-goal-schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/agent-goal-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-message-view-preference.ts",
@@ -2599,6 +2866,21 @@
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-message.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-api.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-api.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-schema.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/message-metadata.ts",
@@ -2654,6 +2936,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/use-consume-event.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-consume-event.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-conversation-schedules.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-conversation-schedules.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/use-file-content-callback.ts",
@@ -2861,6 +3148,11 @@
           "target": "@components/xlt-agent/api/hooks/use-update.ts"
         },
         {
+          "path": "packages/registry/src/api/schemas/common.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/schemas/common.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/abort.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/abort.ts"
@@ -2986,6 +3278,11 @@
           "target": "@components/xlt-agent/ui/components/collapsible.tsx"
         },
         {
+          "path": "packages/registry/src/ui/components/dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/dialog.tsx"
+        },
+        {
           "path": "packages/registry/src/ui/components/dropdown-menu.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ui/components/dropdown-menu.tsx"
@@ -3014,6 +3311,11 @@
           "path": "packages/registry/src/ui/components/pagination.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ui/components/pagination.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/popover.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/popover.tsx"
         },
         {
           "path": "packages/registry/src/ui/components/radio-group.tsx",
@@ -3110,7 +3412,7 @@
       "description": "输入框、附件、模型、目标模式与发送控制",
       "dependencies": [
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.0.0",
+        "@lingya-ai/agents-sdk@1.1.0",
         "@radix-ui/react-alert-dialog@1.2.1",
         "@radix-ui/react-collapsible@1.2.1",
         "@radix-ui/react-dialog@1.3.1",
@@ -3128,7 +3430,8 @@
         "clsx@2.1.1",
         "cmdk@1.1.1",
         "js-md5@0.8.3",
-        "lucide-react@0.475.0",
+        "lucide-react@0.552.0",
+        "minisearch@7.2.0",
         "nanoid@5.1.16",
         "next-themes@0.4.6",
         "react-hook-form@7.90.0",
@@ -3166,6 +3469,11 @@
           "target": "@components/xlt-agent/ai/agents/agents-chat-async-tasks.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/agents-chat-conversation-schedules.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/agents-chat-conversation-schedules.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/agents-chat-input.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/agents-chat-input.tsx"
@@ -3184,6 +3492,21 @@
           "path": "packages/registry/src/ai/agents/chat-attachment-file-name.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/chat-attachment-file-name.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/chat-queue-preview.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-queue-preview.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/chat-ui-state-scope.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state-scope.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/chat-ui-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/config.ts",
@@ -3296,6 +3619,11 @@
           "target": "@components/xlt-agent/ai/agents/workspace-tabs-state.ts"
         },
         {
+          "path": "packages/registry/src/ai/components/ai-generated-label.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/ai-generated-label.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/components/attachments.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/attachments.tsx"
@@ -3316,14 +3644,24 @@
           "target": "@components/xlt-agent/ai/components/queue.tsx"
         },
         {
-          "path": "packages/registry/src/ai/components/speech-input.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/components/speech-input.tsx"
-        },
-        {
           "path": "packages/registry/src/ai/components/types.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/types.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/components/voice-input-button.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/voice-input-button.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/voice-keyboard-button.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/voice-keyboard-button.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/voice-recording-bar.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/voice-recording-bar.tsx"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-auto-resize-textarea.ts",
@@ -3339,6 +3677,16 @@
           "path": "packages/registry/src/ai/hooks/use-chat/agent-goal-schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/agent-goal-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-health.ts",
@@ -3376,6 +3724,21 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-api.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-api.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-schema.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/message-metadata.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/message-metadata.ts"
@@ -3411,6 +3774,11 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-agents-config.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-chat-input-draft.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-chat-input-draft.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/use-chat-messages.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-chat-messages.ts"
@@ -3436,9 +3804,19 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-conversation-config.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-conversation-schedules.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-conversation-schedules.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/use-hitl.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-hitl.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-long-press.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-long-press.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/use-settled-message-metadata.ts",
@@ -3461,14 +3839,29 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-upload-chat-attachment.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-voice-input.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-voice-input.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/use-workspace-files.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-workspace-files.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/voice-transcribe-api.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/voice-transcribe-api.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/workspace-non-file-artifact-schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/workspace-non-file-artifact-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/lib/chat-input-draft.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/chat-input-draft.ts"
         },
         {
           "path": "packages/registry/src/ai/lib/file-md5.ts",
@@ -3601,6 +3994,11 @@
           "target": "@components/xlt-agent/api/schemas/common.ts"
         },
         {
+          "path": "packages/registry/src/api/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/types.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/abort.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/abort.ts"
@@ -3629,6 +4027,36 @@
           "path": "packages/registry/src/integration/events.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/integration/events.ts"
+        },
+        {
+          "path": "packages/registry/src/search/client/create-client-search.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/client/create-client-search.ts"
+        },
+        {
+          "path": "packages/registry/src/search/client/use-client-search.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/client/use-client-search.ts"
+        },
+        {
+          "path": "packages/registry/src/search/lib/highlight.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/lib/highlight.ts"
+        },
+        {
+          "path": "packages/registry/src/search/lib/index-document.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/lib/index-document.ts"
+        },
+        {
+          "path": "packages/registry/src/search/lib/tokenize.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/lib/tokenize.ts"
+        },
+        {
+          "path": "packages/registry/src/search/types/search.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/types/search.ts"
         },
         {
           "path": "packages/registry/src/styles/agent.css",
@@ -3785,7 +4213,7 @@
       "description": "会话目录、分组、标题、归档与活动状态",
       "dependencies": [
         "@dnd-kit/react@0.5.1",
-        "@lingya-ai/agents-sdk@1.0.0",
+        "@lingya-ai/agents-sdk@1.1.0",
         "@radix-ui/react-alert-dialog@1.2.1",
         "@radix-ui/react-dialog@1.3.1",
         "@radix-ui/react-dropdown-menu@2.2.1",
@@ -3795,7 +4223,7 @@
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
-        "lucide-react@0.475.0",
+        "lucide-react@0.552.0",
         "sonner@2.0.8",
         "tailwind-merge@3.7.0",
         "zod@3.25.76"
@@ -3835,6 +4263,11 @@
           "target": "@components/xlt-agent/ai/agents/use-ai-chat-access.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-transport.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/chat-stream-transport.ts"
@@ -3858,6 +4291,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-message-status.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message-status.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-status.ts",
@@ -4015,6 +4453,11 @@
           "target": "@components/xlt-agent/api/hooks/use-update.ts"
         },
         {
+          "path": "packages/registry/src/api/schemas/common.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/schemas/common.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/business-error.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/business-error.ts"
@@ -4128,9 +4571,10 @@
       "title": "agent-interactions",
       "description": "计划审批与用户回答",
       "dependencies": [
-        "@lingya-ai/agents-sdk@1.0.0",
+        "@lingya-ai/agents-sdk@1.1.0",
         "@radix-ui/react-checkbox@1.4.1",
         "@radix-ui/react-collapsible@1.2.1",
+        "@radix-ui/react-dialog@1.3.1",
         "@radix-ui/react-label@2.1.17",
         "@radix-ui/react-radio-group@1.5.1",
         "@radix-ui/react-slot@1.5.0",
@@ -4143,7 +4587,7 @@
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
         "copy-to-clipboard@4.0.2",
-        "lucide-react@0.475.0",
+        "lucide-react@0.552.0",
         "motion@12.43.0",
         "next-themes@0.4.6",
         "sonner@2.0.8",
@@ -4176,6 +4620,16 @@
           "target": "@components/xlt-agent/ai/components/ask.tsx"
         },
         {
+          "path": "packages/registry/src/ai/components/link-safety.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/link-safety.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-options.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-options.ts"
+        },
+        {
           "path": "packages/registry/src/ai/components/message.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/message.tsx"
@@ -4191,6 +4645,16 @@
           "target": "@components/xlt-agent/ai/components/shimmer.tsx"
         },
         {
+          "path": "packages/registry/src/ai/components/streamdown-plugins.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-transport.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/chat-stream-transport.ts"
@@ -4199,6 +4663,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-message-status.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message-status.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
@@ -4361,6 +4830,11 @@
           "target": "@components/xlt-agent/api/hooks/use-update.ts"
         },
         {
+          "path": "packages/registry/src/api/schemas/common.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/schemas/common.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/business-error.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/business-error.ts"
@@ -4431,6 +4905,11 @@
           "target": "@components/xlt-agent/ui/components/collapsible.tsx"
         },
         {
+          "path": "packages/registry/src/ui/components/dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/dialog.tsx"
+        },
+        {
           "path": "packages/registry/src/ui/components/label.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ui/components/label.tsx"
@@ -4495,7 +4974,7 @@
       "description": "目标创建与完整生命周期模拟接入示例",
       "dependencies": [
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.0.0",
+        "@lingya-ai/agents-sdk@1.1.0",
         "@radix-ui/react-alert-dialog@1.2.1",
         "@radix-ui/react-dialog@1.3.1",
         "@radix-ui/react-label@2.1.17",
@@ -4505,7 +4984,7 @@
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
-        "lucide-react@0.475.0",
+        "lucide-react@0.552.0",
         "next-themes@0.4.6",
         "react-hook-form@7.90.0",
         "sonner@2.0.8",
@@ -4558,6 +5037,11 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/agent-goal-schema.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-transport.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/chat-stream-transport.ts"
@@ -4566,6 +5050,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-message-status.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message-status.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
@@ -4728,6 +5217,11 @@
           "target": "@components/xlt-agent/api/schemas/common.ts"
         },
         {
+          "path": "packages/registry/src/api/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/types.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/business-error.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/business-error.ts"
@@ -4882,7 +5376,7 @@
       "description": "目标编辑、运行控制与历史",
       "dependencies": [
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.0.0",
+        "@lingya-ai/agents-sdk@1.1.0",
         "@radix-ui/react-alert-dialog@1.2.1",
         "@radix-ui/react-dialog@1.3.1",
         "@radix-ui/react-label@2.1.17",
@@ -4891,7 +5385,7 @@
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
-        "lucide-react@0.475.0",
+        "lucide-react@0.552.0",
         "next-themes@0.4.6",
         "react-hook-form@7.90.0",
         "sonner@2.0.8",
@@ -4939,6 +5433,11 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/agent-goal-schema.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-transport.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/chat-stream-transport.ts"
@@ -4947,6 +5446,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-message-status.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message-status.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
@@ -5094,6 +5598,11 @@
           "target": "@components/xlt-agent/api/schemas/common.ts"
         },
         {
+          "path": "packages/registry/src/api/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/types.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/business-error.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/business-error.ts"
@@ -5222,13 +5731,13 @@
       "title": "agent-async-tasks",
       "description": "异步任务和通知同步",
       "dependencies": [
-        "@lingya-ai/agents-sdk@1.0.0",
+        "@lingya-ai/agents-sdk@1.1.0",
         "@radix-ui/react-collapsible@1.2.1",
         "@radix-ui/react-scroll-area@1.4.0",
         "@radix-ui/react-tooltip@1.4.1",
         "ahooks@3.10.0",
         "clsx@2.1.1",
-        "lucide-react@0.475.0",
+        "lucide-react@0.552.0",
         "sonner@2.0.8",
         "tailwind-merge@3.7.0",
         "zod@3.25.76"
@@ -5444,13 +5953,14 @@
       "title": "agent-subagents",
       "description": "子 Agent、结果和取消控制",
       "dependencies": [
-        "@lingya-ai/agents-sdk@1.0.0",
+        "@lingya-ai/agents-sdk@1.1.0",
         "@radix-ui/react-checkbox@1.4.1",
         "@radix-ui/react-collapsible@1.2.1",
         "@radix-ui/react-dialog@1.3.1",
         "@radix-ui/react-dropdown-menu@2.2.1",
         "@radix-ui/react-hover-card@1.2.1",
         "@radix-ui/react-label@2.1.17",
+        "@radix-ui/react-popover@1.3.1",
         "@radix-ui/react-radio-group@1.5.1",
         "@radix-ui/react-scroll-area@1.4.0",
         "@radix-ui/react-select@2.4.1",
@@ -5468,7 +5978,7 @@
         "clsx@2.1.1",
         "copy-to-clipboard@4.0.2",
         "embla-carousel-react@8.6.0",
-        "lucide-react@0.475.0",
+        "lucide-react@0.552.0",
         "motion@12.43.0",
         "next-themes@0.4.6",
         "react-resizable-panels@3.0.6",
@@ -5504,6 +6014,16 @@
           "target": "@components/xlt-agent/ai/agents/assistant-turn-segments.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/chat-ui-state-scope.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state-scope.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/chat-ui-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/context.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/context.tsx"
@@ -5524,6 +6044,11 @@
           "target": "@components/xlt-agent/ai/agents/events.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/execution-origin-notice.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/execution-origin-notice.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/file-preview-sheet.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/file-preview-sheet.tsx"
@@ -5539,6 +6064,11 @@
           "target": "@components/xlt-agent/ai/agents/message-disclosure-policy.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/message-list-skeleton.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/message-list-skeleton.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/message-navigator.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/message-navigator.tsx"
@@ -5547,6 +6077,11 @@
           "path": "packages/registry/src/ai/agents/message-scroll-anchor.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/message-scroll-anchor.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/message-scroll-constants.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/message-scroll-constants.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/message-view-controller.tsx",
@@ -5679,6 +6214,11 @@
           "target": "@components/xlt-agent/ai/agents/user-message-attachments.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/user-message-references.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-references.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/virtualized-message-list.tsx"
@@ -5769,6 +6309,16 @@
           "target": "@components/xlt-agent/ai/components/knowledge-citation-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/components/link-safety.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/link-safety.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-options.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-options.ts"
+        },
+        {
           "path": "packages/registry/src/ai/components/message.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/message.tsx"
@@ -5787,6 +6337,11 @@
           "path": "packages/registry/src/ai/components/shimmer.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/shimmer.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/streamdown-plugins.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
         },
         {
           "path": "packages/registry/src/ai/components/tool.tsx",
@@ -5812,6 +6367,16 @@
           "path": "packages/registry/src/ai/hooks/use-chat/agent-goal-schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/agent-goal-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-message-view-preference.ts",
@@ -5857,6 +6422,21 @@
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-message.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-api.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-api.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-schema.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/message-metadata.ts",
@@ -5917,6 +6497,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/use-consume-event.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-consume-event.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-conversation-schedules.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-conversation-schedules.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/use-file-content-callback.ts",
@@ -6129,6 +6714,11 @@
           "target": "@components/xlt-agent/api/hooks/use-update.ts"
         },
         {
+          "path": "packages/registry/src/api/schemas/common.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/schemas/common.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/abort.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/abort.ts"
@@ -6254,6 +6844,11 @@
           "target": "@components/xlt-agent/ui/components/collapsible.tsx"
         },
         {
+          "path": "packages/registry/src/ui/components/dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/dialog.tsx"
+        },
+        {
           "path": "packages/registry/src/ui/components/dropdown-menu.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ui/components/dropdown-menu.tsx"
@@ -6282,6 +6877,11 @@
           "path": "packages/registry/src/ui/components/pagination.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ui/components/pagination.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/popover.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/popover.tsx"
         },
         {
           "path": "packages/registry/src/ui/components/radio-group.tsx",
@@ -6378,7 +6978,7 @@
       "description": "制品目录、工作区与文件预览",
       "dependencies": [
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.0.0",
+        "@lingya-ai/agents-sdk@1.1.0",
         "@radix-ui/react-alert-dialog@1.2.1",
         "@radix-ui/react-checkbox@1.4.1",
         "@radix-ui/react-collapsible@1.2.1",
@@ -6386,6 +6986,7 @@
         "@radix-ui/react-dropdown-menu@2.2.1",
         "@radix-ui/react-hover-card@1.2.1",
         "@radix-ui/react-label@2.1.17",
+        "@radix-ui/react-popover@1.3.1",
         "@radix-ui/react-radio-group@1.5.1",
         "@radix-ui/react-scroll-area@1.4.0",
         "@radix-ui/react-select@2.4.1",
@@ -6403,7 +7004,7 @@
         "clsx@2.1.1",
         "copy-to-clipboard@4.0.2",
         "embla-carousel-react@8.6.0",
-        "lucide-react@0.475.0",
+        "lucide-react@0.552.0",
         "motion@12.43.0",
         "next-themes@0.4.6",
         "react-hook-form@7.90.0",
@@ -6460,6 +7061,16 @@
           "target": "@components/xlt-agent/ai/agents/assistant-turn-segments.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/chat-ui-state-scope.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state-scope.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/chat-ui-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/context.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/context.tsx"
@@ -6480,6 +7091,11 @@
           "target": "@components/xlt-agent/ai/agents/events.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/execution-origin-notice.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/execution-origin-notice.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/file-preview-sheet.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/file-preview-sheet.tsx"
@@ -6495,6 +7111,11 @@
           "target": "@components/xlt-agent/ai/agents/message-disclosure-policy.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/message-list-skeleton.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/message-list-skeleton.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/message-navigator.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/message-navigator.tsx"
@@ -6503,6 +7124,11 @@
           "path": "packages/registry/src/ai/agents/message-scroll-anchor.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/message-scroll-anchor.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/message-scroll-constants.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/message-scroll-constants.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/message-view-controller.tsx",
@@ -6635,6 +7261,11 @@
           "target": "@components/xlt-agent/ai/agents/user-message-attachments.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/user-message-references.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-references.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/virtualized-message-list.tsx"
@@ -6745,6 +7376,16 @@
           "target": "@components/xlt-agent/ai/components/knowledge-citation-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/components/link-safety.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/link-safety.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-options.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-options.ts"
+        },
+        {
           "path": "packages/registry/src/ai/components/message.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/message.tsx"
@@ -6763,6 +7404,11 @@
           "path": "packages/registry/src/ai/components/shimmer.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/shimmer.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/streamdown-plugins.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
         },
         {
           "path": "packages/registry/src/ai/components/tool.tsx",
@@ -6788,6 +7434,16 @@
           "path": "packages/registry/src/ai/hooks/use-chat/agent-goal-schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/agent-goal-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-message-view-preference.ts",
@@ -6833,6 +7489,21 @@
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-message.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-api.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-api.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-schema.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/message-metadata.ts",
@@ -6893,6 +7564,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/use-consume-event.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-consume-event.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-conversation-schedules.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-conversation-schedules.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/use-file-content-callback.ts",
@@ -7120,6 +7796,11 @@
           "target": "@components/xlt-agent/api/schemas/common.ts"
         },
         {
+          "path": "packages/registry/src/api/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/types.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/abort.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/abort.ts"
@@ -7300,6 +7981,11 @@
           "target": "@components/xlt-agent/ui/components/pagination.tsx"
         },
         {
+          "path": "packages/registry/src/ui/components/popover.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/popover.tsx"
+        },
+        {
           "path": "packages/registry/src/ui/components/radio-group.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ui/components/radio-group.tsx"
@@ -7399,11 +8085,12 @@
       "description": "附件上传和多格式文件预览",
       "dependencies": [
         "@file-viewer/pptx@3.2.2",
-        "@lingya-ai/agents-sdk@1.0.0",
+        "@lingya-ai/agents-sdk@1.1.0",
         "@radix-ui/react-scroll-area@1.4.0",
         "@radix-ui/react-slot@1.5.0",
         "@radix-ui/react-tabs@1.2.1",
         "@radix-ui/react-tooltip@1.4.1",
+        "@streamdown/code@1.1.1",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -7411,7 +8098,7 @@
         "exceljs@4.4.0",
         "js-md5@0.8.3",
         "jszip@3.10.2",
-        "lucide-react@0.475.0",
+        "lucide-react@0.552.0",
         "next-themes@0.4.6",
         "pdfjs-dist@3.11.174",
         "shiki@3.22.0",
@@ -7429,6 +8116,11 @@
           "target": "@components/xlt-agent/ai/agents/context.tsx"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-transport.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/chat-stream-transport.ts"
@@ -7437,6 +8129,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-message-status.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message-status.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
@@ -7469,6 +8166,16 @@
           "target": "@components/xlt-agent/ai/lib/file-md5.ts"
         },
         {
+          "path": "packages/registry/src/api/schemas/common.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/schemas/common.ts"
+        },
+        {
+          "path": "packages/registry/src/api/utils/business-error.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/utils/business-error.ts"
+        },
+        {
           "path": "packages/registry/src/charts/types/chart.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/types/chart.ts"
@@ -7484,9 +8191,39 @@
           "target": "@components/xlt-agent/file-preview/components/docx/docx-preview.tsx"
         },
         {
+          "path": "packages/registry/src/file-preview/components/excel/excel-preview-limits.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-preview-limits.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/excel/excel-preview-too-large.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-preview-too-large.tsx"
+        },
+        {
           "path": "packages/registry/src/file-preview/components/excel/excel-preview.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/components/excel/excel-preview.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/excel/excel-sheet-data.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-sheet-data.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/excel/excel-workbook-client.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-workbook-client.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/excel/excel-workbook-protocol.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-workbook-protocol.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/excel/use-excel-preview-source.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/use-excel-preview-source.ts"
         },
         {
           "path": "packages/registry/src/file-preview/components/file-preview.tsx",
@@ -7584,6 +8321,11 @@
           "target": "@components/xlt-agent/file-preview/contexts/previewer-context.tsx"
         },
         {
+          "path": "packages/registry/src/file-preview/hooks/use-dark-theme.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-dark-theme.ts"
+        },
+        {
           "path": "packages/registry/src/file-preview/hooks/use-file-source.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/hooks/use-file-source.ts"
@@ -7622,6 +8364,11 @@
           "path": "packages/registry/src/file-preview/utils/fetch-file.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/utils/fetch-file.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/format-size.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/format-size.ts"
         },
         {
           "path": "packages/registry/src/file-preview/utils/normalize-excel-comments.ts",
@@ -7757,14 +8504,14 @@
       "title": "agent-citations",
       "description": "知识引用展示和元数据查询",
       "dependencies": [
-        "@lingya-ai/agents-sdk@1.0.0",
+        "@lingya-ai/agents-sdk@1.1.0",
         "@radix-ui/react-dialog@1.3.1",
         "@radix-ui/react-scroll-area@1.4.0",
         "@radix-ui/react-slot@1.5.0",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
-        "lucide-react@0.475.0",
+        "lucide-react@0.552.0",
         "tailwind-merge@3.7.0",
         "zod@3.25.76"
       ],
@@ -7783,6 +8530,11 @@
           "target": "@components/xlt-agent/ai/components/knowledge-citation-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-transport.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/chat-stream-transport.ts"
@@ -7796,6 +8548,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-message-status.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message-status.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
@@ -7826,6 +8583,16 @@
           "path": "packages/registry/src/ai/lib/citation-utils.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/citation-utils.ts"
+        },
+        {
+          "path": "packages/registry/src/api/schemas/common.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/schemas/common.ts"
+        },
+        {
+          "path": "packages/registry/src/api/utils/business-error.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/utils/business-error.ts"
         },
         {
           "path": "packages/registry/src/i18n/messages.ts",
@@ -7911,14 +8678,14 @@
       "title": "agent-sql",
       "description": "SQL 数据分页、图表与导出",
       "dependencies": [
-        "@lingya-ai/agents-sdk@1.0.0",
+        "@lingya-ai/agents-sdk@1.1.0",
         "@radix-ui/react-slot@1.5.0",
         "@radix-ui/react-tabs@1.2.1",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
         "echarts@6.1.0",
-        "lucide-react@0.475.0",
+        "lucide-react@0.552.0",
         "next-themes@0.4.6",
         "sonner@2.0.8",
         "tailwind-merge@3.7.0",
@@ -7959,6 +8726,11 @@
           "target": "@components/xlt-agent/ai/agents/sql-query-result.tsx"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-transport.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/chat-stream-transport.ts"
@@ -7967,6 +8739,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-message-status.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message-status.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
@@ -8107,6 +8884,11 @@
           "path": "packages/registry/src/api/hooks/use-update.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/hooks/use-update.ts"
+        },
+        {
+          "path": "packages/registry/src/api/schemas/common.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/schemas/common.ts"
         },
         {
           "path": "packages/registry/src/api/utils/business-error.ts",
@@ -8338,7 +9120,7 @@
       "description": "基础聊天组合，重型预览与图表按需安装",
       "dependencies": [
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.0.0",
+        "@lingya-ai/agents-sdk@1.1.0",
         "@radix-ui/react-alert-dialog@1.2.1",
         "@radix-ui/react-checkbox@1.4.1",
         "@radix-ui/react-collapsible@1.2.1",
@@ -8368,7 +9150,8 @@
         "embla-carousel-react@8.6.0",
         "immer@11.1.21",
         "js-md5@0.8.3",
-        "lucide-react@0.475.0",
+        "lucide-react@0.552.0",
+        "minisearch@7.2.0",
         "motion@12.43.0",
         "nanoid@5.1.16",
         "next-themes@0.4.6",
@@ -8415,6 +9198,11 @@
           "path": "packages/registry/src/ai/agents/agents-chat-async-tasks.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/agents-chat-async-tasks.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/agents-chat-conversation-schedules.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/agents-chat-conversation-schedules.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/agents-chat-input.tsx",
@@ -8467,9 +9255,24 @@
           "target": "@components/xlt-agent/ai/agents/chat-attachment-file-name.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/chat-queue-preview.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-queue-preview.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/chat-stream-status-panel.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/chat-stream-status-panel.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/chat-ui-state-scope.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state-scope.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/chat-ui-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/config.ts",
@@ -8507,6 +9310,11 @@
           "target": "@components/xlt-agent/ai/agents/events.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/execution-origin-notice.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/execution-origin-notice.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/file-preview-sheet.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/file-preview-sheet.tsx"
@@ -8542,6 +9350,11 @@
           "target": "@components/xlt-agent/ai/agents/message-disclosure-policy.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/message-list-skeleton.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/message-list-skeleton.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/message-navigator.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/message-navigator.tsx"
@@ -8555,6 +9368,11 @@
           "path": "packages/registry/src/ai/agents/message-scroll-anchor.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/message-scroll-anchor.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/message-scroll-constants.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/message-scroll-constants.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/message-view-controller.tsx",
@@ -8717,6 +9535,11 @@
           "target": "@components/xlt-agent/ai/agents/user-message-attachments.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/user-message-references.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-references.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/virtualized-message-list.tsx"
@@ -8792,6 +9615,11 @@
           "target": "@components/xlt-agent/ai/agents/workspace-tabs-state.ts"
         },
         {
+          "path": "packages/registry/src/ai/components/ai-generated-label.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/ai-generated-label.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/components/ask.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/ask.tsx"
@@ -8842,9 +9670,19 @@
           "target": "@components/xlt-agent/ai/components/knowledge-citation-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/components/link-safety.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/link-safety.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/components/loader.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/loader.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-options.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-options.ts"
         },
         {
           "path": "packages/registry/src/ai/components/message.tsx",
@@ -8882,9 +9720,9 @@
           "target": "@components/xlt-agent/ai/components/shimmer.tsx"
         },
         {
-          "path": "packages/registry/src/ai/components/speech-input.tsx",
+          "path": "packages/registry/src/ai/components/streamdown-plugins.ts",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/components/speech-input.tsx"
+          "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
         },
         {
           "path": "packages/registry/src/ai/components/tool.tsx",
@@ -8895,6 +9733,21 @@
           "path": "packages/registry/src/ai/components/types.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/types.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/components/voice-input-button.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/voice-input-button.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/voice-keyboard-button.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/voice-keyboard-button.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/voice-recording-bar.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/voice-recording-bar.tsx"
         },
         {
           "path": "packages/registry/src/ai/components/web-preview.tsx",
@@ -8915,6 +9768,16 @@
           "path": "packages/registry/src/ai/hooks/use-chat/agent-goal-schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/agent-goal-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-message-view-preference.ts",
@@ -8975,6 +9838,21 @@
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-message.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-api.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-api.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-schema.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-status.ts",
@@ -9047,6 +9925,11 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-chat-events-batch.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-chat-input-draft.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-chat-input-draft.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/use-chat-messages.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-chat-messages.ts"
@@ -9107,6 +9990,11 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-conversation-operations.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-conversation-schedules.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-conversation-schedules.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/use-effective-agents-config.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-effective-agents-config.ts"
@@ -9125,6 +10013,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/use-hitl.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-hitl.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-long-press.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-long-press.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/use-server-countdown.ts",
@@ -9162,6 +10055,11 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-upload-chat-attachment.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-voice-input.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-voice-input.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/use-workspace-file-preview-url.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-workspace-file-preview-url.ts"
@@ -9170,6 +10068,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/use-workspace-files.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-workspace-files.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/voice-transcribe-api.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/voice-transcribe-api.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/workspace-non-file-artifact-schema.ts",
@@ -9190,6 +10093,11 @@
           "path": "packages/registry/src/ai/lib/chat-client-cache-key.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/chat-client-cache-key.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/lib/chat-input-draft.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/chat-input-draft.ts"
         },
         {
           "path": "packages/registry/src/ai/lib/citation-utils.ts",
@@ -9347,6 +10255,11 @@
           "target": "@components/xlt-agent/api/schemas/common.ts"
         },
         {
+          "path": "packages/registry/src/api/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/types.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/abort.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/abort.ts"
@@ -9440,6 +10353,36 @@
           "path": "packages/registry/src/openapi/provider.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/provider.tsx"
+        },
+        {
+          "path": "packages/registry/src/search/client/create-client-search.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/client/create-client-search.ts"
+        },
+        {
+          "path": "packages/registry/src/search/client/use-client-search.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/client/use-client-search.ts"
+        },
+        {
+          "path": "packages/registry/src/search/lib/highlight.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/lib/highlight.ts"
+        },
+        {
+          "path": "packages/registry/src/search/lib/index-document.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/lib/index-document.ts"
+        },
+        {
+          "path": "packages/registry/src/search/lib/tokenize.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/lib/tokenize.ts"
+        },
+        {
+          "path": "packages/registry/src/search/types/search.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/types/search.ts"
         },
         {
           "path": "packages/registry/src/styles/agent.css",
@@ -9668,7 +10611,7 @@
         "@dnd-kit/react@0.5.1",
         "@file-viewer/pptx@3.2.2",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.0.0",
+        "@lingya-ai/agents-sdk@1.1.0",
         "@radix-ui/react-alert-dialog@1.2.1",
         "@radix-ui/react-checkbox@1.4.1",
         "@radix-ui/react-collapsible@1.2.1",
@@ -9702,7 +10645,8 @@
         "immer@11.1.21",
         "js-md5@0.8.3",
         "jszip@3.10.2",
-        "lucide-react@0.475.0",
+        "lucide-react@0.552.0",
+        "minisearch@7.2.0",
         "motion@12.43.0",
         "nanoid@5.1.16",
         "next-themes@0.4.6",
@@ -9751,6 +10695,11 @@
           "path": "packages/registry/src/ai/agents/agents-chat-async-tasks.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/agents-chat-async-tasks.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/agents-chat-conversation-schedules.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/agents-chat-conversation-schedules.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/agents-chat-input.tsx",
@@ -9803,9 +10752,24 @@
           "target": "@components/xlt-agent/ai/agents/chat-attachment-file-name.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/chat-queue-preview.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-queue-preview.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/chat-stream-status-panel.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/chat-stream-status-panel.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/chat-ui-state-scope.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state-scope.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/chat-ui-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/config.ts",
@@ -9858,6 +10822,11 @@
           "target": "@components/xlt-agent/ai/agents/events.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/execution-origin-notice.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/execution-origin-notice.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/file-preview-sheet.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/file-preview-sheet.tsx"
@@ -9893,6 +10862,11 @@
           "target": "@components/xlt-agent/ai/agents/message-disclosure-policy.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/message-list-skeleton.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/message-list-skeleton.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/message-navigator.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/message-navigator.tsx"
@@ -9906,6 +10880,11 @@
           "path": "packages/registry/src/ai/agents/message-scroll-anchor.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/message-scroll-anchor.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/message-scroll-constants.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/message-scroll-constants.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/message-view-controller.tsx",
@@ -10078,6 +11057,11 @@
           "target": "@components/xlt-agent/ai/agents/user-message-attachments.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/user-message-references.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-references.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/virtualized-message-list.tsx"
@@ -10153,6 +11137,11 @@
           "target": "@components/xlt-agent/ai/agents/workspace-tabs-state.ts"
         },
         {
+          "path": "packages/registry/src/ai/components/ai-generated-label.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/ai-generated-label.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/components/ask.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/ask.tsx"
@@ -10203,9 +11192,19 @@
           "target": "@components/xlt-agent/ai/components/knowledge-citation-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/components/link-safety.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/link-safety.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/components/loader.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/loader.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-options.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-options.ts"
         },
         {
           "path": "packages/registry/src/ai/components/message.tsx",
@@ -10243,9 +11242,9 @@
           "target": "@components/xlt-agent/ai/components/shimmer.tsx"
         },
         {
-          "path": "packages/registry/src/ai/components/speech-input.tsx",
+          "path": "packages/registry/src/ai/components/streamdown-plugins.ts",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/components/speech-input.tsx"
+          "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
         },
         {
           "path": "packages/registry/src/ai/components/tool.tsx",
@@ -10256,6 +11255,21 @@
           "path": "packages/registry/src/ai/components/types.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/types.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/components/voice-input-button.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/voice-input-button.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/voice-keyboard-button.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/voice-keyboard-button.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/voice-recording-bar.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/voice-recording-bar.tsx"
         },
         {
           "path": "packages/registry/src/ai/components/web-preview.tsx",
@@ -10276,6 +11290,16 @@
           "path": "packages/registry/src/ai/hooks/use-chat/agent-goal-schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/agent-goal-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-message-view-preference.ts",
@@ -10336,6 +11360,21 @@
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-message.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-api.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-api.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-schema.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-status.ts",
@@ -10408,6 +11447,11 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-chat-events-batch.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-chat-input-draft.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-chat-input-draft.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/use-chat-messages.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-chat-messages.ts"
@@ -10473,6 +11517,11 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-conversation-operations.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-conversation-schedules.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-conversation-schedules.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/use-conversation-title-sync.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-conversation-title-sync.ts"
@@ -10496,6 +11545,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/use-hitl.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-hitl.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-long-press.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-long-press.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/use-server-countdown.ts",
@@ -10533,6 +11587,11 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-upload-chat-attachment.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-voice-input.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-voice-input.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/use-workspace-file-preview-url.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-workspace-file-preview-url.ts"
@@ -10541,6 +11600,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/use-workspace-files.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-workspace-files.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/voice-transcribe-api.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/voice-transcribe-api.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/workspace-non-file-artifact-schema.ts",
@@ -10561,6 +11625,11 @@
           "path": "packages/registry/src/ai/lib/chat-client-cache-key.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/chat-client-cache-key.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/lib/chat-input-draft.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/chat-input-draft.ts"
         },
         {
           "path": "packages/registry/src/ai/lib/citation-utils.ts",
@@ -10718,6 +11787,11 @@
           "target": "@components/xlt-agent/api/schemas/common.ts"
         },
         {
+          "path": "packages/registry/src/api/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/types.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/abort.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/abort.ts"
@@ -10833,9 +11907,39 @@
           "target": "@components/xlt-agent/file-preview/components/docx/docx-preview.tsx"
         },
         {
+          "path": "packages/registry/src/file-preview/components/excel/excel-preview-limits.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-preview-limits.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/excel/excel-preview-too-large.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-preview-too-large.tsx"
+        },
+        {
           "path": "packages/registry/src/file-preview/components/excel/excel-preview.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/components/excel/excel-preview.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/excel/excel-sheet-data.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-sheet-data.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/excel/excel-workbook-client.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-workbook-client.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/excel/excel-workbook-protocol.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/excel-workbook-protocol.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/excel/use-excel-preview-source.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/excel/use-excel-preview-source.ts"
         },
         {
           "path": "packages/registry/src/file-preview/components/file-preview.tsx",
@@ -10931,6 +12035,11 @@
           "path": "packages/registry/src/file-preview/contexts/previewer-context.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/contexts/previewer-context.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/hooks/use-dark-theme.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-dark-theme.ts"
         },
         {
           "path": "packages/registry/src/file-preview/hooks/use-file-source.ts",
@@ -11046,6 +12155,36 @@
           "path": "packages/registry/src/openapi/use-operation.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/use-operation.ts"
+        },
+        {
+          "path": "packages/registry/src/search/client/create-client-search.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/client/create-client-search.ts"
+        },
+        {
+          "path": "packages/registry/src/search/client/use-client-search.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/client/use-client-search.ts"
+        },
+        {
+          "path": "packages/registry/src/search/lib/highlight.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/lib/highlight.ts"
+        },
+        {
+          "path": "packages/registry/src/search/lib/index-document.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/lib/index-document.ts"
+        },
+        {
+          "path": "packages/registry/src/search/lib/tokenize.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/lib/tokenize.ts"
+        },
+        {
+          "path": "packages/registry/src/search/types/search.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/search/types/search.ts"
         },
         {
           "path": "packages/registry/src/styles/agent.css",
@@ -11272,7 +12411,7 @@
       "description": "历史只读与事件回放",
       "dependencies": [
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.0.0",
+        "@lingya-ai/agents-sdk@1.1.0",
         "@radix-ui/react-alert-dialog@1.2.1",
         "@radix-ui/react-checkbox@1.4.1",
         "@radix-ui/react-collapsible@1.2.1",
@@ -11280,6 +12419,7 @@
         "@radix-ui/react-dropdown-menu@2.2.1",
         "@radix-ui/react-hover-card@1.2.1",
         "@radix-ui/react-label@2.1.17",
+        "@radix-ui/react-popover@1.3.1",
         "@radix-ui/react-progress@1.2.1",
         "@radix-ui/react-radio-group@1.5.1",
         "@radix-ui/react-scroll-area@1.4.0",
@@ -11298,7 +12438,7 @@
         "clsx@2.1.1",
         "copy-to-clipboard@4.0.2",
         "embla-carousel-react@8.6.0",
-        "lucide-react@0.475.0",
+        "lucide-react@0.552.0",
         "motion@12.43.0",
         "next-themes@0.4.6",
         "react-hook-form@7.90.0",
@@ -11371,6 +12511,16 @@
           "target": "@components/xlt-agent/ai/agents/assistant-turn-segments.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/chat-ui-state-scope.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state-scope.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/chat-ui-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/config.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/config.ts"
@@ -11396,6 +12546,11 @@
           "target": "@components/xlt-agent/ai/agents/events.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/execution-origin-notice.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/execution-origin-notice.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/file-preview-sheet.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/file-preview-sheet.tsx"
@@ -11411,6 +12566,11 @@
           "target": "@components/xlt-agent/ai/agents/message-disclosure-policy.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/message-list-skeleton.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/message-list-skeleton.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/message-navigator.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/message-navigator.tsx"
@@ -11419,6 +12579,11 @@
           "path": "packages/registry/src/ai/agents/message-scroll-anchor.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/message-scroll-anchor.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/message-scroll-constants.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/message-scroll-constants.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/message-view-controller.tsx",
@@ -11556,6 +12721,11 @@
           "target": "@components/xlt-agent/ai/agents/user-message-attachments.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/user-message-references.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-references.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/virtualized-message-list.tsx"
@@ -11681,9 +12851,19 @@
           "target": "@components/xlt-agent/ai/components/knowledge-citation-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/components/link-safety.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/link-safety.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/components/loader.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/loader.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-options.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-options.ts"
         },
         {
           "path": "packages/registry/src/ai/components/message.tsx",
@@ -11704,6 +12884,11 @@
           "path": "packages/registry/src/ai/components/shimmer.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/shimmer.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/streamdown-plugins.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
         },
         {
           "path": "packages/registry/src/ai/components/tool.tsx",
@@ -11729,6 +12914,16 @@
           "path": "packages/registry/src/ai/hooks/use-chat/agent-goal-schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/agent-goal-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-message-view-preference.ts",
@@ -11774,6 +12969,21 @@
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-message.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-message.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-reference.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-api.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-api.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-schema.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/history-replay.ts",
@@ -11864,6 +13074,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/use-conversation-replay-source.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-conversation-replay-source.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-conversation-schedules.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-conversation-schedules.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/use-file-content-callback.ts",
@@ -12091,6 +13306,11 @@
           "target": "@components/xlt-agent/api/schemas/common.ts"
         },
         {
+          "path": "packages/registry/src/api/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/types.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/abort.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/abort.ts"
@@ -12274,6 +13494,11 @@
           "path": "packages/registry/src/ui/components/pagination.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ui/components/pagination.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/popover.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/popover.tsx"
         },
         {
           "path": "packages/registry/src/ui/components/progress.tsx",

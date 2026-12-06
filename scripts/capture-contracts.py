@@ -7,6 +7,11 @@ base=be/'packages/agent-runtime/src/main/kotlin/cc/lingya/xiaolingtong/agentrunt
 files += [base/f for f in ['AbstractAgentsController.kt','AbstractAgentsStreamController.kt','AbstractAgentsConversationReadController.kt']]
 records=[];schemas={}
 def feature(path):
+ if '/schedules' in path:return 'agent-schedules'
+ if '/speech' in path:return 'agent-voice'
+ if '/workspace/files/versions' in path:return 'agent-workspace'
+ if '/collaboration/' in path:return 'agent-subagents'
+ if '/conversation-reference-candidates' in path:return 'agent-conversations'
  if '/goal' in path:return 'agent-goal'
  if 'subagent' in path:return 'agent-subagents'
  if 'async-task' in path:return 'agent-async-tasks'

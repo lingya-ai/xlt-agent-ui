@@ -2,12 +2,17 @@ package cc.lingya.xiaolingtong.agents.server.controller
 
 import cc.lingya.xiaolingtong.agentruntime.AbstractAgentsController
 import cc.lingya.xiaolingtong.agentruntime.AgentHandle
+import cc.lingya.xiaolingtong.agentruntime.AgentsResolutionRequest
 import cc.lingya.xiaolingtong.agentruntime.ConversationIdSource
 import cc.lingya.xiaolingtong.agentruntime.ResolvedChatAgents
 import cc.lingya.xiaolingtong.agentruntime.model.po.OpenApiCredentialPo
 import cc.lingya.xiaolingtong.agentruntime.provider.openapi.OpenApiChannelRegistry
 import cc.lingya.xiaolingtong.agents.server.auth.OpenApiAuthenticationFilter
 import cc.lingya.xiaolingtong.agents.server.model.mo.OpenApiChannelIdentity
+import cc.lingya.xiaolingtong.agents.server.service.ChannelDeploymentKind
+import cc.lingya.xiaolingtong.agents.server.service.ChannelDeploymentRootReporter
+import cc.lingya.xiaolingtong.agents.server.service.ChannelDeploymentRootSpaceResolver
+import cc.lingya.xiaolingtong.agents.server.service.ChannelDeploymentSource
 import cc.lingya.xiaolingtong.agents.server.service.OpenApiChannelAuthorization
 import cc.lingya.xiaolingtong.agents.server.service.OpenApiPreSignedTokenService
 import cc.lingya.xiaolingtong.agents.server.service.OpenApiResourceAccess
@@ -16,6 +21,7 @@ import cc.lingya.xiaolingtong.ai.ModelProviderKeyService
 import cc.lingya.xiaolingtong.ai.agents.context.BuiltInToolOptions
 import cc.lingya.xiaolingtong.ai.model.AgentsConfigContext
 import cc.lingya.xiaolingtong.ai.model.AgentsConversationIdentity
+import cc.lingya.xiaolingtong.ai.model.AgentsConversationIdentityContext
 import cc.lingya.xiaolingtong.ai.model.ChatModelSpec
 import cc.lingya.xiaolingtong.ai.model.DefaultAiChatModelConfig.Companion.toConfig
 import cc.lingya.xiaolingtong.ai.model.dto.output.ModelKeyGroupOutput
@@ -55,6 +61,8 @@ class OpenApiChannelChatController(
     private val authorization: OpenApiChannelAuthorization,
     private val tokens: OpenApiPreSignedTokenService,
     private val resources: OpenApiResourceAccess,
+    private val rootSpace: ChannelDeploymentRootSpaceResolver,
+    private val rootReporter: ChannelDeploymentRootReporter,
     private val agentsServerRoutingStorage: AgentsServerRoutingStorage,
     private val serviceInstance: ServiceInstance,
     private val modelProviderKeyService: ModelProviderKeyService,
@@ -64,6 +72,22 @@ class OpenApiChannelChatController(
     /** 配额身份来自渠道所属部署，认证和资源归属继续由渠道校验。 */
     override fun externalRequestAgentId(pathVariables: Map<String, String>): Long =
         resolveBinding(resolveChannelId(pathVariables)).agentId
+
+    /**
+     * OpenAPI 渠道开放会话日程控制面。
+     *
+     * 日程本身只能由 Agent 的 `conversation_schedule` 工具创建，本开关只放行读取、暂停、恢复、编辑与取消，
+     * 让外部接入方管理自己会话里已产生的日程；创建入口仍受发布运行时工具装配与全局开关约束。
+     */
+    override val supportsConversationScheduleControl: Boolean = true
+
+    /**
+     * OpenAPI 渠道开放输入框语音转写。
+     *
+     * 入口开放只代表允许调用；实际可用性仍取决于租户 ASR 配置（`/config` 的 speech 为 null 时客户端应隐藏入口）
+     * 与上传文件归属校验。
+     */
+    override val speechInputEnabled: Boolean = true
 
     /** 使用已验签的 AK/SK 签发十分钟内有效的一次性令牌，新请求及重连需分别签发。 */
     @OpenApiAuth(signatureRequired = true)
@@ -111,30 +135,35 @@ class OpenApiChannelChatController(
         }
 
     /** 获取本次操作的 Agent 使用权，由调用方释放。 */
-    override fun getAgents(
-        pathVariables: Map<String, String>,
-        conversationId: String,
-        conversationIdSource: ConversationIdSource,
-        chatModelSpec: ChatModelSpec?,
-    ): AgentHandle = getAgentsForChat(
-        pathVariables = pathVariables,
-        conversationId = conversationId,
-        conversationIdSource = conversationIdSource,
-        chatModelSpec = chatModelSpec,
-    ).handle
+    override fun getAgents(request: AgentsResolutionRequest): AgentHandle = getAgentsForChat(request).handle
 
     /** 获取 Agent 使用权以及本轮有效模型配置。 */
-    override fun getAgentsForChat(
-        pathVariables: Map<String, String>,
-        conversationId: String,
-        conversationIdSource: ConversationIdSource,
-        chatModelSpec: ChatModelSpec?,
-    ): ResolvedChatAgents {
+    override fun getAgentsForChat(request: AgentsResolutionRequest): ResolvedChatAgents {
+        val pathVariables = request.pathVariables
+        val conversationId = request.conversation.executionConversationId
+
         val channelId = resolveChannelId(pathVariables)
         val binding = resolveBinding(channelId)
+        val conf = binding.runtimeInstance.getRuntimeConf()
+        // 缺根在装配前退出（每次请求最多计数一次），不进入工具装配、不产生 SSE。
+        rootReporter.requireUsable(
+            rootSpace.classify(
+                ChannelDeploymentSource(
+                    tenantId = binding.tenantId,
+                    kind = ChannelDeploymentKind.OPENAPI,
+                    channelId = channelId,
+                    runtimeId = binding.runtimeInstance.runtimeId,
+                    runtimeConf = conf,
+                ),
+            ),
+        )
+        // 装配期与执行期使用同一会话身份：解析器需要它定位渠道绑定。
+        val identity = parseAgentsIdentity(pathVariables)
         return ResolvedChatAgents(
-            handle = binding.runtimeInstance.getAgents(conversationId),
-            chatModelSpec = binding.runtimeInstance.getRuntimeConf().chatModelSpec,
+            handle = AgentsConversationIdentityContext.runWithContext(identity) {
+                binding.runtimeInstance.getAgents(conversationId)
+            },
+            chatModelSpec = conf.chatModelSpec,
         )
     }
 
@@ -167,7 +196,10 @@ class OpenApiChannelChatController(
     }
 
     /** 将会话路由更新到实际执行节点。 */
-    override fun beforeChatExecution(pathVariables: Map<String, String>, conversationId: String,) {
+    override fun beforeChatExecution(request: AgentsResolutionRequest) {
+        val pathVariables = request.pathVariables
+        val conversationId = request.conversation.executionConversationId
+
         // 排队消息可能由其他实例认领，必须在实际执行实例覆盖 SSE 路由。
         val channelId = resolveChannelId(pathVariables)
         agentsServerRoutingStorage.upsertConversationRouting(
