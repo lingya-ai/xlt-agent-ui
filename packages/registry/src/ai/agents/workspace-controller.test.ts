@@ -42,6 +42,8 @@ const workspaceTestState = vi.hoisted(() => ({
 
 vi.mock("ahooks", () => ({
   useSize: () => ({ width: workspaceTestState.width, height: 600 }),
+  useMemoizedFn: (fn: unknown) => fn,
+  useIsomorphicLayoutEffect: () => {},
 }));
 vi.mock("../../i18n/runtime", () => ({
   useAgentMessages: () => {

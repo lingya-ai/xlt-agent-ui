@@ -55,7 +55,9 @@ vi.mock("@tanstack/react-virtual", () => ({
 }))
 
 vi.mock("../../i18n/runtime", () => ({
-  useAgentMessages: () => ({scrollToBottom: {value: "回到底部"}}),
+  useAgentMessages: () => ({
+    scrollToBottom: {...createElement("span", null, "回到底部"), value: "回到底部"},
+  }),
 }))
 
 vi.mock("./message-navigator", () => ({
