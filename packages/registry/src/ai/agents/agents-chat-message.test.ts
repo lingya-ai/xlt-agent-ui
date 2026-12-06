@@ -40,6 +40,18 @@ vi.mock("../../i18n/runtime", () => ({
           running: "运行中",
           interruptedByUser: "用户中断",
         };
+      case "execution-origin-notice":
+        return {
+          asyncFollowup: "异步任务后续回复",
+          goalContinuation: "目标续跑",
+          subagentTask: "子智能体任务",
+          subagentAsync: "子智能体异步执行结果",
+          subagentReply: "子智能体回复",
+          subagentSteer: "子智能体插入",
+          collaboration: "协作子智能体执行轮已结束",
+          contextCompression: "上下文压缩",
+          scheduleWakeup: "定时唤醒",
+        };
       case "message-view-switcher":
         return {
           compactViewDescription: {value: "仅显示重要回复、重要工具和工具执行摘要"},
