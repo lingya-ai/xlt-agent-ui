@@ -21,7 +21,9 @@ export function consumeChatEvent(
 
   switch (data.type) {
     case AiChatEventTypeEnum.UserQuery: {
-      const executionType = resolveConversationExecutionType(chatItem.user, chatItem.executionType);
+      const executionType =
+        data.executionType ??
+        resolveConversationExecutionType(chatItem.user, chatItem.executionType);
       // 内部后续轮只更新来源标识，不将执行指令作为用户输入展示。
       if (!describeExecution(undefined, executionType).showInstruction) {
         return {

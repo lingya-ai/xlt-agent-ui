@@ -1240,7 +1240,7 @@ function AssistantMessageContent({
       return (
         <div className="flex flex-col">
           {((item.artifacts?.length ?? 0) > 0 ||
-            item.nonFileArtifacts.length > 0) && (
+            (item.nonFileArtifacts?.length ?? 0) > 0) && (
             <AssistantMessageArtifacts
               artifacts={item.artifacts ?? []}
               nonFileArtifacts={item.nonFileArtifacts}
