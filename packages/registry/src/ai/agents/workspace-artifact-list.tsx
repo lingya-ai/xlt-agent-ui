@@ -18,6 +18,7 @@ import type {
   WorkspaceNonFileArtifact,
 } from "../hooks/use-chat/use-workspace-files";
 import { WorkspaceNonFileArtifactKindEnum } from "../hooks/use-chat/use-workspace-files";
+import type { WorkspaceNonFileArtifact as NonFileArtifactDetail } from "../hooks/use-chat/workspace-non-file-artifact-schema";
 import { WorkspaceFileTree } from "./workspace-file-tree";
 import { getWorkspaceNonFileArtifactPreviewUrl } from "./workspace-non-file-artifact-utils";
 import { HtmlPageWebPreview } from "./html_page_web_preview";
@@ -269,7 +270,10 @@ export function WorkspaceNonFileArtifactPreview({
   switch (artifact.kind) {
     case WorkspaceNonFileArtifactKindEnum.HTML_PAGE: {
       return (
-        <HtmlPageWebPreview artifact={artifact} refreshToken={refreshToken} />
+        <HtmlPageWebPreview
+          artifact={artifact as unknown as NonFileArtifactDetail}
+          refreshToken={refreshToken}
+        />
       );
     }
     default:

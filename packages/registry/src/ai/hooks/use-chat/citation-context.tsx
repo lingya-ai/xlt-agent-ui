@@ -25,8 +25,12 @@ export function citationKeyToReference(key: CitationKey): KnowledgeCitation {
 }
 
 /** 引用元数据（从后端获取的 title / description） */
-import type {CitationMetadata} from '@lingya-ai/agents-sdk/browser';
-export type {CitationMetadata} from '@lingya-ai/agents-sdk/browser';
+import type {CitationMetadata as SdkCitationMetadata} from '@lingya-ai/agents-sdk/browser';
+/** 引用元数据；SDK 未覆盖的来源删除标记在这里补充。 */
+export type CitationMetadata = SdkCitationMetadata & {
+  /** 来源知识库已软删除，只能展示不可用占位。 */
+  sourceDeleted?: boolean;
+};
 
 export interface CitationContextType {
   /** "chunk:123" → KnowledgeCitation */

@@ -27,14 +27,14 @@ export function consumeChatEvent(
         return {
           ...chatItem,
           executionType,
-          createdTime: data.createdTime ?? chatItem.createdTime,
+          createdTime: data.createdTime ? new Date(data.createdTime).toISOString() : chatItem.createdTime,
           user: { ...chatItem.user, text: chatItem.user?.text ?? "", executionType },
         };
       }
       nextChatItem = {
         ...chatItem,
         executionType,
-        createdTime: data.createdTime ?? chatItem.createdTime,
+        createdTime: data.createdTime ? new Date(data.createdTime).toISOString() : chatItem.createdTime,
         user: {
           ...chatItem.user,
           executionType,
@@ -85,6 +85,6 @@ export function consumeChatEvent(
     ...nextChatItem,
     loading: false,
     status: ConversationMessageStatus.COMPLETED,
-    terminalTime: data.createdTime ?? chatItem.terminalTime ?? null,
+    terminalTime: data.createdTime ? new Date(data.createdTime).toISOString() : (chatItem.terminalTime ?? null),
   };
 }

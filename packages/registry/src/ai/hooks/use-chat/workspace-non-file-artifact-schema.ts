@@ -28,8 +28,8 @@ export type WorkspaceNonFileArtifactKind = z.infer<
  * 完整 previewUrl，前端仅将 HTTP(S) 协议替换为当前浏览器页面协议，不改写页面资源路径。
  */
 export const workspaceNonFileArtifactSchema = z.object({
-  /** 制品类型。 */
-  kind: workspaceNonFileArtifactKindSchema,
+  /** 制品类型；SDK 类型为开放字符串，这里保持同一口径以便跨层传递。 */
+  kind: z.string(),
   /** 统一登记表中的非文件制品 ID。 */
   artifactId: z.number().int(),
   /** 制品标题。 */

@@ -147,7 +147,7 @@ function getTerminalWorkspaceArtifacts(event: AiChatEvent):
   return {
     terminalType: "end",
     artifacts: event.artifacts ?? [],
-    nonFileArtifacts: event.nonFileArtifacts,
+    nonFileArtifacts: event.nonFileArtifacts as WorkspaceNonFileArtifact[],
   };
 }
 

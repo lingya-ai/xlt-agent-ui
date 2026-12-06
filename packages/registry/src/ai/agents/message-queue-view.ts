@@ -2,7 +2,7 @@ import { ConversationMessageStatus } from "../hooks/use-chat/conversation-messag
 import type { ChatItem } from "../hooks/use-chat/types";
 import { AgentMessagePlacement } from "../hooks/use-chat/agent-message-placement";
 import { describeExecution } from "../hooks/use-chat/conversation-execution-type";
-import { AiChatEventTypeEnum } from "../hooks/use-chat/schema";
+import { AiChatEventTypeEnum, type AiChatUserSteerEvent } from "../hooks/use-chat/schema";
 
 export interface MessageQueueView {
   queuedMessages: ChatItem[];
@@ -21,7 +21,7 @@ function collectSteeredMessageIds(chatList: readonly ChatItem[]): Set<string> {
   for (const message of chatList) {
     for (const event of message.assistant) {
       if (event.type === AiChatEventTypeEnum.UserSteer) {
-        steeredMessageIds.add(event.steerMessageId);
+        steeredMessageIds.add((event as AiChatUserSteerEvent).steerMessageId);
       }
     }
   }

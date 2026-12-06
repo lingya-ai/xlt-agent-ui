@@ -5,7 +5,17 @@ import { useDocumentVisibility, useMemoizedFn } from "ahooks";
 import type {AgentsClient} from "@lingya-ai/agents-sdk/browser";
 import { useApiRequest } from "../../../api/hooks/use-api-request";
 import {ApiError} from "@lingya-ai/agents-sdk/browser";
-import {SubagentTaskStatus, sortSubagentTasks, subagentSyncInputSchema, type SubagentTask} from "./subagent-schema";
+import {
+  SubagentTaskStatus,
+  sortSubagentTasks,
+  subagentSyncInputSchema,
+  SubagentListItemKind,
+  CollaborationLifecycle,
+  CollaborationPauseReason,
+  ConversationExecutionLeaseState,
+  type CollaborationChild,
+  type SubagentTask,
+} from "./subagent-schema";
 
 const SYNC_SIZE = 50;
 
@@ -13,10 +23,26 @@ interface SubagentSnapshot {
   client: AgentsClient;
   conversationId?: string;
   tasks: SubagentTask[];
+  collaborationChildren: CollaborationChild[];
   loaded: boolean;
   unread: boolean;
   polling: boolean;
   error?: Error;
+}
+
+
+/** 把 SDK 的协作子会话摘要转换为 Registry 统一模型；时间统一为 ISO 字符串。 */
+function toCollaborationChildren(
+  children: readonly import("@lingya-ai/agents-sdk/browser").CollaborationChildSummary[] | undefined,
+): CollaborationChild[] {
+  return (children ?? []).map((child) => ({
+    ...child,
+    kind: SubagentListItemKind.COLLABORATION_CHILD,
+    lifecycle: child.lifecycle as CollaborationLifecycle,
+    pauseReason: child.pauseReason as CollaborationPauseReason | null,
+    executionState: child.executionState as ConversationExecutionLeaseState | null,
+    lastUpdateTime: child.lastUpdateTime.toISOString(),
+  }));
 }
 
 /** 单个会话独立对账子任务，满页继续消费，游标只在数据合并后推进。 */
@@ -95,6 +121,7 @@ export function useSubagentTasks({
             client: httpClient,
             conversationId,
             tasks: sortSubagentTasks([...taskMap.current.values()]),
+            collaborationChildren: toCollaborationChildren(response.collaborationChildren),
             loaded: true,
             unread: response.hasUnreadTerminalResults,
             polling: response.pollingRequired,
@@ -107,6 +134,7 @@ export function useSubagentTasks({
           client: httpClient,
           conversationId,
           tasks: previous?.tasks ?? [],
+          collaborationChildren: previous?.collaborationChildren ?? [],
           loaded: previous?.loaded ?? false,
           unread: previous?.unread ?? false,
           polling: true,
@@ -200,8 +228,10 @@ export function useSubagentTasks({
   ]);
 
   const tasks = visible ? snapshot.tasks : [];
+  const collaborationChildren = visible ? snapshot.collaborationChildren : [];
   return {
     tasks,
+    collaborationChildren,
     activeCount: tasks.filter(
       (task) => task.status === SubagentTaskStatus.RUNNING,
     ).length,

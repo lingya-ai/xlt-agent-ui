@@ -2,9 +2,8 @@
 
 import { Fragment, type ReactNode } from "react";
 import { useAgentMessages } from "../../i18n/runtime";
-import { formatDuration } from "../lib/time";
-import { tokenCountToK } from "../lib/token";
-import { formatTokenRate, getCacheHitRate, type TokenUsage } from "../lib/token-usage";
+import { formatDuration, formatMessageClock } from "../lib/time";
+import type { TokenUsage } from "../lib/token-usage";
 import type { ChatItem } from "../hooks/use-chat/types";
 import { isTerminalMessageStatus } from "../hooks/use-chat/conversation-message-status";
 import { TokenUsageDetails } from "./token-usage-details";
@@ -13,6 +12,8 @@ interface TurnExecutionStatsProps {
   item: ChatItem;
   endDuration?: number;
   usage?: TokenUsage | null;
+  terminalTime?: string | null;
+  formatMessageTime?: (value: string) => string;
 }
 
 /** 仅显示可靠的后端统计，缺失数据不使用前端观测值补齐。 */
@@ -20,8 +21,11 @@ export function TurnExecutionStats({
   item,
   endDuration,
   usage,
+  terminalTime,
+  formatMessageTime,
 }: TurnExecutionStatsProps) {
   const t = useAgentMessages("turn-execution-stats");
+  const formatTime = formatMessageTime ?? ((value: string) => formatMessageClock(value));
   const settled =
     !item.loading &&
     !item.messageStatsPending &&
@@ -46,27 +50,22 @@ export function TurnExecutionStats({
     });
   }
   if (usage !== undefined) {
-    metrics.push(
-      {
-        key: "token-usage",
-        content: (
-          <TokenUsageDetails
-            usage={usage}
-            variant="compact"
-            compactLabel={usage == null ? undefined : `${tokenCountToK(usage.totalTokens).toFixed(1)}k`}
-            showIcon={false}
-          />
-        ),
-      },
-      {
-        key: "cache-hit",
-        content: (
-          <span className="whitespace-nowrap">
-            {t.cacheHit({ rate: usage == null ? "—" : formatTokenRate(getCacheHitRate(usage)) ?? "—" })}
-          </span>
-        ),
-      },
-    );
+    metrics.push({
+      key: "token-usage",
+      content: (
+        <TokenUsageDetails usage={usage} variant="compact" showIcon={false} />
+      ),
+    });
+  }
+  if (terminalTime) {
+    metrics.push({
+      key: "completed-at",
+      content: (
+        <span className="whitespace-nowrap">
+          {t.completedAt({ time: formatTime(terminalTime) })}
+        </span>
+      ),
+    });
   }
   if (metrics.length === 0) return null;
   return (

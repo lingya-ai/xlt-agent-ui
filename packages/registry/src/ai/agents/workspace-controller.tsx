@@ -115,8 +115,8 @@ type WorkspaceControllerProviderProps = {
   readOnly?: boolean;
   /** 显式覆盖持久化身份；Web 渠道等没有 AccessProvider 的入口使用。 */
   workspaceStateIdentity?: string;
-  /** 聊天入口标识；必填，避免不同入口共用同一个作用域。 */
-  workspaceStateKey: string;
+  /** 聊天入口标识；缺省使用统一默认作用域，避免调用方遗漏。 */
+  workspaceStateKey?: string;
   /** auto 默认持久化；off 用于测试、灰度或嵌入式场景。 */
   workspaceStateMode?: "auto" | "off";
 };
@@ -217,7 +217,7 @@ export function WorkspaceControllerProvider({
   );
   const accessIdentity = useChatUiStateIdentity();
   const resolvedIdentity = workspaceStateIdentity ?? accessIdentity;
-  const scope = useChatUiStateScope(resolvedIdentity, workspaceStateKey);
+  const scope = useChatUiStateScope(resolvedIdentity, workspaceStateKey ?? "chat");
   const targetKey =
     workspaceStateMode !== "off" && scope && conversationId && enabled
       ? `${scope}:${conversationId}`

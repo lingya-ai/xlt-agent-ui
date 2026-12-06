@@ -79,8 +79,8 @@ export function useSubagentConversation({
             loading: message.status === ConversationMessageStatus.PENDING,
             loaded: false,
             startedAt: new Date(message.createdTime).getTime(),
-            createdTime: message.createdTime,
-            terminalTime: message.terminalTime ?? null,
+            createdTime: message.createdTime.toISOString(),
+            terminalTime: message.terminalTime?.toISOString() ?? null,
           },
         ]);
       }
@@ -131,8 +131,8 @@ export function useSubagentConversation({
             loading: false,
             loaded: true,
             startedAt: new Date(message.createdTime).getTime(),
-            createdTime: message.createdTime,
-            terminalTime: message.terminalTime ?? null,
+            createdTime: message.createdTime.toISOString(),
+            terminalTime: message.terminalTime?.toISOString() ?? null,
           },
         ]);
         historicalKey.current = key;

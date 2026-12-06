@@ -190,6 +190,8 @@ export enum ToolAction {
 export enum AgentMessageDispatchDisposition {
   STARTED = "STARTED",
   QUEUED = "QUEUED",
+  /** 已插入当前执行（steer）。 */
+  STEERED = "STEERED",
 }
 
 export enum CompactorWarningLevelEnum {

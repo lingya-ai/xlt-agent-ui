@@ -1,4 +1,4 @@
-import { AiChatEventTypeEnum, ToolCallStatusEnum } from "../hooks/use-chat/schema";
+import { AiChatEventTypeEnum, ToolCallStatusEnum, type AiChatUserSteerEvent } from "../hooks/use-chat/schema";
 import type { AssistantChatMessage } from "../hooks/use-chat/types";
 import type {
   AssistantMessageRenderItem,
@@ -64,6 +64,11 @@ export type UnifiedTurnItem =
       kind: TurnItemKind.Standalone;
       key: string;
       event: AssistantStandaloneEvent;
+    }
+  | {
+      kind: TurnItemKind.Steer;
+      key: string;
+      event: AiChatUserSteerEvent;
     };
 
 export interface UnifiedTurnProjection {
@@ -163,6 +168,14 @@ export function buildUnifiedAssistantTurn(
     )
       return;
     const source = getAssistantSourceRef(event, index);
+    // 插队事件把回答切成前后两段：它自己独立展示，既不进入过程组，也不参与末条回复判定。
+    if (event.type === AiChatEventTypeEnum.UserSteer) {
+      flushThink();
+      flushText();
+      flushGroup();
+      items.push({kind: TurnItemKind.Steer, key: `steer:${source.eventKey}`, event: event as AiChatUserSteerEvent});
+      return;
+    }
     if ('rawJson' in event) {
       flushThink(); flushText(); flushGroup();
       items.push({kind: TurnItemKind.Standalone, key: 'unknown:' + source.eventKey, event});

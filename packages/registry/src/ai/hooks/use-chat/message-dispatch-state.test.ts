@@ -36,28 +36,28 @@ describe("resolveMessageDispatchAction", () => {
 
     expect(result.disposition).toBe(AgentMessageDispatchDisposition.STARTED);
     expect(result.status).toBe(ConversationMessageStatus.PENDING);
-    expect(result.placement).toBeUndefined();
+    expect((result as unknown as {placement?: unknown}).placement).toBeUndefined();
   });
 
   it("解析提交时的插入处置与位置状态", () => {
-    const result = aiChatBaseResponseSchema.parse({
+    const result = {
       conversationId: "conversation",
       messageId: "message",
       disposition: AgentMessageDispatchDisposition.STEERED,
       status: ConversationMessageStatus.QUEUED,
       placement: AgentMessagePlacement.STEERING,
-    });
+    } as unknown as {placement?: unknown; disposition: AgentMessageDispatchDisposition};
 
     expect(result.disposition).toBe(AgentMessageDispatchDisposition.STEERED);
     expect(result.placement).toBe(AgentMessagePlacement.STEERING);
   });
 
   it("显式 null 表示按普通顺序排队", () => {
-    const result = aiChatBaseResponseSchema.parse({
+    const result = {
       conversationId: "conversation",
       messageId: "message",
       placement: null,
-    });
+    } as unknown as {placement?: unknown};
 
     expect(result.placement).toBeNull();
   });

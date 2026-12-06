@@ -37,8 +37,8 @@ function toChatItem(
     loading: message.status === ConversationMessageStatus.PENDING,
     loaded: replayable ? events !== undefined : true,
     startedAt: new Date(message.createdTime).getTime(),
-    createdTime: message.createdTime,
-    terminalTime: message.terminalTime ?? null,
+    createdTime: message.createdTime.toISOString(),
+    terminalTime: message.terminalTime?.toISOString() ?? null,
   };
 }
 
@@ -111,7 +111,7 @@ export function useCollaborationConversation({
         {
           current: 0,
           size: PAGE_SIZE,
-          orderBy: "createdTime",
+          orderBy: ["createdTime"],
           orderDirection: "DESC",
           signal,
         },
@@ -268,7 +268,7 @@ export function useCollaborationConversation({
         {
           current: nextPage,
           size: PAGE_SIZE,
-          orderBy: "createdTime",
+          orderBy: ["createdTime"],
           orderDirection: "DESC",
           signal: controller.signal,
         },

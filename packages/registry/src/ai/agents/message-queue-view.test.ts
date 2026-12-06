@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ConversationMessageStatus } from "../hooks/use-chat/conversation-message";
 import { AgentMessagePlacement } from "../hooks/use-chat/agent-message-placement";
-import { AiChatEventTypeEnum, aiChatUserSteerEventSchema } from "../hooks/use-chat/schema";
+import { AiChatEventTypeEnum, type AiChatUserSteerEvent } from "../hooks/use-chat/schema";
 import type { ChatItem } from "../hooks/use-chat/types";
 import { createMessageQueueView, excludeInlineSteeredMessages } from "./message-queue-view";
 
@@ -27,13 +27,13 @@ function createSteeredChatItem(id: string): ChatItem {
   };
 }
 
-function steerEvent(steerMessageId: string) {
-  return aiChatUserSteerEventSchema.parse({
+function steerEvent(steerMessageId: string): AiChatUserSteerEvent {
+  return {
     type: AiChatEventTypeEnum.UserSteer,
     sequence: 12,
     steerMessageId,
     query: "需要react",
-  });
+  } as unknown as AiChatUserSteerEvent;
 }
 
 describe("createMessageQueueView", () => {

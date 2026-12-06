@@ -115,7 +115,7 @@ export function useWorkspaceFileVersions({
           await httpClient.workspace.listWorkspaceFileVersions(conversationId, {
             path: input.path,
             includeDeleted: input.includeDeleted,
-            current: input.current,
+            current: input.current ?? undefined,
             size: input.size,
           }),
         );

@@ -4,7 +4,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { useLatest, useMemoizedFn } from "ahooks";
 import type { AgentsClient } from "@lingya-ai/agents-sdk/browser";
 import { useApiRequest } from "../../../api/hooks/use-api-request";
-import { ApiError } from "../../../api/types";
+import { ApiError } from "@lingya-ai/agents-sdk/browser";
 
 import { conversationScheduleApi } from "./conversation-schedule-api";
 import {
@@ -87,7 +87,7 @@ export function useConversationSchedules(
   }, [api, conversationId, enabled, includeTerminal]);
 
   const queryErrorHandler = useMemoizedFn((failure: ApiError) => {
-    if (failure.statusCode === 404) {
+    if (failure.status === 404) {
       setUnsupported(true);
       optionsRef.current.onUnsupported?.();
       return;
@@ -109,7 +109,7 @@ export function useConversationSchedules(
       setItemsKey(`${data.conversationId}:${data.includeTerminal}`);
       setError(null);
     },
-    onError: queryErrorHandler,
+    onError: (error) => queryErrorHandler(error),
   });
 
   const loadMoreRequest = useApiRequest(
@@ -182,7 +182,7 @@ export function useConversationSchedules(
         );
         return updated;
       } catch (failure) {
-        if (failure instanceof ApiError && failure.statusCode === 404) {
+        if (failure instanceof ApiError && failure.status === 404) {
           setUnsupported(true);
           optionsRef.current.onUnsupported?.();
         }

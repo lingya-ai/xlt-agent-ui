@@ -935,10 +935,10 @@ function UserSteerMessage({
         {event.createdTime && (
           <div className="-mt-1 flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1 self-end opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 max-sm:opacity-100">
             <time
-              dateTime={event.createdTime}
+              dateTime={event.createdTime.toISOString()}
               className="px-1 text-[11px] leading-none text-muted-foreground tabular-nums whitespace-nowrap"
             >
-              {formatTime(event.createdTime)}
+              {formatTime(event.createdTime.toISOString())}
             </time>
           </div>
         )}

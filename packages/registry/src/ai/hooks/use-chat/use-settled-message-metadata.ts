@@ -65,15 +65,15 @@ export function useSettledMessageMetadata({httpClient, getMessage, patchMessage}
       if (!item || item.loading || message.messageId !== task.messageId) return;
       if (hasSettledMessageStatistics(message)) {
         patchMessage(task.messageId, {
-          createdTime: message.createdTime,
-          terminalTime: message.terminalTime ?? null,
+          createdTime: message.createdTime.toISOString(),
+          terminalTime: message.terminalTime?.toISOString() ?? null,
           ...pickMessageStatistics(message),
           messageStatsPending: false,
         });
       } else {
         patchMessage(task.messageId, {
-          createdTime: message.createdTime,
-          terminalTime: message.terminalTime ?? null,
+          createdTime: message.createdTime.toISOString(),
+          terminalTime: message.terminalTime?.toISOString() ?? null,
         });
         retry = true;
       }

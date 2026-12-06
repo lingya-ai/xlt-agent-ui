@@ -3,6 +3,7 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react";
 import { useSize } from "ahooks";
 import {
+  CalendarClockIcon,
   Compass,
   FileIcon,
   FolderOpen,
@@ -120,6 +121,8 @@ export function WorkspaceContentTabs({ onClose }: WorkspaceContentTabsProps) {
         return t.subagents.value;
       case WorkspacePageKind.GoalHistory:
         return t.goalHistory.value;
+      case WorkspacePageKind.Schedules:
+        return t.schedules.value;
       case WorkspacePageKind.File:
         return page.file.fileName ?? t.file.value;
       case WorkspacePageKind.NonFileArtifact:
@@ -128,6 +131,12 @@ export function WorkspaceContentTabs({ onClose }: WorkspaceContentTabsProps) {
         return (
           subagents?.tasks.find((task) => task.taskId === page.taskId)
             ?.description ?? t.subagents.value
+        );
+      case WorkspacePageKind.CollaborationDetail:
+        return (
+          subagents?.collaborationChildren.find(
+            (child) => child.agentId === page.agentId,
+          )?.title ?? t.subagents.value
         );
     }
   };
@@ -139,9 +148,12 @@ export function WorkspaceContentTabs({ onClose }: WorkspaceContentTabsProps) {
         return FolderOpen;
       case WorkspacePageKind.Subagents:
       case WorkspacePageKind.SubagentDetail:
+      case WorkspacePageKind.CollaborationDetail:
         return GitBranch;
       case WorkspacePageKind.GoalHistory:
         return History;
+      case WorkspacePageKind.Schedules:
+        return CalendarClockIcon;
       case WorkspacePageKind.NonFileArtifact:
         return Globe2;
       case WorkspacePageKind.File:

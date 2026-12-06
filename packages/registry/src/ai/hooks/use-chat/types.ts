@@ -76,6 +76,8 @@ export type ChatItem = {
   terminalTime?: string | null;
   /** 提交位置：STEER 表示插入当前执行，缺省按排队处理。 */
   placement?: AgentMessagePlacement;
+  /** 提交时的附件数量；事件回填后以 user.attachments 为准。 */
+  submittedAttachmentCount?: number;
   parentMessageId?: string | null;
   /** 服务端权威统计；缺失时不可将本地估算伪装为最终值。 */
   processingSteps?: number;

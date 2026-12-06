@@ -179,6 +179,10 @@ export type { InputSuggestionTrigger } from "./input-syntax";
 
 /** 聊天输入组件的 Props */
 export type AgentsChatInputProps = {
+  /** 是否展示重新开始入口；宿主未提供回调时不渲染。 */
+  showRestart?: boolean;
+  /** 点击重新开始时的回调。 */
+  onRestart?: () => void;
   /** 目标控制面由共享聊天统一管理。 */
   goalController?: AgentGoalController;
   /** 后端声明的目标能力及预算限制。 */
@@ -872,7 +876,6 @@ export const AgentsChatInput = ({
   const uploadVoiceFile = useUploadChatAttachment(
     httpClient,
     () => access.requireAccess("attachmentWrite"),
-    "ai-chat-voice",
   );
   const [voiceMode, setVoiceMode] = useState(false);
   const speechAvailable = enableSpeech && Boolean(speechConfig);

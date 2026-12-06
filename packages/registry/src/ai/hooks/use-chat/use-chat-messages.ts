@@ -845,7 +845,7 @@ export function useChatMessages({
 
       const { placeholderId, chatItem } = createPlaceholderMessage(
         query,
-        readConversationReferences(requestData?.referenceConversations),
+        [],
       );
       const initialChatItem: ChatItem = { ...chatItem, id: messageId };
       updateChatList([...chatListRef.current, initialChatItem]);
