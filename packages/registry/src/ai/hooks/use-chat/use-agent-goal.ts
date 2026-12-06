@@ -179,6 +179,7 @@ export function useAgentGoal(options: UseAgentGoalOptions) {
       }),
   );
   return {
+    scopeKey: scope.current,
     goal: visibleGoal,
     error,
     loading,
