@@ -73,11 +73,11 @@ Registry 源码是唯一实现，文档站直接复用。分发文件只是归�
 
 agent-client 直接导出 SDK 的客户端、类型和错误，不再维护另一套响应 Schema 或请求封装；agent-server 使用服务端 SDK 完成签名；agent-session 提供 Provider、状态层与通用接口 Hook。
 
-agent-messages、agent-composer、agent-conversations、agent-interactions、agent-goal、agent-async-tasks、agent-subagents、agent-workspace、agent-files、agent-citations 和 agent-sql 可独立安装。
+agent-messages、agent-composer、agent-conversations、agent-interactions、agent-goal、agent-async-tasks、agent-subagents、agent-workspace、agent-workspace-history、agent-schedules、agent-voice、agent-files、agent-citations、agent-sql 以及 AG-UI 协同条目 agent-client-tools 可独立安装。
 
 基础 agent-chat 不安装 PDF、Office、ECharts。安装 agent-files 后，用 integration/file-previews 中的 AgentFilePreviewsProvider 包裹聊天，启用文件预览；安装 agent-sql 后，用 integration/sql-charts 中的 AgentSqlChartsProvider 启用 SQL 图表。两个 Provider 可嵌套。未启用时仍可下载文件和查看 SQL 数据表。完整工作台从 blocks/agent-chat-workbench 导入 AgentChatWorkbench，自动启用两项能力。
 
-agent-chat 为完整聊天组合；agent-chat-workbench 包含会话目录与工作区；agent-history 提供只读消息与事件回放。agent-demo 为可运行的本地模拟示例；agent-goal-demo 提供独立目标演示。
+agent-chat 为完整聊天组合；agent-chat-workbench 包含会话目录与工作区；agent-history 提供只读消息与事件回放；agent-client-tools 提供 AG-UI 客户端工具与宿主上下文协同能力。agent-demo 为可运行的本地模拟示例；agent-goal-demo 提供独立目标演示；agent-form-demo 提供 AG-UI 对话式填表演示。
 
 \`\`\`sh
 pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.4.0/agent-chat-workbench.json
@@ -99,6 +99,51 @@ pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.4.0/agent-chat-workbench.js
 AgentGoalBar 提供紧凑状态与快捷操作；AgentGoalDetails 提供编辑、控制和历史；AgentGoalDemo 组合上下文中的客户端与上述组件。清除后当前目标为空，历史保留 CLEARED 墓碑，可创建新目标。历史默认每页 20 条，最大 100 条。
 
 本地模拟以标准 JSON 响应及事件驱动 SDK 客户端与 Hook，记录会话独立的目标、修订版本和历史；它不执行真实 Agent 任务。真实渠道联调仍需要接入方凭据，模拟成功不代表已完成真实联调。
+`},
+  {slug:"ag-ui",title:"AG-UI 协同交互",body:`
+XLT Agent UI 除提供标准的灵通 AI 对话与工作台 UI（AgentChat、AgentChatWorkbench、会话目录、目标模式、审批与制品预览）外，还原生支持 AG-UI（Agent-User Interaction）协同交互模式。它让 Agent 不再局限于独立聊天窗，而是可以实时读取外部业务页面的上下文状态，并安全地反向调用前端工具操控表单、筛选器或业务面板。
+
+该能力基于小灵通 OpenAPI 1.2.0 原生协议（AiChatInput.clientTools / clientContext、tool-execution-awaiting-client-action 事件、GET /client-tool/{callId}/status 与 POST /client-tool/result）和 @lingya-ai/agents-sdk 1.2.0 实现，覆盖 AG-UI 核心的共享状态（Shared State）、前端工具调用（Frontend Tools）、RFC 6902 JSON Patch 增量更新与人机确认（Human-in-the-Loop）范式；直接复用同一套 OpenAPI 渠道、服务端 HMAC 签名与一次性令牌体系，无需额外部署第三方 AG-UI 网关。
+
+安装轻量条目 agent-client-tools 即可在已有业务页面中启用 AG-UI 能力（受重型依赖门禁守护，不会隐式引入 PDF、Office 或 ECharts）；需要本地可运行的对话填表示例时可额外安装 agent-form-demo。
+
+\`\`\`sh
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.4.0/agent-client-tools.json
+\`\`\`
+
+AgentProvider 已内置 ClientToolRegistry 与 ClientToolDispatcher：useAgentClientContext 声明宿主页面快照并在发消息及回传结果时实时采集（多组件自动聚合为 composite 快照）；useAgentClientTool 注册页面级客户端工具（支持 readOnly、timeoutSeconds 与 StrictMode 安全注销）；useAgentFormBridge 开箱即用对接 react-hook-form 与 zod，自动注册 form_get_state 与 form_patch_fields，并提供零依赖 RFC 6902 JSON Patch（applyJsonPatch）、AI 修改高亮和一键撤销。
+
+\`\`\`tsx
+"use client";
+import {useForm} from "react-hook-form";
+import {useAgentClientContext, useAgentClientTool, useAgentFormBridge} from "@/components/xlt-agent/openapi/client-tools";
+
+export function ExpensePage() {
+  const form = useForm({defaultValues: {title: "", amount: 0, approver: "王经理"}});
+  const {revision, aiModifiedFields, canUndo, undoLastAiPatch} = useAgentFormBridge({
+    form,
+    formName: "expense_claim",
+    readOnlyFields: ["approver"],
+    excludeFields: ["bankAccount"],
+  });
+  useAgentClientContext({
+    id: "page-filter",
+    getContext: () => ({type: "filter", revision: "1", state: {tab: "draft"}}),
+  });
+  useAgentClientTool({
+    name: "open_policy_drawer",
+    description: "打开差旅报销标准说明抽屉",
+    inputSchema: {type: "object", properties: {}},
+    readOnly: true,
+    handler: () => ({status: "SUCCESS", output: {opened: true}}),
+  });
+  return <div>修订号：{revision}，AI 修改字段：{aiModifiedFields.join(", ")}</div>;
+}
+\`\`\`
+
+ClientToolDispatcher 与 useAgentFormBridge 内置多项生产级保障：同页签 callId 幂等去重；断线重连或页面刷新回放（isReplayOrReconnect）时自动先请求 GET /client-tool/{callId}/status 校验 pending=true，过期调用直接标记 SKIPPED_STALE 不覆盖用户最新输入；未注册工具、执行抛错或用户拒绝均主动上报 ERROR / REJECTED 立即唤醒服务端。
+
+模式与字段边界同样严格隔离：planMode 下自动过滤写类工具（仅上报 readOnly: true），goalMode 与 STEER 消息自动省略客户端工具；表单桥接通过 revision 与 userTouchedAtRev 防止覆盖用户刚刚手动修改的字段，并支持 excludeFields 黑名单、readOnlyFields 只读保护、allowedFields 白名单与 confirmBeforeApply 写入前确认。状态查询与结果回传严格遵循一次性 X-OpenAPI-Token 规则，不缓存或复用令牌。下方为本地模拟的 AG-UI 对话式填表演示，真实渠道接入仍需配置对应 OpenAPI 凭据。
 `},
   {slug:"components",title:"组件与契约",body:`
 AgentProvider 注入 client、identityKey、locale、messages 和 options。AgentChat 接受当前 conversationId、readOnly、input、workspace、emptyState 与消息展示选项。AgentChatWorkbench 负责会话目录与聊天组合。
@@ -150,7 +195,7 @@ import {AgentLocale} from "@/components/xlt-agent/i18n/runtime";
 移植后的 useAgentMessages 返回可直接渲染的文本节点，并以 .value 读取纯字符串。插值条目保留参数签名；覆盖内容使用 {{parameter}} 占位符。无需安装 Intlayer 或注入私有租户空间 Provider。
 `},
   {slug:"versions",title:"版本与升级",body:`
-当前版本 0.4.0，使用 npm SDK 1.2.0 / 契约 1.2.0。安装无需本地 SDK 压缩包。同步来源记录在 provenance/upstream.json，包含上游路径、目标路径与双向 SHA-256；SDK 与契约来源由 scripts/capture-sdk.mjs 从公开契约仓库重建。漂移检测使用 pnpm check:upstream。0.4.0 新增 agent-client-tools（客户端工具、宿主上下文与对话式表单桥接）与 agent-form-demo，并升级到 SDK 1.2.0 与上游最新 UI 交互，迁移说明见仓库 docs/migration-0.4.0.md。
+当前版本 0.4.0，使用 npm SDK 1.2.0 / 契约 1.2.0。安装无需本地 SDK 压缩包。同步来源记录在 provenance/upstream.json，包含上游路径、目标路径与双向 SHA-256；SDK 与契约来源由 scripts/capture-sdk.mjs 从公开契约仓库重建。漂移检测使用 pnpm check:upstream。0.4.0 在标准灵通 AI UI 之外新增 AG-UI 协同交互条目 agent-client-tools（客户端工具、宿主上下文与对话式表单桥接）与 agent-form-demo，并升级到 SDK 1.2.0 与上游最新 UI 交互，迁移说明见仓库 docs/migration-0.4.0.md。
 
 发布地址使用 /r/<version>/<item>.json。发布后不得覆盖同版本内容。构建器校验已有快照，文件变化时要求版本递增；REGISTRY_DEV=1 仅用于尚未发布的本地候选版本重建。
 

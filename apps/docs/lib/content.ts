@@ -17,6 +17,7 @@ const summaries: Record<string, [string, string, string[]]> = {
   installation: ["开始使用", "按需安装源码条目，控制依赖与集成范围。", ["源码分发方式", "可选能力与组合", "安装与升级"]],
   authentication: ["接入指南", "在服务端签名，在浏览器中获取新的单次使用令牌。", ["服务端签名", "令牌与流式传输", "跨域和安全约束"]],
   goal: ["接入指南", "理解目标创建、版本控制和完整生命周期。", ["目标能力", "控制与冲突处理", "组件与历史"]],
+  "ag-ui": ["接入指南", "在标准灵通 AI UI 之外，通过客户端工具与宿主共享状态实现 AG-UI 协同交互。", ["双模式定位与协议边界", "安装与核心 Hook", "安全约束与恢复机制"]],
   components: ["接入指南", "核对组件能力、安装条目与后端路由。", ["组件与协议边界", "恢复与授权", "契约覆盖"]],
   theme: ["接入指南", "使用宿主语义令牌，适配明暗主题和浏览器。", ["语义主题", "布局与高度", "Chromium 102 兼容"]],
   i18n: ["接入指南", "切换中英文并按需覆盖组件文案。", ["语言与文案覆盖", "字典与插值"]],
@@ -25,7 +26,7 @@ const summaries: Record<string, [string, string, string[]]> = {
 };
 const chapterStarts: Record<string, number[]> = {
   "quick-start": [0, 1, 6], authentication: [0, 4, 6], installation: [0, 2, 5],
-  goal: [0, 2, 4], components: [0, 4, 6], theme: [0, 2, 3], i18n: [0, 2],
+  goal: [0, 2, 4], "ag-ui": [0, 2, 6], components: [0, 4, 6], theme: [0, 2, 3], i18n: [0, 2],
   versions: [0, 1, 3], maintenance: [0, 1, 3],
 };
 
@@ -59,7 +60,7 @@ const definitions = [
   {slug: "schedules", title: "定时日程", symbol: "AgentsChatConversationSchedules", item: "agent-schedules", path: "ai/agents/agents-chat-conversation-schedules", description: "查看并管理当前会话的定时日程、暂停与触发记录。", props: [["无 props", "—", "从 AgentProvider 读取会话与渠道配置。"]], note: "需要在 AgentProvider 内渲染。日程控制面由 SDK 的 conversations 分组提供，写操作携带 expectedRevision；到点触发会以内部指令回到会话。"},
   {slug: "voice", title: "语音输入", symbol: "VoiceInputButton", item: "agent-voice", path: "ai/components/voice-input-button", description: "发送位的语音入口，进入录音态后由输入框完成录音与转写。", props: [["label", "string", "必填，无障碍标签与悬浮提示。"], ["disabled", "boolean", "能力未就绪或当前不可执行。"], ["onClick", "() => void", "必填，进入录音态。"]], note: "转写走 SDK 的 transcribeSpeech；需要宿主提供麦克风权限与附件上传能力。完整语音交互见 agent-composer 的 enableSpeech。"},
   {slug: "workspace-history", title: "文件版本历史", symbol: "WorkspaceFileHistorySheet", item: "agent-workspace-history", path: "ai/agents/workspace-file-history-sheet", description: "按路径查看工作区文件的历史版本并打开预览。", props: [["open", "boolean", "必填，抽屉开关。"], ["onOpenChange", "(open: boolean) => void", "必填，开关回调。"], ["conversationId", "string", "所属会话，缺省时不发起请求。"], ["relativePath", "string", "工作区相对路径，缺省时不发起请求。"], ["fileName", "string", "展示用文件名。"], ["onOpenVersion", "(version) => void", "必填，打开某个历史版本。"]] , note: "分页查询走 SDK 的 workspace.listWorkspaceFileVersions。删除版本没有 fileId，不会触发 onOpenVersion。"},
-  {slug: "client-tools", title: "客户端工具与对话填表", symbol: "useAgentFormBridge", item: "agent-client-tools", path: "openapi/client-tools", description: "通过 OpenAPI 1.2.0 客户端工具与宿主上下文快照，实现对话式实时填写外部表单与页面操控。", props: [["form", "UseFormReturn<T>", "必填，react-hook-form 实例。"], ["formName", "string", "必填，表单标识。"], ["zodSchema", "ZodTypeAny", "可选，应用 Patch 前的校验 Schema，错误自动回传给模型纠偏。"], ["excludeFields", "string[]", "敏感字段黑名单，禁止进入上下文快照与写入。"], ["readOnlyFields", "string[]", "只读字段列表，对 AI 可见但禁止修改。"], ["confirmBeforeApply", "(preview) => boolean | Promise<boolean>", "可选写入前确认回调，返回 false 时上报 REJECTED。"]], note: "需放置在 AgentProvider 内。断线重连和页面刷新回放会自动先查询 /client-tool/{callId}/status 校验 pending=true，防止重复执行覆盖用户最新输入；计划模式下自动屏蔽写类客户端工具。"},
+  {slug: "client-tools", title: "AG-UI 客户端工具与填表", symbol: "useAgentFormBridge", item: "agent-client-tools", path: "openapi/client-tools", description: "AG-UI 协同交互核心条目：通过 OpenAPI 1.2.0 客户端工具与宿主上下文快照，实现对话式实时填写外部表单与页面操控。", props: [["form", "UseFormReturn<T>", "必填，react-hook-form 实例。"], ["formName", "string", "必填，表单标识。"], ["zodSchema", "ZodTypeAny", "可选，应用 Patch 前的校验 Schema，错误自动回传给模型纠偏。"], ["excludeFields", "string[]", "敏感字段黑名单，禁止进入上下文快照与写入。"], ["readOnlyFields", "string[]", "只读字段列表，对 AI 可见但禁止修改。"], ["confirmBeforeApply", "(preview) => boolean | Promise<boolean>", "可选写入前确认回调，返回 false 时上报 REJECTED。"]], note: "需放置在 AgentProvider 内。该能力基于小灵通 OpenAPI 1.2.0 原生协议提供 AG-UI 共享状态、前端工具调用与 JSON Patch 增量更新。断线重连和页面刷新回放会自动先查询 /client-tool/{callId}/status 校验 pending=true，防止重复执行覆盖用户最新输入；计划模式下自动屏蔽写类客户端工具。"},
 ];
 export const componentDocs: ComponentDoc[] = definitions.map(def => {
   const common = `"use client";\nimport {${def.symbol}} from "@/components/xlt-agent/${def.path}";\n`;
@@ -79,14 +80,18 @@ export const componentDocs: ComponentDoc[] = definitions.map(def => {
   const chapterText = [def.description, registryCommand(def.item), `${def.note}\n${code}`, def.props.map(prop => prop.join(" ")).join("\n"), "快速开始 令牌与服务端接入 源码安装与条目"];
   return {...def, props: def.props as [string, string, string][], href: `/components/${def.slug}`, group: "核心组件", chapters: ["交互预览", "安装", "使用", "主要参数", "相关文档"].map((title, index) => ({id: `section-${index + 1}`, title, blocks: [{kind: "text" as const, value: chapterText[index]!}]})), code};
 });
-export const introduction: PageEntry = {href: "/docs", title: "介绍", description: "可安装、可修改、可组合的 Agent 界面源码。", group: "开始使用", chapters: [
+export const introduction: PageEntry = {href: "/docs", title: "介绍", description: "可安装、可修改、可组合的 Agent 界面源码，同时支持标准灵通 AI UI 与 AG-UI 协同交互。", group: "开始使用", chapters: [
   {id: "source", title: "你的界面，你的源码", blocks: [{kind: "text", value: "XLT Agent UI 通过 shadcn Registry 分发 React 19 与 Tailwind 4 组件源码。安装后，组件直接进入你的项目，你可以按自己的产品需求调整布局、样式和组合。"}]},
-  {id: "start", title: "从这里开始", blocks: [{kind: "text", value: "先阅读快速开始，准备客户端、服务端令牌接口和样式。需要完整体验时使用聊天或工作台；已有界面可分别安装消息、输入框、会话与目标组件。"}]},
-  {id: "boundary", title: "清晰的集成边界", blocks: [{kind: "text", value: "SDK 负责 OpenAPI 与传输，Provider 管理身份和状态，组件负责交互。AK/SK 和 HMAC 签名始终留在服务端；浏览器每次请求获取新的单次使用令牌。"}]},
+  {id: "modes", title: "标准灵通 AI UI 与 AG-UI 双模式支持", blocks: [
+    {kind: "text", value: "除标准的灵通 AI 对话与工作台 UI（AgentChat、AgentChatWorkbench、会话目录、目标模式、审批、定时日程、语音、文件预览与 SQL 图表）外，自 0.4.0 起还原生支持 AG-UI（Agent-User Interaction）协同交互模式。"},
+    {kind: "text", value: "借助 agent-client-tools（useAgentClientContext、useAgentClientTool、useAgentFormBridge 与零依赖 RFC 6902 JSON Patch），宿主页面可将表单或业务状态快照共享给 Agent，并允许 Agent 反向调用前端工具实时驱动外部页面更新，支持人机确认、并发冲突保护与一键撤销。该能力基于小灵通 OpenAPI 1.2.0 渠道协议原生实现，直接复用同一套认证与一次性令牌体系，无需额外部署第三方 AG-UI 网关。"},
+  ]},
+  {id: "start", title: "从这里开始", blocks: [{kind: "text", value: "先阅读快速开始，准备客户端、服务端令牌接口和样式。需要完整对话体验时使用聊天或工作台；已有业务页面需要对话式填表或页面联动时，阅读 AG-UI 协同交互指南并安装 agent-client-tools。"}]},
+  {id: "boundary", title: "清晰的集成边界", blocks: [{kind: "text", value: "SDK 负责 OpenAPI 与传输，Provider 管理身份、状态与客户端工具调度，组件负责交互。AK/SK 和 HMAC 签名始终留在服务端；浏览器每次请求（包含客户端工具状态查询与结果回传）均获取新的单次使用令牌。"}]},
 ]};
 export const navigation = [introduction, ...guides.filter(page => page.group === "开始使用").sort((a, b) => a.href === "/docs/quick-start" ? -1 : b.href === "/docs/quick-start" ? 1 : 0), ...componentDocs, ...guides.filter(page => page.group !== "开始使用")];
 export const groups = ["开始使用", "核心组件", "接入指南", "维护与升级"];
-export const searchIndex = [...navigation, {href: "/components", title: "组件目录", description: "按需选择源码条目", group: "核心组件", chapters: []}, {href: "/examples", title: "交互演示", description: "聊天、工作台、历史与目标模式", group: "示例", chapters: []}].flatMap(page => [
+export const searchIndex = [...navigation, {href: "/components", title: "组件目录", description: "按需选择源码条目", group: "核心组件", chapters: []}, {href: "/examples", title: "交互演示", description: "聊天、工作台、历史、目标模式与 AG-UI 对话填表", group: "示例", chapters: []}].flatMap(page => [
   {href: page.href, title: page.title, group: page.group, text: page.description},
   ...page.chapters.map(chapter => ({href: `${page.href}#${chapter.id}`, title: `${page.title} / ${chapter.title}`, group: page.group, text: chapter.blocks.map(block => block.value).join(" ")})),
 ]);

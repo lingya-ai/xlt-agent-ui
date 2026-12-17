@@ -18,6 +18,9 @@ describe("文档内容和导航", () => {
   });
   it("支持正文检索、多词匹配及空结果", () => {
     expect(searchPages("单次使用令牌").some(page => page.href.startsWith("/docs/authentication"))).toBe(true);
+    expect(searchPages("短期 token")[0]?.href).toContain("/docs/authentication");
+    expect(searchPages("AG-UI").some(page => page.href.startsWith("/docs/ag-ui"))).toBe(true);
+    expect(searchPages("AG-UI").some(page => page.href.startsWith("/components/client-tools"))).toBe(true);
     expect(searchPages("聊天")[0]?.href).toContain("/components/chat");
     expect(searchPages("WebSocket token").some(page => page.href.startsWith("/docs/authentication"))).toBe(true);
     expect(searchPages("zzz-no-document")).toEqual([]);

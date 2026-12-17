@@ -1,6 +1,8 @@
-# 0.4.0 升级说明（OpenAPI 1.2.0 客户端工具与对话式填表）
+# 0.4.0 升级说明（OpenAPI 1.2.0 AG-UI 协同交互、客户端工具与对话式填表）
 
-版本 `0.4.0` 基于 `@lingya-ai/agents-sdk@1.2.0`（OpenAPI 契约 `1.2.0`，81 个 HTTP 操作 + WebSocket），新增面向外部业务系统的 **Client-Side Tools（客户端工具）** 与 **Host Context（宿主上下文快照）** 完整前端适配，同时保持 `0.3.0` 已发布 Registry 快照不可变。
+版本 `0.4.0` 基于 `@lingya-ai/agents-sdk@1.2.0`（OpenAPI 契约 `1.2.0`，81 个 HTTP 操作 + WebSocket），在保留原有**标准灵通 AI UI**（聊天、工作台、目标、审批、预览等）的基础上，新增 **AG-UI（Agent-User Interaction）协同交互**支持——面向外部业务系统的 **Client-Side Tools（客户端工具）** 与 **Host Context（宿主上下文快照）** 完整前端适配，同时保持 `0.3.0` 已发布 Registry 快照不可变。
+
+> 说明：本项目的 AG-UI 能力基于小灵通 OpenAPI 1.2.0 原生渠道协议（`clientTools`、`clientContext`、`tool-execution-awaiting-client-action`、`/client-tool/{callId}/status`、`/client-tool/result`）实现共享状态、前端工具调用、RFC 6902 JSON Patch 增量同步与人机确认交互，复用同一套 HMAC 签名与一次性令牌体系，无需额外接入第三方 AG-UI 网关。
 
 ## 新增能力
 
