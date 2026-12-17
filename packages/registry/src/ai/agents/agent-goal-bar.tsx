@@ -99,10 +99,11 @@ export function AgentGoalClear({
       <AlertDialogTrigger asChild>
         <Button
           type="button"
-          size={showLabel ? "sm" : "icon"}
+          size={showLabel ? "sm" : "icon-sm"}
           variant="ghost"
           disabled={loading}
           aria-label={t.title.value}
+          title={t.title.value}
         >
           {showLabel ? t.title : <Trash2 />}
         </Button>
@@ -127,7 +128,7 @@ export function AgentGoalClear({
   );
 }
 
-/** 单行展示目标状态和摘要，编辑使用模态框，历史由工作区承接。 */
+/** 单行展示目标标签和摘要，编辑使用模态框，历史由工作区承接。 */
 export function AgentGoalBar({
   controller,
 }: {
@@ -150,7 +151,7 @@ export function AgentGoalBar({
       }}
     >
       <div className="flex h-8 min-w-0 items-center gap-2 px-3" data-goal-bar>
-        <AgentGoalStatus goal={goal} />
+        <Badge variant="secondary">{t.label}</Badge>
         <span
           className="min-w-0 flex-1 truncate text-xs"
           title={goal.objective}
@@ -171,6 +172,7 @@ export function AgentGoalBar({
             </Button>
           </DialogTrigger>
           <AgentGoalToggle controller={controller} />
+          <AgentGoalClear controller={controller} />
         </div>
       </div>
       <DialogContent

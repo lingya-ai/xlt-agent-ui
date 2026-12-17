@@ -1,6 +1,6 @@
 'use client'
 
-import type {ComponentType} from 'react'
+import type {ComponentType, ReactNode} from 'react'
 
 /**
  * 文件类别枚举
@@ -74,6 +74,39 @@ export interface ToolbarConfig {
   rotate: boolean
 }
 
+/** 归一化图片选区矩形（范围 [0, 1]）。 */
+export interface ImagePreviewMaskBox {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/** 图片预览蒙版极性模式：`highlight-selected` 高亮选区；`dim-unselected` 暗化未选区并保持选区清晰。 */
+export type ImagePreviewMaskMode = 'highlight-selected' | 'dim-unselected'
+
+/**
+ * 图片预览叠加蒙版层配置。
+ *
+ * 叠加层与图片共享同一套适配尺寸、缩放与旋转变换，不篡改原始图片源与下载内容。
+ */
+export interface ImagePreviewOverlay {
+  /** 蒙版可视化极性，默认 `'highlight-selected'`。 */
+  mode?: ImagePreviewMaskMode
+  /** 归一化矩形选区列表（[0, 1] 坐标系）。 */
+  maskBoxes?: readonly ImagePreviewMaskBox[]
+  /** 像素级二值蒙版图源（`FileSource`，如 Blob/ArrayBuffer/URL）。 */
+  maskSrc?: FileSource
+  /**
+   * 像素蒙版图源的透明通道语义：
+   * - `'transparent-selected'`（默认）：透明像素（`alpha < 128`）表示待编辑区，不透明像素（`alpha >= 128`）表示保留/锁定区；
+   * - `'opaque-selected'`：不透明像素表示高亮选区，透明像素表示非选区。
+   */
+  maskAlphaSemantics?: 'transparent-selected' | 'opaque-selected'
+  /** 可选自定义叠加内容（铺满图片实际渲染区域，随缩放和旋转同步变换）。 */
+  render?: ReactNode
+}
+
 /** 预览通用配置 */
 export interface PreviewConfig {
   /** 初始缩放，1 = 100% */
@@ -82,6 +115,8 @@ export interface PreviewConfig {
   toolbar?: Partial<ToolbarConfig>
   /** 自定义不支持的格式提示 */
   unsupportedMessage?: string
+  /** 图片预览叠加蒙版层配置（仅 `image` 类别生效） */
+  imageOverlay?: ImagePreviewOverlay
 }
 
 /** 各预览器统一接收的 props */

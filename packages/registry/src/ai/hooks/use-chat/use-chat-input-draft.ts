@@ -6,7 +6,9 @@ import { useDebounceFn, useLatest, useMemoizedFn } from "ahooks";
 import {
   CHAT_INPUT_DRAFT_WRITE_DELAY_MS,
   type ChatInputDraftAttachment,
+  type ChatInputDraftImageEditIntent,
   createChatInputDraftAttachmentSignature,
+  createChatInputDraftImageEditIntentsSignature,
   createChatInputDraftKey,
   createChatInputDraftSignature,
   createNewConversationDraftKey,
@@ -18,6 +20,8 @@ import {
 
 /** 没有附件时复用的空数组，避免每次渲染都产生新引用。 */
 const EMPTY_DRAFT_ATTACHMENTS: ChatInputDraftAttachment[] = [];
+/** 没有图片编辑意图时复用的空数组，避免每次渲染都产生新引用。 */
+const EMPTY_DRAFT_IMAGE_EDIT_INTENTS: ChatInputDraftImageEditIntent[] = [];
 
 export type UseChatInputDraftOptions = {
   /** 当前会话标识；存在时按会话隔离草稿。 */
@@ -37,10 +41,18 @@ export type UseChatInputDraftOptions = {
    * 只记录服务端文件标识，供切换会话或刷新后恢复附件列表；上传中的附件不进入草稿。
    */
   attachments?: readonly ChatInputDraftAttachment[];
+  /**
+   * 输入框里已挂载的图片编辑意图元数据。
+   *
+   * 仅记录源图引用、选区坐标或蒙版文件 ID，不保存大尺寸二进制内容。
+   */
+  imageEditIntents?: readonly ChatInputDraftImageEditIntent[];
   /** 挂载或切换作用域后恢复出的草稿内容。 */
   onRestore: (text: string) => void;
   /** 挂载或切换作用域后恢复出的附件引用；缺省时忽略附件。 */
   onRestoreAttachments?: (attachments: ChatInputDraftAttachment[]) => void;
+  /** 挂载或切换作用域后恢复出的图片编辑意图；缺省时忽略。 */
+  onRestoreImageEditIntents?: (intents: ChatInputDraftImageEditIntent[]) => void;
 };
 
 export type UseChatInputDraftResult = {
@@ -54,12 +66,14 @@ type DraftSnapshot = {
   key: string;
   text: string;
   attachments: readonly ChatInputDraftAttachment[];
+  imageEditIntents: readonly ChatInputDraftImageEditIntent[];
   signature: string;
 };
 
 const EMPTY_DRAFT_SIGNATURE = createChatInputDraftSignature(
   "",
   EMPTY_DRAFT_ATTACHMENTS,
+  EMPTY_DRAFT_IMAGE_EDIT_INTENTS,
 );
 
 /**
@@ -77,16 +91,22 @@ export function useChatInputDraft({
   draftScope,
   text,
   attachments = EMPTY_DRAFT_ATTACHMENTS,
+  imageEditIntents = EMPTY_DRAFT_IMAGE_EDIT_INTENTS,
   onRestore,
   onRestoreAttachments,
+  onRestoreImageEditIntents,
 }: UseChatInputDraftOptions): UseChatInputDraftResult {
   const draftKey = resolveDraftKey(conversationId, draftScope);
   const attachmentSignature = createChatInputDraftAttachmentSignature(attachments);
+  const imageEditIntentsSignature =
+    createChatInputDraftImageEditIntentsSignature(imageEditIntents);
   const draftKeyRef = useLatest(draftKey);
   const textRef = useLatest(text);
   const attachmentsRef = useLatest(attachments);
+  const imageEditIntentsRef = useLatest(imageEditIntents);
   const onRestoreRef = useLatest(onRestore);
   const onRestoreAttachmentsRef = useLatest(onRestoreAttachments);
+  const onRestoreImageEditIntentsRef = useLatest(onRestoreImageEditIntents);
   // 已落盘内容指纹；与当前值相同则跳过重复写入
   const persistedRef = useRef<string | null>(null);
   // 防抖窗口内等待写入的快照，卸载或切换作用域时同步落盘
@@ -100,17 +120,27 @@ export function useChatInputDraft({
   // 本实例写过内容的存储键：发送成功时连同旧作用域一起清理
   const writtenKeysRef = useRef<Set<string>>(new Set());
 
-  /** 把一份快照同步提交到存储；正文与附件都为空时等价于删除。 */
+  /** 把一份快照同步提交到存储；正文、附件与图片编辑意图都为空时等价于删除。 */
   const commit = useMemoizedFn((snapshot: DraftSnapshot) => {
     pendingRef.current = null;
     if (persistedRef.current === snapshot.signature) return;
     persistedRef.current = snapshot.signature;
-    if (snapshot.text || snapshot.attachments.length > 0) {
+    if (
+      snapshot.text ||
+      snapshot.attachments.length > 0 ||
+      snapshot.imageEditIntents.length > 0
+    ) {
       writtenKeysRef.current.add(snapshot.key);
     } else {
       writtenKeysRef.current.delete(snapshot.key);
     }
-    writeChatInputDraft(snapshot.key, snapshot.text, snapshot.attachments);
+    writeChatInputDraft(
+      snapshot.key,
+      snapshot.text,
+      snapshot.attachments,
+      Date.now(),
+      snapshot.imageEditIntents,
+    );
   });
 
   const { run: scheduleCommit, cancel: cancelCommit } = useDebounceFn(commit, {
@@ -132,9 +162,11 @@ export function useChatInputDraft({
     textScopeRef.current = draftKey;
     const currentText = textRef.current;
     const currentAttachments = attachmentsRef.current;
+    const currentImageEditIntents = imageEditIntentsRef.current;
     const signature = createChatInputDraftSignature(
       currentText,
       currentAttachments,
+      currentImageEditIntents,
     );
     if (signature === persistedRef.current) {
       pendingRef.current = null;
@@ -144,6 +176,7 @@ export function useChatInputDraft({
       key: draftKey,
       text: currentText,
       attachments: currentAttachments,
+      imageEditIntents: currentImageEditIntents,
       signature,
     };
     scheduleCommit(pendingRef.current);
@@ -151,8 +184,10 @@ export function useChatInputDraft({
     draftKey,
     text,
     attachmentSignature,
+    imageEditIntentsSignature,
     scheduleCommit,
     attachmentsRef,
+    imageEditIntentsRef,
     textRef,
   ]);
 
@@ -174,9 +209,12 @@ export function useChatInputDraft({
     const entry = readChatInputDraftEntry(draftKey);
     const restoredText = entry?.text ?? "";
     const restoredAttachments = entry?.attachments ?? EMPTY_DRAFT_ATTACHMENTS;
+    const restoredImageEditIntents =
+      entry?.imageEditIntents ?? EMPTY_DRAFT_IMAGE_EDIT_INTENTS;
     persistedRef.current = createChatInputDraftSignature(
       restoredText,
       restoredAttachments,
+      restoredImageEditIntents,
     );
     if (previousScope !== draftKey) {
       textScopeRef.current = draftKey;
@@ -188,13 +226,22 @@ export function useChatInputDraft({
       if (restoredAttachments.length > 0 || previousScope !== null) {
         onRestoreAttachmentsRef.current?.(restoredAttachments);
       }
+      if (restoredImageEditIntents.length > 0 || previousScope !== null) {
+        onRestoreImageEditIntentsRef.current?.(restoredImageEditIntents);
+      }
     }
     readyRef.current = true;
 
     return () => {
       flushPending();
     };
-  }, [draftKey, flushPending, onRestoreRef, onRestoreAttachmentsRef]);
+  }, [
+    draftKey,
+    flushPending,
+    onRestoreRef,
+    onRestoreAttachmentsRef,
+    onRestoreImageEditIntentsRef,
+  ]);
 
   // 页面隐藏或离开时同步落盘，避免浏览器丢弃防抖中的写入
   useEffect(() => {
@@ -228,13 +275,16 @@ export function useChatInputDraft({
     cancelCommit();
     const currentText = textRef.current;
     const currentAttachments = attachmentsRef.current;
+    const currentImageEditIntents = imageEditIntentsRef.current;
     commit({
       key,
       text: currentText,
       attachments: currentAttachments,
+      imageEditIntents: currentImageEditIntents,
       signature: createChatInputDraftSignature(
         currentText,
         currentAttachments,
+        currentImageEditIntents,
       ),
     });
   });

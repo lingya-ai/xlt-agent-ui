@@ -1,6 +1,6 @@
 "use client";
 
-import { FileTextIcon, ImageIcon, ImageOff } from "lucide-react";
+import { FileTextIcon, ImageIcon, ImageOff, Paintbrush, Pencil, Sparkles } from "lucide-react";
 import { useAgentMessages } from "../../i18n/runtime";
 import React, { useState } from "react";
 import { formatFileSize } from "../../file-preview/utils/format-size";
@@ -20,7 +20,9 @@ import {
 } from "../components/attachments";
 import type { MediaAttachment } from "../hooks/use-chat/schema";
 import { useFileBlobUrlRequest } from "../hooks/use-chat/use-file-preview-url-callback";
+import { useOptionalAiChatConfigContext } from "./config";
 import { useAiChatContext } from "./context";
+import { useOptionalAiChatContextEvent } from "./events";
 import { FilePreviewSheet } from "./file-preview-sheet";
 
 export type UserMessageAttachmentsProps = {
@@ -31,6 +33,7 @@ interface SelectedFile {
   fileId: number;
   fileName?: string;
   mimeType?: string;
+  sourcePath?: string;
 }
 
 /** 一行最多展示的附件数量（含“查看更多”入口）。 */
@@ -82,6 +85,7 @@ export function UserMessageAttachments({
       fileId: attachment.fileId,
       fileName: attachment.fileName,
       mimeType: attachment.mimeType,
+      sourcePath: attachment.path || undefined,
     });
   };
 
@@ -173,6 +177,7 @@ export function UserMessageAttachments({
         fileId={selected?.fileId}
         fileName={selected?.fileName}
         mimeType={selected?.mimeType}
+        sourcePath={selected?.sourcePath}
       />
     </div>
   );
@@ -216,6 +221,14 @@ function UserImageTileContent({
   onPreview: (attachment: MediaAttachment) => void;
 }) {
   const t = useAgentMessages("user-message-attachments");
+  const configContext = useOptionalAiChatConfigContext();
+  const events = useOptionalAiChatContextEvent();
+  const imageCapabilities = configContext?.config.imageToolsetCapabilities;
+  const canReferenceEdit = Boolean(events && imageCapabilities?.canReferenceEdit);
+  const regionStrategy = imageCapabilities?.regionEditStrategy ?? "NONE";
+  const canRegionEdit =
+    canReferenceEdit &&
+    (regionStrategy === "PIXEL_MASK" || regionStrategy === "BOX_GUIDED_PROMPT");
   const {
     data: imageUrl,
     loading,
@@ -228,30 +241,88 @@ function UserImageTileContent({
   return (
     <AttachmentHoverCard>
       <AttachmentHoverCardTrigger asChild>
-        <button
-          type="button"
-          aria-label={attachment.fileName}
-          title={attachment.fileName}
-          className="block size-12 shrink-0 overflow-hidden rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-16"
-          onClick={() => onPreview(attachment)}
-        >
-          {error ? (
-            <div className="flex size-full flex-col items-center justify-center rounded-lg bg-muted/50">
-              <ImageOff className="size-4 text-muted-foreground" />
-              <span className="sr-only">{t.imageLoadError}</span>
+        <div className="group/tile relative size-12 shrink-0 overflow-hidden rounded-lg sm:size-16">
+          <button
+            type="button"
+            aria-label={attachment.fileName}
+            title={attachment.fileName}
+            className="block size-full overflow-hidden rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => onPreview(attachment)}
+          >
+            {error ? (
+              <div className="flex size-full flex-col items-center justify-center rounded-lg bg-muted/50">
+                <ImageOff className="size-4 text-muted-foreground" />
+                <span className="sr-only">{t.imageLoadError}</span>
+              </div>
+            ) : loading || !imageUrl ? (
+              <div className="flex size-full items-center justify-center rounded-lg bg-muted/50">
+                <span className="max-w-full text-center text-[10px] leading-3 text-muted-foreground [overflow-wrap:anywhere]">
+                  {t.loading}
+                </span>
+              </div>
+            ) : (
+              <Attachment data={data} className="size-full">
+                <AttachmentPreview />
+              </Attachment>
+            )}
+          </button>
+          {canReferenceEdit && (
+            <div className="absolute right-0.5 bottom-0.5 flex gap-0.5 opacity-0 transition-opacity group-hover/tile:opacity-100 focus-within:opacity-100">
+              {canRegionEdit && (
+                <button
+                  type="button"
+                  className="flex size-5 items-center justify-center rounded bg-black/70 text-white hover:bg-black/90"
+                  title={
+                    regionStrategy === "PIXEL_MASK"
+                      ? t.regionRepaint.value
+                      : t.editImage.value
+                  }
+                  aria-label={
+                    regionStrategy === "PIXEL_MASK"
+                      ? t.regionRepaint.value
+                      : t.editImage.value
+                  }
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    events?.chatInputImageEditIntentEvent.emit({
+                      action: "OPEN_EDITOR",
+                      ...(attachment.path
+                        ? { sourcePath: attachment.path }
+                        : { sourceFileId: attachment.fileId }),
+                      previewFileId: attachment.fileId,
+                      fileName: attachment.fileName,
+                    });
+                  }}
+                >
+                  {regionStrategy === "PIXEL_MASK" ? (
+                    <Paintbrush className="size-2.5" />
+                  ) : (
+                    <Pencil className="size-2.5" />
+                  )}
+                </button>
+              )}
+              <button
+                type="button"
+                className="flex size-5 items-center justify-center rounded bg-black/70 text-white hover:bg-black/90"
+                title={t.referenceEdit.value}
+                aria-label={t.referenceEdit.value}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  events?.chatInputImageEditIntentEvent.emit({
+                    action: "APPEND_REFERENCE",
+                    ...(attachment.path
+                      ? { sourcePath: attachment.path }
+                      : { sourceFileId: attachment.fileId }),
+                    previewFileId: attachment.fileId,
+                    fileName: attachment.fileName,
+                  });
+                }}
+              >
+                <Sparkles className="size-2.5" />
+              </button>
             </div>
-          ) : loading || !imageUrl ? (
-            <div className="flex size-full items-center justify-center rounded-lg bg-muted/50">
-              <span className="max-w-full text-center text-[10px] leading-3 text-muted-foreground [overflow-wrap:anywhere]">
-                {t.loading}
-              </span>
-            </div>
-          ) : (
-            <Attachment data={data} className="size-full">
-              <AttachmentPreview />
-            </Attachment>
           )}
-        </button>
+        </div>
       </AttachmentHoverCardTrigger>
       <AttachmentHoverCardContent>
         {imageUrl ? (

@@ -1,4 +1,4 @@
-import {ConversationMessageFromJSON,ToolExtensionFromJSON} from '@lingya-ai/agents-sdk/browser';
+import {ConversationMessageFromJSON, decodeAiChatBriefEvent, ToolExtensionFromJSON} from '@lingya-ai/agents-sdk/browser';
 import {describe, expect, it} from "vitest";
 
 import {ConversationMessageStatus} from "./conversation-message";
@@ -26,6 +26,39 @@ describe("扩展公开类型的展示判定", () => {
     expect(isKnownToolExtensionInfo(extension)).toBe(false);
     const known = ToolExtensionFromJSON({category: TOOL_EXTENSION_CATEGORY.SQL_QUERY, content: {sql: 'select 1'}});
     expect(isKnownToolExtensionInfo(known)).toBe(true);
+    const schedule = ToolExtensionFromJSON({
+      category: TOOL_EXTENSION_CATEGORY.CONVERSATION_SCHEDULE,
+      content: {operation: 'LIST', schedules: [], hasNext: false},
+    });
+    expect(isKnownToolExtensionInfo(schedule)).toBe(true);
+    const citation = ToolExtensionFromJSON({
+      category: TOOL_EXTENSION_CATEGORY.KNOWLEDGE_CITATION,
+      content: [],
+    });
+    expect(isKnownToolExtensionInfo(citation)).toBe(true);
+  });
+
+  it("SDK decodeAiChatBriefEvent 原生识别 user-steer 并规范化内嵌未知扩展", () => {
+    const steer = decodeAiChatBriefEvent(JSON.stringify({
+      type: AiChatEventTypeEnum.UserSteer,
+      steerMessageId: "m-steer-1",
+      query: "改为按季度统计",
+    }));
+    expect("rawJson" in steer).toBe(false);
+    expect(steer.type).toBe(AiChatEventTypeEnum.UserSteer);
+
+    const toolWithUnknownExt = decodeAiChatBriefEvent(JSON.stringify({
+      type: AiChatEventTypeEnum.ToolExecution,
+      toolId: "t-1",
+      toolName: "lf_fs_write",
+      status: ToolCallStatusEnum.Success,
+      extension: {category: "lingfangFileChange", content: {filePath: "src/app.tsx", action: "WRITE"}},
+    }));
+    expect("rawJson" in toolWithUnknownExt).toBe(false);
+    if (!("rawJson" in toolWithUnknownExt) && toolWithUnknownExt.type === AiChatEventTypeEnum.ToolExecution && toolWithUnknownExt.extension) {
+      expect("rawJson" in toolWithUnknownExt.extension).toBe(true);
+      expect(isKnownToolExtensionInfo(toolWithUnknownExt.extension)).toBe(false);
+    }
   });
 });
 

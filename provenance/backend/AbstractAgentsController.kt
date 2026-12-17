@@ -21,6 +21,7 @@ import cc.lingya.xiaolingtong.ai.agents.delegation.AgentDelegationContext
 import cc.lingya.xiaolingtong.ai.agents.delegation.AgentDelegationNone
 import cc.lingya.xiaolingtong.ai.agents.delegation.AgentHostDelegationSupport
 import cc.lingya.xiaolingtong.ai.agents.engine.ConversationReference
+import cc.lingya.xiaolingtong.ai.agents.engine.ImageEditIntent
 import cc.lingya.xiaolingtong.ai.agents.engine.MediaAttachment
 import cc.lingya.xiaolingtong.ai.agents.engine.UserMessage
 import cc.lingya.xiaolingtong.ai.agents.scope.AgentCapability
@@ -28,13 +29,22 @@ import cc.lingya.xiaolingtong.ai.agents.tools.InternalToolFactory
 import cc.lingya.xiaolingtong.ai.agents.tools.askuser.AskUserAnswer
 import cc.lingya.xiaolingtong.ai.agents.tools.askuser.store.AskUserMeta
 import cc.lingya.xiaolingtong.ai.agents.tools.askuser.store.AskUserQuestionStoreService
+import cc.lingya.xiaolingtong.ai.agents.tools.client.ClientInteractionContext
+import cc.lingya.xiaolingtong.ai.agents.tools.client.ClientInteractionSessionState
+import cc.lingya.xiaolingtong.ai.agents.tools.client.ClientToolNaming
+import cc.lingya.xiaolingtong.ai.agents.tools.client.store.ClientToolCallResult
+import cc.lingya.xiaolingtong.ai.agents.tools.client.store.ClientToolCallStoreService
+import cc.lingya.xiaolingtong.ai.agents.tools.client.store.LocalClientToolCallStoreService
 import cc.lingya.xiaolingtong.ai.agents.tools.plan.PlanApprovalResult
 import cc.lingya.xiaolingtong.ai.agents.tools.plan.store.PlanApprovalStoreService
 import cc.lingya.xiaolingtong.ai.agents.tools.subagent.SubagentTaskQueryService
 import cc.lingya.xiaolingtong.ai.agents.tools.subagent.collaboration.AgentCollaborationService
 import cc.lingya.xiaolingtong.ai.agents.tools.subagent.collaboration.CollaborationExecutionDescriptor
+import cc.lingya.xiaolingtong.ai.agents.tools.text_to_image.ImageToolsetCapabilityResolver
+import cc.lingya.xiaolingtong.ai.agents.tools.text_to_image.ImageToolsetFrontendCapabilities
 import cc.lingya.xiaolingtong.ai.agents.tools.workspace.WorkspaceInputFileService
 import cc.lingya.xiaolingtong.ai.agents.tools.workspace.dto.MAX_SEGMENT_BYTES
+import cc.lingya.xiaolingtong.ai.agents.tools.workspace.dto.WorkspaceRelativePath
 import cc.lingya.xiaolingtong.ai.agents.tools.workspace.text.WorkspaceFileClassifier
 import cc.lingya.xiaolingtong.ai.apps.authoring.model.AuthoringExecutionBinding
 import cc.lingya.xiaolingtong.ai.apps.authoring.model.AuthoringExecutionBindingContext
@@ -66,11 +76,14 @@ import cc.lingya.xiaolingtong.ai.model.concurrency.AgentRequestSubmission
 import cc.lingya.xiaolingtong.ai.model.concurrency.AgentRequestSubmissionContext
 import cc.lingya.xiaolingtong.ai.model.concurrency.AgentSubmissionContext
 import cc.lingya.xiaolingtong.ai.model.dto.ConversationExecutionPermit
+import cc.lingya.xiaolingtong.ai.model.dto.input.ClientToolResultInput
 import cc.lingya.xiaolingtong.ai.model.dto.input.PlanApprovalInput
 import cc.lingya.xiaolingtong.ai.model.dto.input.UserInputAnswerInput
 import cc.lingya.xiaolingtong.ai.model.dto.output.AgentsConfigOutput
 import cc.lingya.xiaolingtong.ai.model.dto.output.AgentsSpeechConfigOutput
 import cc.lingya.xiaolingtong.ai.model.dto.output.AttachmentExtOutput
+import cc.lingya.xiaolingtong.ai.model.dto.output.ClientToolCallStatusOutput
+import cc.lingya.xiaolingtong.ai.model.dto.output.ClientToolResultOutput
 import cc.lingya.xiaolingtong.ai.model.dto.output.DefaultModelOutput
 import cc.lingya.xiaolingtong.ai.model.dto.output.ModelConfigOutput
 import cc.lingya.xiaolingtong.ai.model.dto.output.ModelKeyGroupOutput
@@ -98,6 +111,7 @@ import cc.lingya.xiaolingtong.ai.model.input.CreateAgentGoalInput
 import cc.lingya.xiaolingtong.ai.model.input.EditAgentGoalInput
 import cc.lingya.xiaolingtong.ai.model.input.EditConversationScheduleCommand
 import cc.lingya.xiaolingtong.ai.model.input.ExcelSqlQueryResultPageInput
+import cc.lingya.xiaolingtong.ai.model.input.ImageEditIntentInput
 import cc.lingya.xiaolingtong.ai.model.input.PauseConversationScheduleInput
 import cc.lingya.xiaolingtong.ai.model.input.ResumeConversationScheduleInput
 import cc.lingya.xiaolingtong.ai.model.input.SpeechTranscriptionInput
@@ -142,6 +156,7 @@ import cc.lingya.xiaolingtong.ai.model.output.UnreadConversationsOutput
 import cc.lingya.xiaolingtong.ai.model.output.WorkspaceArtifactListOutput
 import cc.lingya.xiaolingtong.ai.model.output.WorkspaceFileVersionOutput
 import cc.lingya.xiaolingtong.ai.model.queue.AgentExecutorPayload
+import cc.lingya.xiaolingtong.ai.model.queue.ClientInteractionPayload
 import cc.lingya.xiaolingtong.ai.model.queue.EnqueueAgentMessageRequest
 import cc.lingya.xiaolingtong.ai.model.queue.QueuedAgentMessageContext
 import cc.lingya.xiaolingtong.ai.model.queue.QueuedAgentMessageExecution
@@ -176,6 +191,7 @@ import cc.lingya.xiaolingtong.common_util.exception.UnauthorizedException
 import cc.lingya.xiaolingtong.common_util.restful.specification.PageRespMsg
 import cc.lingya.xiaolingtong.common_util.restful.specification.PageRespMsg.Companion.specification
 import cc.lingya.xiaolingtong.common_util.utils.MediaTypeFactory
+import cc.lingya.xiaolingtong.common_util.utils.json.Json
 import cc.lingya.xiaolingtong.common_util.utils.randomString
 import cc.lingya.xiaolingtong.files.FileService
 import cc.lingya.xiaolingtong.files.model.dto.input.CreateFileInput
@@ -223,6 +239,7 @@ import org.springframework.web.servlet.HandlerMapping
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody
 import java.nio.charset.StandardCharsets
 import java.time.Duration
+import java.time.Instant
 
 /**
  * 智能体控制器抽象基类
@@ -248,6 +265,15 @@ abstract class AbstractAgentsController(
 
         /** 目标正文长度上限；与 `ai_agent_goal.objective` 列及创建目标接口的约束保持一致。 */
         const val MAX_GOAL_OBJECTIVE_LENGTH = 4000
+
+        /** 内部二值蒙版工作区前缀。 */
+        const val MASK_DIR_PREFIX = "attachments/masks/"
+
+        /** 单张二值蒙版最大允许字节（20 MiB）。 */
+        const val MAX_MASK_FILE_BYTES = 20L * 1024L * 1024L
+
+        /** 单条消息允许提交的最大图片编辑意图数量。 */
+        const val MAX_IMAGE_EDIT_INTENTS = 16
     }
 
     @Autowired
@@ -265,9 +291,16 @@ abstract class AbstractAgentsController(
     /** 当前入口是否开放输入框语音输入；默认关闭，需宿主显式覆写开启。 */
     protected open val speechInputEnabled: Boolean = false
 
+    /** 当前入口是否开放外部客户端工具与宿主上下文协同；默认关闭，仅 OpenAPI 等显式宿主开启。 */
+    protected open val supportsClientTools: Boolean = false
+
     /** 输入框语音转写能力；未装配时 `/config` 不下发语音入口。 */
     @Autowired
     private var speechInputService: SpeechInputService? = null
+
+    /** AI 生图工具集前端能力解析器；未装配时 `/config` 不下发编辑能力。 */
+    @Autowired(required = false)
+    protected var imageToolsetCapabilityResolver: ImageToolsetCapabilityResolver? = null
 
     @Autowired
     protected lateinit var studioExecutionPurposeAccess: StudioExecutionPurposeAccess
@@ -280,6 +313,9 @@ abstract class AbstractAgentsController(
 
     @Autowired
     protected lateinit var askUserQuestionStoreService: AskUserQuestionStoreService
+
+    @Autowired(required = false)
+    protected var clientToolCallStoreService: ClientToolCallStoreService = LocalClientToolCallStoreService.Default
 
     @Autowired
     protected lateinit var planApprovalStoreService: PlanApprovalStoreService
@@ -457,6 +493,7 @@ abstract class AbstractAgentsController(
                     DefaultModelOutput(
                         keyGroupId = it.keyGroupId,
                         model = it.model,
+                        thinking = (it as? ChatModelSpec)?.thinking,
                     )
                 },
                 modelKeyGroups = modelKeyGroups,
@@ -474,6 +511,7 @@ abstract class AbstractAgentsController(
             ),
             speech = speech,
             asrConfigId = speech?.asrConfigId,
+            imageToolsetCapabilities = imageToolsetCapabilityResolver?.resolve(context.internalTools, context.skills),
         )
     }
 
@@ -557,8 +595,17 @@ abstract class AbstractAgentsController(
         return ConversationConfigOutput(
             lastChatModelSpec = lastChatModelSpec,
             planMode = agentsConversationService.getPlanMode(identity, conversationId),
+            imageToolsetCapabilities = resolveConversationImageCapabilities(pathVariables, conversationId),
         )
     }
+
+    /**
+     * 可由动态修订宿主（如 Portal）覆写，按会话维度解析当前生效的生图前端能力投影。
+     */
+    protected open fun resolveConversationImageCapabilities(
+        pathVariables: Map<String, String>,
+        conversationId: String,
+    ): ImageToolsetFrontendCapabilities? = null
 
     /**
      * 创建新会话
@@ -630,6 +677,7 @@ abstract class AbstractAgentsController(
         input: AiChatInput,
     ): AiChatSubmissionOutput {
         assertChatInputModes(input)
+        val clientInteraction = validateAndResolveClientInteraction(input)
         if (input.files.orEmpty().size > MAX_ATTACHMENT_COUNT) {
             throw BadRequestException(
                 "ai.chat.attachment_count_exceeded",
@@ -657,7 +705,17 @@ abstract class AbstractAgentsController(
             input = input,
         )
         input.files.orEmpty().forEach { assertAttachmentAccess(it.id) }
-        val userMessage = buildUserMessage(identityMo, conversationId, input)
+        input.imageEditIntents.orEmpty().forEach { intent ->
+            intent.sourceFileId?.let(::assertAttachmentAccess)
+            intent.maskFileId?.let(::assertAttachmentAccess)
+        }
+        val userMessage =
+            buildUserMessage(
+                identity = identityMo,
+                conversationId = conversationId,
+                conversationIdSource = conversationIdSource,
+                input = input,
+            )
         val agentOptions = getAgentOptions(pathVariables, input).copy(planMode = input.planMode)
 
         val messageId = SessionMessageHelper.generateMessageId()
@@ -697,6 +755,7 @@ abstract class AbstractAgentsController(
                             agentOptions = agentOptions,
                             executorPayload = authoringPayload,
                             conversationIdSource = conversationIdSource,
+                            clientInteraction = clientInteraction,
                         )
                     }
                 }
@@ -769,6 +828,7 @@ abstract class AbstractAgentsController(
                             userMessage = userMessage,
                             authoringBinding = binding,
                             executorPayloadOverride = authoringPayload,
+                            clientInteraction = clientInteraction,
                         )
                     }
                 }
@@ -795,6 +855,7 @@ abstract class AbstractAgentsController(
                                     agentOptions = agentOptions,
                                     executorPayload = authoringPayload,
                                     conversationIdSource = conversationIdSource,
+                                    clientInteraction = clientInteraction,
                                 )
                             }
                         }
@@ -829,6 +890,29 @@ abstract class AbstractAgentsController(
         }
     }
 
+    /** 校验并冻结本条消息携带的客户端工具与宿主上下文。 */
+    private fun validateAndResolveClientInteraction(input: AiChatInput): ClientInteractionPayload? {
+        val hasTools = !input.clientTools.isNullOrEmpty()
+        val hasContext = input.clientContext != null
+        if (!hasTools && !hasContext) return null
+        if (!supportsClientTools) {
+            throw BadRequestException("ai.chat.client_tools_not_supported", "当前入口未开放客户端工具")
+        }
+        if (input.planMode == true && input.clientTools.orEmpty().any { !it.readOnly }) {
+            throw BadRequestException(
+                "ai.chat.client_tools_plan_mode_conflict",
+                "计划模式下不允许使用写类客户端工具",
+            )
+        }
+        if (input.goalMode == true && hasTools) {
+            throw BadRequestException("ai.chat.client_tools_goal_conflict", "目标模式不支持携带客户端工具")
+        }
+        if (input.placement == AgentMessagePlacementIntent.STEER && hasTools) {
+            throw BadRequestException("ai.chat.client_tools_steer_unsupported", "插队消息不支持携带客户端工具")
+        }
+        return ClientToolNaming.validateAndFreeze(input.clientTools, input.clientContext)
+    }
+
     /**
      * 以本条人类消息正文创建一个新目标。
      *
@@ -856,15 +940,17 @@ abstract class AbstractAgentsController(
             if (conversationIdSource == ConversationIdSource.GENERATED) {
                 prepareGoalConversation(pathVariables, conversationId, goalInput)
             }
+            val baseGoalPayload =
+                executorPayload ?: buildQueuedControllerPayload(
+                    pathVariables = pathVariables,
+                    requestedChatModelSpec = null,
+                    agentOptions = AgentOptions(),
+                )
+            val goalExecutorPayload = baseGoalPayload.copy(clientInteraction = null)
             AgentExecutionRouteContext.runWithContext(
                 AgentExecutionRoute(
                     executorKey = executorKey(),
-                    executorPayload =
-                    executorPayload ?: buildQueuedControllerPayload(
-                        pathVariables = pathVariables,
-                        requestedChatModelSpec = null,
-                        agentOptions = AgentOptions(),
-                    ),
+                    executorPayload = goalExecutorPayload,
                 ),
             ) {
                 agentGoalService.create(conversationId, goalInput)
@@ -988,6 +1074,12 @@ abstract class AbstractAgentsController(
                 collaboration = collaboration,
                 executorPayloadOverride = command,
                 authoringBinding = command.authoringBinding,
+                clientInteraction =
+                if (execution.executionType == AgentExecutionType.USER_MESSAGE && supportsClientTools) {
+                    command.clientInteraction
+                } else {
+                    null
+                },
             )
         }
         val spaceId = command.pathVariables["spaceId"]?.toLongOrNull()
@@ -1033,15 +1125,17 @@ abstract class AbstractAgentsController(
         agentOptions: AgentOptions,
         executorPayload: AgentExecutorPayload?,
         conversationIdSource: ConversationIdSource = ConversationIdSource.HISTORY,
+        clientInteraction: ClientInteractionPayload? = null,
     ): AiChatSubmissionOutput {
         val messageId = AgentRequestSubmissionContext.getOrNull()?.messageId ?: SessionMessageHelper.generateMessageId()
         val requestedModel = executorPayload?.requestedChatModelSpec ?: input.chatModelSpec
-        val payload =
+        val basePayload =
             executorPayload ?: buildQueuedControllerPayload(
                 pathVariables = pathVariables,
                 requestedChatModelSpec = requestedModel,
                 agentOptions = agentOptions,
             )
+        val payload = basePayload.copy(clientInteraction = clientInteraction)
         val request =
             EnqueueAgentMessageRequest(
                 identity = identity,
@@ -1104,6 +1198,7 @@ abstract class AbstractAgentsController(
         collaboration: CollaborationExecutionDescriptor? = null,
         executorPayloadOverride: AgentExecutorPayload? = null,
         authoringBinding: AuthoringExecutionBinding? = executorPayloadOverride?.authoringBinding,
+        clientInteraction: ClientInteractionPayload? = null,
     ): AiChatStreamResponse {
         authoringBinding?.let { requireBindingSource(it, pathVariables, businessConversationId(conversationId)) }
         val resolution =
@@ -1165,12 +1260,42 @@ abstract class AbstractAgentsController(
                     } else {
                         basePayload.copy(delegationQuota = frozenQuota)
                     }
+                // 异步任务通知、子 Agent 唤醒、日程与 Goal 后台续跑严禁继承临时页面级客户端工具与表单上下文。
+                val routePayload = executionPayload.copy(clientInteraction = null)
                 val executionRoute =
                     AgentAsyncTaskExecutionRoute(
                         executorKey = executorKey(),
                         // 异步完成通知必须恢复任务创建时实际使用的模型，不能在未来重新解析可能已经变化的默认模型。
-                        executorPayload = executionPayload,
+                        executorPayload = routePayload,
                     )
+                val isUserMessageTurn =
+                    (QueuedAgentMessageContext.getOrNull()?.executionType ?: AgentExecutionType.USER_MESSAGE) ==
+                        AgentExecutionType.USER_MESSAGE
+                val activeClientInteraction =
+                    if (supportsClientTools && isUserMessageTurn) {
+                        clientInteraction?.takeIf(ClientInteractionPayload::hasInteraction)
+                    } else {
+                        null
+                    }
+                val invokeChatStream = {
+                    val runStream = {
+                        if (authoringBinding == null) {
+                            agent.chatStream(userMessage)
+                        } else {
+                            AuthoringExecutionBindingContext.runWithContext(authoringBinding) {
+                                agent.chatStream(userMessage)
+                            }
+                        }
+                    }
+                    if (activeClientInteraction == null) {
+                        runStream()
+                    } else {
+                        ClientInteractionContext.runWithContext(
+                            ClientInteractionSessionState(activeClientInteraction),
+                            runStream,
+                        )
+                    }
+                }
                 AgentAsyncTaskExecutionContext.runWithContext(executionRoute) {
                     AgentsConversationIdentityContext.runWithContext(identity) {
                         EffectiveChatModelSpecContext.runWithContext(resolvedAgents.chatModelSpec) {
@@ -1183,15 +1308,8 @@ abstract class AbstractAgentsController(
                                             executorKey = executionRoute.executorKey,
                                             executorPayload = executionRoute.executorPayload,
                                         ),
-                                    ) {
-                                        if (authoringBinding == null) {
-                                            agent.chatStream(userMessage)
-                                        } else {
-                                            AuthoringExecutionBindingContext.runWithContext(authoringBinding) {
-                                                agent.chatStream(userMessage)
-                                            }
-                                        }
-                                    }
+                                        invokeChatStream,
+                                    )
                                 }
                             }
                         }
@@ -2319,6 +2437,74 @@ abstract class AbstractAgentsController(
     }
 
     /**
+     * 查询外部客户端工具挂起调用是否仍在等待回执。
+     *
+     * 前端断线重连或刷新页面回放历史事件时，必须先调用本接口确认 `pending=true` 后方可执行客户端工具。
+     */
+    @GetMapping("/client-tool/{callId}/status")
+    fun getClientToolCallStatus(
+        @PathVariable callId: String,
+        @RequestParam conversationId: String,
+        @RequestParam messageId: String,
+    ): ClientToolCallStatusOutput {
+        assertClientToolsSupported()
+        assertInteractionAccess(conversationId, messageId)
+        val pending = clientToolCallStoreService.getPending(callId, conversationId, messageId)
+            ?: return ClientToolCallStatusOutput(pending = false)
+        val now = Instant.now()
+        val remainingSeconds = Duration.between(now, pending.expiresAt).seconds.coerceAtLeast(0L)
+
+        @Suppress("UNCHECKED_CAST")
+        val arguments = Json.decodeValue(pending.argumentsJson, Map::class.java) as Map<String, Any?>
+        return ClientToolCallStatusOutput(
+            pending = true,
+            callId = pending.id,
+            toolCallId = pending.toolCallId,
+            toolName = pending.toolName,
+            arguments = arguments,
+            serverNow = now,
+            remainingSeconds = remainingSeconds,
+        )
+    }
+
+    /**
+     * 提交外部客户端工具执行结果，唤醒阻塞等待中的模型推理线程。
+     *
+     * HTTP 状态码固定为 `200 OK`；若调用已超时、已取消或已被重复提交，返回幂等业务态
+     * `accepted=false, code=EXPIRED_OR_ALREADY_SUBMITTED`。
+     */
+    @PostMapping("/client-tool/result")
+    fun submitClientToolResult(@Valid @RequestBody input: ClientToolResultInput): ClientToolResultOutput {
+        assertClientToolsSupported()
+        assertInteractionAccess(input.conversationId, input.messageId)
+        val outputJson = ClientToolNaming.validateAndEncodeOutput(input.output)
+        val updatedContext = input.updatedContext?.let(ClientToolNaming::validateAndFreezeContext)
+        val errorMessage = input.errorMessage?.trim()?.takeIf(String::isNotEmpty)
+        val submitted = clientToolCallStoreService.submitResult(
+            callId = input.callId,
+            conversationId = input.conversationId,
+            messageId = input.messageId,
+            result = ClientToolCallResult(
+                status = input.status,
+                outputJson = outputJson,
+                errorMessage = errorMessage,
+                updatedContext = updatedContext,
+            ),
+        )
+        return if (submitted) {
+            ClientToolResultOutput.accepted()
+        } else {
+            ClientToolResultOutput.expiredOrAlreadySubmitted()
+        }
+    }
+
+    private fun assertClientToolsSupported() {
+        if (!supportsClientTools) {
+            throw NotFoundException("ai.client_tool.unsupported", "当前入口未开放客户端工具")
+        }
+    }
+
+    /**
      * 生成预签名写入地址
      *
      * 用于客户端直传文件到对象存储
@@ -2633,6 +2819,7 @@ abstract class AbstractAgentsController(
     private fun buildUserMessage(
         identity: AgentsConversationIdentity,
         conversationId: String,
+        conversationIdSource: ConversationIdSource,
         input: AiChatInput,
     ): UserMessage {
         val referencedConversations = normalizeReferencedConversations(
@@ -2641,50 +2828,264 @@ abstract class AbstractAgentsController(
             references = input.referenceConversations,
         )
         val files = input.files
-        // 只上传附件时 query 为空串：统一收敛为 null，避免把空串当成用户正文写入消息与标题。
+        // 只上传附件或仅提交编辑意图时 query 为空串：统一收敛为 null，避免把空串当成用户正文写入消息与标题。
         val text = input.query.takeIf(String::isNotBlank)
-        if (files.isNullOrEmpty()) {
-            return UserMessage(
-                text = text,
-                referenceConversations = referencedConversations,
-            )
-        }
-
-        val fileIds = files.map { it.id }
-        val fileInfos = fileService.findMetasByIds(fileIds)
-
-        if (fileInfos.size != fileIds.size) {
-            val foundIds = fileInfos.map { it.id!! }.toSet()
-            val missingIds = fileIds.filterNot { it in foundIds }
-            throw NotFoundException("以下文件不存在：$missingIds")
-        }
 
         val usedNames = mutableSetOf<String>()
-        val attachments =
+        val attachments = if (files.isNullOrEmpty()) {
+            null
+        } else {
+            val fileIds = files.map { it.id }
+            val fileInfos = fileService.findMetasByIds(fileIds)
+            if (fileInfos.size != fileIds.size) {
+                val foundIds = fileInfos.map { it.id!! }.toSet()
+                val missingIds = fileIds.filterNot { it in foundIds }
+                throw NotFoundException("以下文件不存在：$missingIds")
+            }
             fileInfos.map { filePo ->
                 val mimeType =
                     MediaTypeFactory.getMediaType(filePo.fileName)
                         ?: throw NotSupportedException("不支持文件类型：${filePo.fileName}")
-
-                // 同时检查本次请求和持久工作区，避免重启或并发消息后复用已有附件路径。
                 val uniqueName = uniqueAttachmentName(conversationId, filePo.fileName, usedNames)
                 usedNames.add(uniqueName)
-                val relativePath = "attachments/$uniqueName"
-
                 MediaAttachment(
-                    path = relativePath,
+                    path = "attachments/$uniqueName",
                     fileId = filePo.id!!,
                     fileSize = filePo.size,
                     fileName = filePo.fileName,
                     mimeType = mimeType,
                 )
             }
+        }
+
+        val resolvedIntents = resolveImageEditIntents(
+            conversationId = conversationId,
+            conversationIdSource = conversationIdSource,
+            inputs = input.imageEditIntents,
+            attachments = attachments.orEmpty(),
+            usedAttachmentNames = usedNames,
+        )
+
+        val finalAttachments = buildList {
+            attachments?.let(::addAll)
+            resolvedIntents.extraSourceAttachments.let(::addAll)
+        }.takeIf { it.isNotEmpty() }
 
         return UserMessage(
             text = text,
-            attachments = attachments,
+            attachments = finalAttachments,
             referenceConversations = referencedConversations,
+            imageEditIntents = resolvedIntents.intents.takeIf { it.isNotEmpty() },
         )
+    }
+
+    private data class ResolvedImageEditIntents(
+        val intents: List<ImageEditIntent>,
+        val extraSourceAttachments: List<MediaAttachment>,
+    )
+
+    /**
+     * 校验并规范化前端提交的结构化图片编辑意图。
+     *
+     * - `sourcePath` 禁止用于新会话、禁止路径穿越与 `attachments/masks/` 自引用，必须命中当前会话根工作区真实图片；
+     * - `sourceFileId` / `maskFileId` 必须属于当前租户且满足图片 / PNG MIME 与体积约束；
+     * - 蒙版独立物化路径落入 `attachments/masks/`，不混入普通用户附件列表。
+     */
+    private fun resolveImageEditIntents(
+        conversationId: String,
+        conversationIdSource: ConversationIdSource,
+        inputs: List<ImageEditIntentInput>?,
+        attachments: List<MediaAttachment>,
+        usedAttachmentNames: MutableSet<String>,
+    ): ResolvedImageEditIntents {
+        if (inputs.isNullOrEmpty()) return ResolvedImageEditIntents(emptyList(), emptyList())
+        if (inputs.size > MAX_IMAGE_EDIT_INTENTS) {
+            throw BadRequestException(
+                "ai.chat.image_edit.too_many_intents",
+                "单条消息的图片编辑意图不能超过 $MAX_IMAGE_EDIT_INTENTS 项",
+            )
+        }
+        val attachmentByFileId = attachments.associateBy { it.fileId }
+        val extraSourceFileIds = inputs.mapNotNull { it.sourceFileId }.filter { it !in attachmentByFileId }.distinct()
+        val maskFileIds = inputs.mapNotNull { it.maskFileId }.distinct()
+        val lookupIds = (extraSourceFileIds + maskFileIds).distinct()
+        val fileMetaById = if (lookupIds.isEmpty()) {
+            emptyMap()
+        } else {
+            fileService.findMetasByIds(lookupIds).associateBy { it.id!! }
+        }
+
+        val usedMaskNames = mutableSetOf<String>()
+        val extraAttachments = mutableListOf<MediaAttachment>()
+        val tenantId = TenantContext.getTenantId()
+        val rootWorkspaceId = if (conversationIdSource == ConversationIdSource.HISTORY) {
+            conversationCorrelationQueryService.findRootConversationId(tenantId, conversationId)
+        } else {
+            conversationId
+        }
+
+        val intents = inputs.map { item ->
+            val hasSourcePath = !item.sourcePath.isNullOrBlank()
+            val hasSourceFileId = item.sourceFileId != null
+            if (hasSourcePath == hasSourceFileId) {
+                throw BadRequestException(
+                    "ai.chat.image_edit.source_exclusive",
+                    "图片编辑意图必须且仅能指定 sourcePath 或 sourceFileId 之一",
+                )
+            }
+            val hasBoxes = !item.maskBoxes.isNullOrEmpty()
+            val hasMaskFile = item.maskFileId != null
+            if (hasBoxes && hasMaskFile) {
+                throw BadRequestException(
+                    "ai.chat.image_edit.mask_exclusive",
+                    "图片编辑意图的 maskBoxes 与 maskFileId 不能同时传入",
+                )
+            }
+
+            val resolvedSourcePath: String
+            val resolvedSourceFileId: Long
+            val resolvedSourceFileName: String
+            val resolvedSourceMime: String
+            val resolvedSourceSize: Long
+
+            if (hasSourcePath) {
+                if (conversationIdSource == ConversationIdSource.GENERATED) {
+                    throw BadRequestException(
+                        "ai.chat.image_edit.source_path_new_conversation",
+                        "新建会话不存在工作区图片，禁止使用 sourcePath",
+                    )
+                }
+                val canonicalPath = try {
+                    WorkspaceRelativePath.parse(item.sourcePath!!).value
+                } catch (e: IllegalArgumentException) {
+                    throw BadRequestException(
+                        "ai.chat.image_edit.invalid_source_path",
+                        "非法的源图路径：${item.sourcePath}",
+                    )
+                }
+                if (canonicalPath.startsWith(MASK_DIR_PREFIX, ignoreCase = true)) {
+                    throw BadRequestException(
+                        "ai.chat.image_edit.mask_self_reference",
+                        "不能将内部蒙版文件作为待编辑源图：$canonicalPath",
+                    )
+                }
+                val workspaceFileId = agentWorkspaceService.resolveFileIdByPathOrThrow(
+                    tenantId = tenantId,
+                    workspaceId = rootWorkspaceId,
+                    relativePath = canonicalPath,
+                )
+                val sourceMeta = fileService.findMetasByIds(listOf(workspaceFileId)).firstOrNull()
+                    ?: throw NotFoundException("源图文件不存在：$canonicalPath")
+                val sourceMime = MediaTypeFactory.getMediaType(sourceMeta.fileName)
+                if (sourceMime == null || !sourceMime.type.equals("image", ignoreCase = true)) {
+                    throw BadRequestException(
+                        "ai.chat.image_edit.source_not_image",
+                        "工作区文件不是有效图片：$canonicalPath",
+                    )
+                }
+                resolvedSourcePath = canonicalPath
+                resolvedSourceFileId = workspaceFileId
+                resolvedSourceFileName = sourceMeta.fileName
+                resolvedSourceMime = sourceMime.toString()
+                resolvedSourceSize = sourceMeta.size
+            } else {
+                val sourceId = item.sourceFileId!!
+                val existingAttachment = attachmentByFileId[sourceId]
+                if (existingAttachment != null) {
+                    if (!existingAttachment.mimeType.type.equals("image", ignoreCase = true)) {
+                        throw BadRequestException(
+                            "ai.chat.image_edit.source_not_image",
+                            "引用的附件不是有效图片：${existingAttachment.fileName}",
+                        )
+                    }
+                    resolvedSourcePath = existingAttachment.path
+                    resolvedSourceFileId = existingAttachment.fileId
+                    resolvedSourceFileName = existingAttachment.fileName
+                    resolvedSourceMime = existingAttachment.mimeType.toString()
+                    resolvedSourceSize = existingAttachment.fileSize
+                } else {
+                    val sourceMeta = fileMetaById[sourceId]
+                        ?: throw NotFoundException("源图文件不存在：fileId=$sourceId")
+                    val sourceMime = MediaTypeFactory.getMediaType(sourceMeta.fileName)
+                    if (sourceMime == null || !sourceMime.type.equals("image", ignoreCase = true)) {
+                        throw BadRequestException(
+                            "ai.chat.image_edit.source_not_image",
+                            "引用的源图不是有效图片：${sourceMeta.fileName}",
+                        )
+                    }
+                    val uniqueName = uniqueAttachmentName(conversationId, sourceMeta.fileName, usedAttachmentNames)
+                    usedAttachmentNames.add(uniqueName)
+                    val path = "attachments/$uniqueName"
+                    extraAttachments += MediaAttachment(
+                        path = path,
+                        fileId = sourceId,
+                        fileSize = sourceMeta.size,
+                        fileName = sourceMeta.fileName,
+                        mimeType = sourceMime,
+                    )
+                    resolvedSourcePath = path
+                    resolvedSourceFileId = sourceId
+                    resolvedSourceFileName = sourceMeta.fileName
+                    resolvedSourceMime = sourceMime.toString()
+                    resolvedSourceSize = sourceMeta.size
+                }
+            }
+
+            var maskPath: String? = null
+            var maskFileName: String? = null
+            var maskFileSize: Long? = null
+            if (hasMaskFile) {
+                val maskId = item.maskFileId!!
+                val maskMeta = fileMetaById[maskId]
+                    ?: throw NotFoundException("蒙版文件不存在：fileId=$maskId")
+                val maskMime = MediaTypeFactory.getMediaType(maskMeta.fileName)
+                if (maskMime == null || !maskMime.toString().equals("image/png", ignoreCase = true)) {
+                    throw BadRequestException(
+                        "ai.chat.image_edit.mask_not_png",
+                        "蒙版文件必须为 PNG 格式：${maskMeta.fileName}",
+                    )
+                }
+                if (maskMeta.size > MAX_MASK_FILE_BYTES) {
+                    throw BadRequestException(
+                        "ai.chat.image_edit.mask_too_large",
+                        "蒙版文件体积超过 20 MiB 上限",
+                    )
+                }
+                val uniqueMaskName = uniqueMaskFileName(conversationId, usedMaskNames)
+                usedMaskNames.add(uniqueMaskName)
+                maskPath = "$MASK_DIR_PREFIX$uniqueMaskName"
+                maskFileName = uniqueMaskName
+                maskFileSize = maskMeta.size
+            }
+
+            ImageEditIntent(
+                sourcePath = resolvedSourcePath,
+                sourceFileId = item.sourceFileId,
+                resolvedSourceFileId = resolvedSourceFileId,
+                sourceFileName = resolvedSourceFileName,
+                sourceMimeType = resolvedSourceMime,
+                sourceFileSize = resolvedSourceSize,
+                editMode = item.editMode,
+                maskBoxes = item.maskBoxes,
+                maskFileId = item.maskFileId,
+                maskPath = maskPath,
+                maskFileName = maskFileName,
+                maskFileSize = maskFileSize,
+            )
+        }
+        return ResolvedImageEditIntents(intents = intents, extraSourceAttachments = extraAttachments)
+    }
+
+    private fun uniqueMaskFileName(workspaceId: String, usedMaskNames: Set<String>): String {
+        repeat(MAX_ATTACHMENT_NAME_ATTEMPTS) {
+            val candidate = "mask-${randomString(ATTACHMENT_NAME_SUFFIX_LENGTH)}.png"
+            if (candidate !in usedMaskNames &&
+                !workspaceInputFileService.isPathOccupied(workspaceId, "$MASK_DIR_PREFIX$candidate")
+            ) {
+                return candidate
+            }
+        }
+        throw ConflictException()
     }
 
     /**
@@ -2709,9 +3110,16 @@ abstract class AbstractAgentsController(
         return conversationReferenceCandidateService.resolveReferences(identity, conversationId, ids)
     }
 
-    /** 重新确认排队期间附件没有被删除，且仍属于当前租户可见范围。 */
+    /** 重新确认排队期间附件及图片编辑意图引用的文件没有被删除，且仍属于当前租户可见范围。 */
     private fun validateQueuedAttachments(userMessage: UserMessage) {
-        val attachmentIds = userMessage.attachments.orEmpty().map(MediaAttachment::fileId)
+        val intentFileIds = userMessage.imageEditIntents.orEmpty().flatMap { intent ->
+            listOfNotNull(intent.sourceFileId, intent.resolvedSourceFileId, intent.maskFileId)
+        }
+        val attachmentIds = (
+            userMessage.attachments.orEmpty().map(MediaAttachment::fileId) +
+                userMessage.collectMaskAttachments().map(MediaAttachment::fileId) +
+                intentFileIds
+            ).distinct()
         attachmentIds.forEach(::assertAttachmentAccess)
         if (attachmentIds.isEmpty()) return
         val availableIds = fileService.findMetasByIds(attachmentIds).mapNotNull { it.id }.toSet()

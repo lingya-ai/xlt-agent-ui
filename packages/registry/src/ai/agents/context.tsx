@@ -12,12 +12,18 @@ import {
 import type {AgentsClient} from "@lingya-ai/agents-sdk/browser";
 import type { AccessPolicy } from "../../integration/access";
 
-import type { AiChatToolExecutionEvent } from "../hooks/use-chat/schema";
+import type {
+  AiChatToolExecutionAwaitingClientActionEvent,
+  AiChatToolExecutionEvent,
+  ClientContextInput,
+  ClientToolDefinitionInput,
+} from "../hooks/use-chat/schema";
 import type { AiChatReadiness } from "../hooks/use-chat/use-chat-readiness";
 import type { ChatStreamTransport } from "../hooks/use-chat/chat-stream-transport";
 
 import type { ChatItem } from "../hooks/use-chat/types";
 import type {
+  PlanApprovalHandlerResult,
   UserInputAnswerOutput,
   UserInputAnswerParams,
 } from "../hooks/use-chat/use-hitl";
@@ -78,6 +84,9 @@ export interface AiChatContextOptions {
   /** 当前实例已成功加载并提交渲染的终态消息。 */
   onReadinessChange?: (readiness: AiChatReadiness) => void;
 
+  /** 智能体运行配置与历史初始化状态就绪变化回调（true 表示已可安全调用 submitMessage）。 */
+  onConfigReadyChange?: (ready: boolean) => void;
+
   /** 本地提交的消息开始执行时触发，排队消息在提升后触发。 */
   onConversationStart?: (
     conversationId: string,
@@ -94,6 +103,12 @@ export interface AiChatContextOptions {
     messageId: string,
     errorMessage?: string,
   ) => Promise<void> | void;
+
+  /**
+   * 发送消息前对查询正文做同步纯转换（如注入点选锚点或运行时异常前缀）。
+   * 仅作用于提交给后端的 query，不修改外部组件状态。
+   */
+  transformSubmitQuery?: (query: string) => string;
 
   /**
    * 发送消息前回调（可用于自动保存等操作）
@@ -128,7 +143,8 @@ export interface AiChatContextOptions {
     feedback?: string;
     conversationId: string;
     messageId: string;
-  }) => void;
+    toolId?: string;
+  }) => PlanApprovalHandlerResult;
 
   /**
    * conversationId 变更回调（用于消息导航等外部组件同步状态）
@@ -153,6 +169,26 @@ export interface AiChatContextOptions {
     event: AiChatToolExecutionEvent,
     context: AiChatToolCallContext,
   ) => void;
+
+  /**
+   * 采集当前回合要随聊天请求上报的客户端工具定义与宿主状态快照。
+   */
+  resolveClientInteraction?: (options?: {
+    planMode?: boolean;
+    goalMode?: boolean;
+  }) => {
+    clientTools?: ClientToolDefinitionInput[];
+    clientContext?: ClientContextInput | null;
+  } | undefined;
+
+  /**
+   * 收到 `tool-execution-awaiting-client-action` 事件时的调度回调。
+   * 当 `isReplayOrReconnect=true` 时，接收方必须先校验 `/client-tool/{callId}/status`。
+   */
+  onAwaitingClientAction?: (
+    event: AiChatToolExecutionAwaitingClientActionEvent,
+    context: AiChatToolCallContext & { isReplayOrReconnect: boolean },
+  ) => void | Promise<void>;
 }
 
 export interface AiChatContextValue extends AiChatContextOptions {

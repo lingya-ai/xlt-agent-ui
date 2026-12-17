@@ -369,6 +369,12 @@ export const messages = {
         "en": "Unable to save the reply transport preference",
         "zh": "无法保存回复传输协议偏好"
       }
+    },
+    "planApprovalFailed": {
+      "locales": {
+        "en": "Failed to submit plan approval, please try again",
+        "zh": "提交计划审批失败，请稍后重试"
+      }
     }
   },
   "agents-chat-async-tasks": {
@@ -515,6 +521,18 @@ export const messages = {
         "zh": "计划"
       }
     },
+    "planModeDescription": {
+      "locales": {
+        "en": "Draft an execution plan for your approval before running",
+        "zh": "先起草执行计划，经你审批后再动手执行"
+      }
+    },
+    "planModePlaceholder": {
+      "locales": {
+        "en": "Plan mode: describe your goal and I will draft a plan for your approval first",
+        "zh": "计划模式：描述你的目标，AI 将先起草执行方案等待你审批"
+      }
+    },
     "goalMode": {
       "locales": {
         "en": "Goal",
@@ -535,8 +553,63 @@ export const messages = {
     },
     "modeForNextMessage": {
       "locales": {
-        "en": "Mode for the next message",
-        "zh": "下一条消息的模式"
+        "en": "Collaboration mode",
+        "zh": "协作模式"
+      }
+    },
+    "planApprovalDockTitle": {
+      "locales": {
+        "en": "Plan awaiting approval",
+        "zh": "待审批计划"
+      }
+    },
+    "planApprovalDockRemaining": {
+      "locales": {
+        "en": "{{duration}} left",
+        "zh": "剩余 {{duration}}"
+      },
+      "insert": true
+    },
+    "planApprovalDockTimeout": {
+      "locales": {
+        "en": "Approval timed out",
+        "zh": "审批已超时"
+      }
+    },
+    "planApprovalDockLocate": {
+      "locales": {
+        "en": "Locate plan",
+        "zh": "定位到计划"
+      }
+    },
+    "planApprovalDockApprove": {
+      "locales": {
+        "en": "Approve & run",
+        "zh": "批准执行"
+      }
+    },
+    "planApprovalDockSubmitting": {
+      "locales": {
+        "en": "Submitting...",
+        "zh": "提交中..."
+      }
+    },
+    "planApprovalFeedbackPlaceholder": {
+      "locales": {
+        "en": "Type revision feedback and press Enter to send back, or click Approve & run above...",
+        "zh": "直接输入修改意见回车退回调整计划，或点击上方「批准执行」..."
+      }
+    },
+    "planApprovalSendFeedback": {
+      "locales": {
+        "en": "Send revision feedback",
+        "zh": "提交修改意见"
+      }
+    },
+    "planApprovalEndedNotice": {
+      "locales": {
+        "en": "Plan approval has ended; your unsent text has been preserved.",
+        "zh": "当前计划审批已结束，已为你保留未发送内容"
       }
     },
     "openMenu": {
@@ -849,6 +922,19 @@ export const messages = {
         "en": "Recording is not supported in this browser",
         "zh": "当前浏览器不支持录音"
       }
+    },
+    "imageEditLimitReached": {
+      "locales": {
+        "en": "Up to {{count}} reference image(s) allowed per message",
+        "zh": "当前模型单次最多挂载 {{count}} 张参考图"
+      },
+      "insert": true
+    },
+    "imageEditRegion": {
+      "locales": {
+        "en": "Select edit region",
+        "zh": "选区重绘"
+      }
     }
   },
   "agents-chat-message": {
@@ -1118,6 +1204,18 @@ export const messages = {
         "zh": "点击预览"
       }
     },
+    "artifactEditImage": {
+      "locales": {
+        "en": "Edit region",
+        "zh": "局部修改"
+      }
+    },
+    "artifactReferenceEdit": {
+      "locales": {
+        "en": "Use as reference",
+        "zh": "引用为参考图"
+      }
+    },
     "artifactHtmlPage": {
       "locales": {
         "en": "Web page",
@@ -1168,6 +1266,18 @@ export const messages = {
       "locales": {
         "en": "Failed to cancel queued message",
         "zh": "取消排队消息失败"
+      }
+    },
+    "edit": {
+      "locales": {
+        "en": "Edit queued message",
+        "zh": "编辑排队消息"
+      }
+    },
+    "editFailed": {
+      "locales": {
+        "en": "Failed to edit queued message",
+        "zh": "编辑排队消息失败"
       }
     },
     "steer": {
@@ -2382,8 +2492,22 @@ export const messages = {
     },
     "truncatedNotice": {
       "locales": {
-        "zh": "文件较大，仅展示前 {{rows}} 行、{{cols}} 列（原表 {{totalRows}} 行、{{totalColumns}} 列），完整内容请下载查看",
-        "en": "Large file: only the first {{rows}} rows and {{cols}} columns are shown (original sheet has {{totalRows}} rows and {{totalColumns}} columns). Download to see the full content"
+        "zh": "文件较大，当前默认展示前 {{rows}} 行、{{cols}} 列（原表 {{totalRows}} 行、{{totalColumns}} 列）；可使用上方筛选检索全表数据，或下载查看完整内容",
+        "en": "Large file: showing the first {{rows}} rows and {{cols}} columns by default (original sheet has {{totalRows}} rows and {{totalColumns}} columns). Use filters above to search the full sheet or download for complete content"
+      },
+      "insert": true
+    },
+    "filteredTruncatedNotice": {
+      "locales": {
+        "zh": "共命中 {{matchedRows}} 条记录，当前展示前 {{rows}} 条，请增加筛选条件缩小范围或下载完整文件",
+        "en": "{{matchedRows}} rows matched; showing the first {{rows}}. Refine your filters or download the full file"
+      },
+      "insert": true
+    },
+    "scanTruncatedNotice": {
+      "locales": {
+        "zh": "工作表行数超过上限，仅对前 {{scanLimit}} 行执行检索与筛选，完整内容请下载查看",
+        "en": "Sheet exceeds scan limit; filtering covers the first {{scanLimit}} rows only. Download to view all data"
       },
       "insert": true
     },
@@ -2391,6 +2515,13 @@ export const messages = {
       "locales": {
         "zh": "第 {{current}} / {{total}} 页",
         "en": "Page {{current}} of {{total}}"
+      },
+      "insert": true
+    },
+    "pageRangeSummary": {
+      "locales": {
+        "zh": "第 {{from}}–{{to}} 条，共命中 {{matched}} 条",
+        "en": "{{from}}–{{to}} of {{matched}} rows"
       },
       "insert": true
     },
@@ -2404,6 +2535,430 @@ export const messages = {
       "locales": {
         "zh": "下一页",
         "en": "Next page"
+      }
+    },
+    "searchPlaceholder": {
+      "locales": {
+        "zh": "搜索当前工作表内容...",
+        "en": "Search current sheet..."
+      }
+    },
+    "clearSearch": {
+      "locales": {
+        "zh": "清空搜索",
+        "en": "Clear search"
+      }
+    },
+    "addFilter": {
+      "locales": {
+        "zh": "列筛选",
+        "en": "Filter"
+      }
+    },
+    "selectColumnTitle": {
+      "locales": {
+        "zh": "选择要筛选的列",
+        "en": "Select column to filter"
+      }
+    },
+    "searchColumnsPlaceholder": {
+      "locales": {
+        "zh": "搜索列名或列字母...",
+        "en": "Search column name or letter..."
+      }
+    },
+    "noMatchingColumns": {
+      "locales": {
+        "zh": "未找到匹配的列",
+        "en": "No matching columns"
+      }
+    },
+    "backToColumns": {
+      "locales": {
+        "zh": "返回列列表",
+        "en": "Back to columns"
+      }
+    },
+    "headerRowLabel": {
+      "locales": {
+        "zh": "表头",
+        "en": "Header"
+      }
+    },
+    "headerRowAuto": {
+      "locales": {
+        "zh": "第 {{row}} 行（自动）",
+        "en": "Row {{row}} (Auto)"
+      },
+      "insert": true
+    },
+    "headerRowNumber": {
+      "locales": {
+        "zh": "第 {{row}} 行",
+        "en": "Row {{row}}"
+      },
+      "insert": true
+    },
+    "headerRowNone": {
+      "locales": {
+        "zh": "无表头",
+        "en": "No header"
+      }
+    },
+    "totalRowsCount": {
+      "locales": {
+        "zh": "共 {{total}} 行",
+        "en": "{{total}} rows"
+      },
+      "insert": true
+    },
+    "matchedRowsCount": {
+      "locales": {
+        "zh": "命中 {{matched}} / {{total}} 行",
+        "en": "{{matched}} / {{total}} rows"
+      },
+      "insert": true
+    },
+    "resetFilters": {
+      "locales": {
+        "zh": "重置",
+        "en": "Reset"
+      }
+    },
+    "activeFiltersLabel": {
+      "locales": {
+        "zh": "已选条件",
+        "en": "Active filters"
+      }
+    },
+    "clearAllFilters": {
+      "locales": {
+        "zh": "清空全部",
+        "en": "Clear all"
+      }
+    },
+    "sortAsc": {
+      "locales": {
+        "zh": "升序",
+        "en": "Asc"
+      }
+    },
+    "sortDesc": {
+      "locales": {
+        "zh": "降序",
+        "en": "Desc"
+      }
+    },
+    "sortChipAsc": {
+      "locales": {
+        "zh": "排序: {{column}} 升序",
+        "en": "Sort: {{column}} Asc"
+      },
+      "insert": true
+    },
+    "sortChipDesc": {
+      "locales": {
+        "zh": "排序: {{column}} 降序",
+        "en": "Sort: {{column}} Desc"
+      },
+      "insert": true
+    },
+    "typeText": {
+      "locales": {
+        "zh": "文本",
+        "en": "Text"
+      }
+    },
+    "typeNumber": {
+      "locales": {
+        "zh": "数值",
+        "en": "Number"
+      }
+    },
+    "typeDate": {
+      "locales": {
+        "zh": "日期",
+        "en": "Date"
+      }
+    },
+    "typeBoolean": {
+      "locales": {
+        "zh": "布尔",
+        "en": "Boolean"
+      }
+    },
+    "tabByValue": {
+      "locales": {
+        "zh": "按值筛选",
+        "en": "By values"
+      }
+    },
+    "tabByCondition": {
+      "locales": {
+        "zh": "按条件筛选",
+        "en": "By condition"
+      }
+    },
+    "searchValuesPlaceholder": {
+      "locales": {
+        "zh": "搜索候选项...",
+        "en": "Search values..."
+      }
+    },
+    "selectAll": {
+      "locales": {
+        "zh": "全选",
+        "en": "Select all"
+      }
+    },
+    "clearSelection": {
+      "locales": {
+        "zh": "清空",
+        "en": "Clear"
+      }
+    },
+    "blankValue": {
+      "locales": {
+        "zh": "（空白）",
+        "en": "(Blank)"
+      }
+    },
+    "noDistinctValues": {
+      "locales": {
+        "zh": "暂无可选项",
+        "en": "No values available"
+      }
+    },
+    "distinctTruncatedNotice": {
+      "locales": {
+        "zh": "仅展示前 {{shown}} 项（共 {{total}} 项），请输入关键字搜索更多值",
+        "en": "Showing first {{shown}} of {{total}} values. Search to narrow down"
+      },
+      "insert": true
+    },
+    "operatorLabel": {
+      "locales": {
+        "zh": "条件",
+        "en": "Condition"
+      }
+    },
+    "valuePlaceholder": {
+      "locales": {
+        "zh": "输入筛选值...",
+        "en": "Enter value..."
+      }
+    },
+    "minValuePlaceholder": {
+      "locales": {
+        "zh": "最小值",
+        "en": "Min"
+      }
+    },
+    "maxValuePlaceholder": {
+      "locales": {
+        "zh": "最大值",
+        "en": "Max"
+      }
+    },
+    "rangeSeparator": {
+      "locales": {
+        "zh": "至",
+        "en": "to"
+      }
+    },
+    "invalidNumberError": {
+      "locales": {
+        "zh": "请输入有效的数值",
+        "en": "Please enter a valid number"
+      }
+    },
+    "invalidRangeError": {
+      "locales": {
+        "zh": "起始值不能大于结束值",
+        "en": "Start value cannot be greater than end value"
+      }
+    },
+    "requiredValueError": {
+      "locales": {
+        "zh": "请输入筛选条件值",
+        "en": "Please enter a filter value"
+      }
+    },
+    "clearColumnFilter": {
+      "locales": {
+        "zh": "清除本列",
+        "en": "Clear column"
+      }
+    },
+    "cancel": {
+      "locales": {
+        "zh": "取消",
+        "en": "Cancel"
+      }
+    },
+    "apply": {
+      "locales": {
+        "zh": "应用",
+        "en": "Apply"
+      }
+    },
+    "selectedCountSummary": {
+      "locales": {
+        "zh": "已选 {{count}} 项",
+        "en": "{{count}} selected"
+      },
+      "insert": true
+    },
+    "excludedCountSummary": {
+      "locales": {
+        "zh": "排除 {{count}} 项",
+        "en": "{{count}} excluded"
+      },
+      "insert": true
+    },
+    "emptyFilterTitle": {
+      "locales": {
+        "zh": "未找到符合筛选条件的数据",
+        "en": "No matching rows found"
+      }
+    },
+    "emptyFilterAction": {
+      "locales": {
+        "zh": "清空全部筛选",
+        "en": "Clear all filters"
+      }
+    },
+    "emptySheetTitle": {
+      "locales": {
+        "zh": "当前工作表没有数据",
+        "en": "This sheet is empty"
+      }
+    },
+    "columnFilterAriaLabel": {
+      "locales": {
+        "zh": "筛选或排序 {{column}}",
+        "en": "Filter or sort {{column}}"
+      },
+      "insert": true
+    },
+    "opContains": {
+      "locales": {
+        "zh": "包含",
+        "en": "Contains"
+      }
+    },
+    "opNotContains": {
+      "locales": {
+        "zh": "不包含",
+        "en": "Does not contain"
+      }
+    },
+    "opEquals": {
+      "locales": {
+        "zh": "等于",
+        "en": "Equals"
+      }
+    },
+    "opNotEquals": {
+      "locales": {
+        "zh": "不等于",
+        "en": "Not equals"
+      }
+    },
+    "opStartsWith": {
+      "locales": {
+        "zh": "开头是",
+        "en": "Starts with"
+      }
+    },
+    "opEndsWith": {
+      "locales": {
+        "zh": "结尾是",
+        "en": "Ends with"
+      }
+    },
+    "opIsEmpty": {
+      "locales": {
+        "zh": "为空",
+        "en": "Is empty"
+      }
+    },
+    "opIsNotEmpty": {
+      "locales": {
+        "zh": "非空",
+        "en": "Is not empty"
+      }
+    },
+    "opEq": {
+      "locales": {
+        "zh": "等于 (=)",
+        "en": "Equals (=)"
+      }
+    },
+    "opNeq": {
+      "locales": {
+        "zh": "不等于 (≠)",
+        "en": "Not equals (≠)"
+      }
+    },
+    "opGt": {
+      "locales": {
+        "zh": "大于 (>)",
+        "en": "Greater than (>)"
+      }
+    },
+    "opGte": {
+      "locales": {
+        "zh": "大于等于 (≥)",
+        "en": "Greater or equal (≥)"
+      }
+    },
+    "opLt": {
+      "locales": {
+        "zh": "小于 (<)",
+        "en": "Less than (<)"
+      }
+    },
+    "opLte": {
+      "locales": {
+        "zh": "小于等于 (≤)",
+        "en": "Less or equal (≤)"
+      }
+    },
+    "opBetween": {
+      "locales": {
+        "zh": "介于",
+        "en": "Between"
+      }
+    },
+    "opOn": {
+      "locales": {
+        "zh": "等于日期",
+        "en": "On"
+      }
+    },
+    "opBefore": {
+      "locales": {
+        "zh": "早于",
+        "en": "Before"
+      }
+    },
+    "opAfter": {
+      "locales": {
+        "zh": "晚于",
+        "en": "After"
+      }
+    },
+    "opIsTrue": {
+      "locales": {
+        "zh": "为 TRUE",
+        "en": "Is TRUE"
+      }
+    },
+    "opIsFalse": {
+      "locales": {
+        "zh": "为 FALSE",
+        "en": "Is FALSE"
       }
     }
   },
@@ -2520,6 +3075,24 @@ export const messages = {
         "zh": "关闭预览",
         "en": "Close preview"
       }
+    },
+    "referenceEdit": {
+      "locales": {
+        "zh": "引用为参考图",
+        "en": "Use as reference"
+      }
+    },
+    "regionRepaint": {
+      "locales": {
+        "zh": "局部重绘",
+        "en": "Region repaint"
+      }
+    },
+    "boxGuidedEdit": {
+      "locales": {
+        "zh": "局部修改",
+        "en": "Edit region"
+      }
     }
   },
   "goal-demo": {
@@ -2581,6 +3154,209 @@ export const messages = {
       "locales": {
         "zh": "当前渠道未启用目标能力",
         "en": "Goal mode is unavailable for this channel"
+      }
+    }
+  },
+  "image-edit-intent-bar": {
+    "repaintSelected": {
+      "locales": {
+        "zh": "局部修改",
+        "en": "Edit region"
+      }
+    },
+    "lockSelected": {
+      "locales": {
+        "zh": "区域锁定",
+        "en": "Lock region"
+      }
+    },
+    "referenceEdit": {
+      "locales": {
+        "zh": "参考图",
+        "en": "Reference"
+      }
+    },
+    "boxCount": {
+      "locales": {
+        "zh": "{{count}} 个选区",
+        "en": "{{count}} region(s)"
+      },
+      "insert": true
+    },
+    "brushMask": {
+      "locales": {
+        "zh": "画笔蒙版",
+        "en": "Brush mask"
+      }
+    },
+    "editRegion": {
+      "locales": {
+        "zh": "编辑选区",
+        "en": "Edit region"
+      }
+    },
+    "removeIntent": {
+      "locales": {
+        "zh": "移除",
+        "en": "Remove"
+      }
+    }
+  },
+  "image-mask-editor-dialog": {
+    "title": {
+      "locales": {
+        "zh": "选择编辑区域",
+        "en": "Select edit region"
+      }
+    },
+    "boxGuidedTitle": {
+      "locales": {
+        "zh": "涂抹修改区域",
+        "en": "Brush edit region"
+      }
+    },
+    "repaintSelected": {
+      "locales": {
+        "zh": "局部重绘",
+        "en": "Repaint selected"
+      }
+    },
+    "lockSelected": {
+      "locales": {
+        "zh": "区域锁定",
+        "en": "Lock selected"
+      }
+    },
+    "repaintHint": {
+      "locales": {
+        "zh": "蓝色高亮区域将按指令重绘，其余区域保持不变",
+        "en": "Highlighted area will be repainted; the rest stays unchanged"
+      }
+    },
+    "lockHint": {
+      "locales": {
+        "zh": "清晰高亮区域将被锁定保护，暗色斜纹区域将按指令重绘",
+        "en": "Highlighted area will be locked; shaded area will be repainted"
+      }
+    },
+    "boxGuidedBanner": {
+      "locales": {
+        "zh": "当前模型为指令式改图，涂抹区域用于精确定位修改位置，选区外不做像素级冻结",
+        "en": "This model uses instruction-guided editing; brushed regions guide target placement without pixel-level locking outside the selection"
+      }
+    },
+    "rectTool": {
+      "locales": {
+        "zh": "矩形框选",
+        "en": "Rectangle"
+      }
+    },
+    "brushTool": {
+      "locales": {
+        "zh": "自由画笔",
+        "en": "Brush"
+      }
+    },
+    "eraserTool": {
+      "locales": {
+        "zh": "橡皮擦",
+        "en": "Eraser"
+      }
+    },
+    "brushSize": {
+      "locales": {
+        "zh": "笔刷大小",
+        "en": "Brush size"
+      }
+    },
+    "undo": {
+      "locales": {
+        "zh": "撤销",
+        "en": "Undo"
+      }
+    },
+    "redo": {
+      "locales": {
+        "zh": "重做",
+        "en": "Redo"
+      }
+    },
+    "clear": {
+      "locales": {
+        "zh": "清空选区",
+        "en": "Clear"
+      }
+    },
+    "zoomIn": {
+      "locales": {
+        "zh": "放大",
+        "en": "Zoom in"
+      }
+    },
+    "zoomOut": {
+      "locales": {
+        "zh": "缩小",
+        "en": "Zoom out"
+      }
+    },
+    "resetView": {
+      "locales": {
+        "zh": "重置视图",
+        "en": "Reset view"
+      }
+    },
+    "panHint": {
+      "locales": {
+        "zh": "按住空格拖拽可平移画布",
+        "en": "Hold Space and drag to pan"
+      }
+    },
+    "loadingImage": {
+      "locales": {
+        "zh": "正在加载图片...",
+        "en": "Loading image..."
+      }
+    },
+    "loadImageError": {
+      "locales": {
+        "zh": "无法加载图片，请稍后重试",
+        "en": "Failed to load image"
+      }
+    },
+    "emptySelectionWarning": {
+      "locales": {
+        "zh": "请先在图片上框选或涂抹需要处理的区域",
+        "en": "Please select or brush a region on the image first"
+      }
+    },
+    "emptyRepaintWarning": {
+      "locales": {
+        "zh": "当前蒙版没有可重绘区域，请调整选区后重试",
+        "en": "The mask has no editable region; please adjust your selection"
+      }
+    },
+    "uploadMaskFailed": {
+      "locales": {
+        "zh": "蒙版上传失败，请稍后重试",
+        "en": "Failed to upload mask, please try again"
+      }
+    },
+    "cancel": {
+      "locales": {
+        "zh": "取消",
+        "en": "Cancel"
+      }
+    },
+    "confirm": {
+      "locales": {
+        "zh": "确认选区",
+        "en": "Confirm selection"
+      }
+    },
+    "uploading": {
+      "locales": {
+        "zh": "正在上传蒙版...",
+        "en": "Uploading mask..."
       }
     }
   },
@@ -3102,8 +3878,8 @@ export const messages = {
   "plan-approval-block": {
     "approve": {
       "locales": {
-        "en": "Approve",
-        "zh": "批准"
+        "en": "Approve & start",
+        "zh": "批准并开始执行"
       }
     },
     "approveWithNote": {
@@ -3112,10 +3888,40 @@ export const messages = {
         "zh": "添加说明并批准"
       }
     },
+    "requestChanges": {
+      "locales": {
+        "en": "Request changes",
+        "zh": "要求修改"
+      }
+    },
+    "submitChanges": {
+      "locales": {
+        "en": "Send revision feedback",
+        "zh": "提交修改意见"
+      }
+    },
+    "submitting": {
+      "locales": {
+        "en": "Submitting...",
+        "zh": "提交中..."
+      }
+    },
     "rejectWithNote": {
       "locales": {
         "en": "Reject with note",
         "zh": "拒绝并说明"
+      }
+    },
+    "awaitingApproval": {
+      "locales": {
+        "en": "Awaiting approval",
+        "zh": "待审批"
+      }
+    },
+    "approvalSubmitted": {
+      "locales": {
+        "en": "Response submitted",
+        "zh": "已提交审批"
       }
     },
     "approved": {
@@ -3124,16 +3930,28 @@ export const messages = {
         "zh": "已批准"
       }
     },
+    "approvedSummary": {
+      "locales": {
+        "en": "Approved — execution resumed",
+        "zh": "已批准执行"
+      }
+    },
     "rejected": {
       "locales": {
-        "en": "Rejected",
-        "zh": "已拒绝"
+        "en": "Revision requested",
+        "zh": "已退回修改"
+      }
+    },
+    "rejectedSummary": {
+      "locales": {
+        "en": "Sent back for revision",
+        "zh": "已退回修改"
       }
     },
     "feedbackPlaceholder": {
       "locales": {
-        "en": "Enter your feedback...",
-        "zh": "请输入反馈说明..."
+        "en": "Describe what should be changed (optional; Ctrl/Cmd + Enter to submit)...",
+        "zh": "输入修改意见（选填，Ctrl/Cmd + Enter 提交）..."
       }
     },
     "cancel": {
@@ -3167,16 +3985,22 @@ export const messages = {
         "zh": "审批已超时"
       }
     },
+    "timeoutHint": {
+      "locales": {
+        "en": "This plan approval timed out. Send a message to generate a new plan.",
+        "zh": "审批已超时，请发送消息重新生成计划。"
+      }
+    },
     "blocked": {
       "locales": {
-        "en": "Plan rejected, waiting for resubmission",
-        "zh": "计划已拒绝，等待重新提交"
+        "en": "Revision requested",
+        "zh": "已退回修改"
       }
     },
     "skipped": {
       "locales": {
-        "en": "Approval interrupted",
-        "zh": "审批已中断"
+        "en": "Interrupted",
+        "zh": "已中断"
       }
     },
     "planTitle": {
@@ -3185,10 +4009,65 @@ export const messages = {
         "zh": "执行计划"
       }
     },
+    "versionBadge": {
+      "locales": {
+        "en": "v{{version}}",
+        "zh": "v{{version}}"
+      },
+      "insert": true
+    },
+    "latestBadge": {
+      "locales": {
+        "en": "Latest",
+        "zh": "最新版"
+      }
+    },
+    "expandFullPlan": {
+      "locales": {
+        "en": "Expand full plan",
+        "zh": "展开完整计划"
+      }
+    },
+    "collapseFullPlan": {
+      "locales": {
+        "en": "Collapse preview",
+        "zh": "收起部分内容"
+      }
+    },
+    "viewFullscreen": {
+      "locales": {
+        "en": "Read in dialog",
+        "zh": "全屏阅读"
+      }
+    },
+    "copyPlan": {
+      "locales": {
+        "en": "Copy plan",
+        "zh": "复制计划"
+      }
+    },
+    "copiedPlan": {
+      "locales": {
+        "en": "Plan copied",
+        "zh": "已复制计划内容"
+      }
+    },
+    "copyPlanFailed": {
+      "locales": {
+        "en": "Copy failed",
+        "zh": "复制失败"
+      }
+    },
     "noContent": {
       "locales": {
         "en": "No plan content",
         "zh": "暂无计划内容"
+      }
+    },
+    "togglePlanCard": {
+      "locales": {
+        "en": "Toggle plan card",
+        "zh": "展开或收起计划卡片"
       }
     }
   },
@@ -4120,6 +4999,12 @@ export const messages = {
         "zh": "任务进度"
       }
     },
+    "interruptedTitle": {
+      "locales": {
+        "en": "Tasks Interrupted",
+        "zh": "任务已中断"
+      }
+    },
     "completedCount": {
       "locales": {
         "en": "{{count}} / {{total}} completed",
@@ -4137,6 +5022,18 @@ export const messages = {
       "locales": {
         "en": "In progress",
         "zh": "进行中"
+      }
+    },
+    "pausedLabel": {
+      "locales": {
+        "en": "Paused",
+        "zh": "已暂停"
+      }
+    },
+    "unfinishedLabel": {
+      "locales": {
+        "en": "Unfinished",
+        "zh": "未完成"
       }
     },
     "completedLabel": {
@@ -4169,6 +5066,24 @@ export const messages = {
       "locales": {
         "en": "Image failed to load",
         "zh": "图片加载失败"
+      }
+    },
+    "referenceEdit": {
+      "locales": {
+        "en": "Use as reference",
+        "zh": "引用为参考图"
+      }
+    },
+    "regionRepaint": {
+      "locales": {
+        "en": "Region repaint",
+        "zh": "局部重绘"
+      }
+    },
+    "boxGuidedEdit": {
+      "locales": {
+        "en": "Edit region",
+        "zh": "局部修改"
       }
     }
   },
@@ -4780,6 +5695,62 @@ export const messages = {
       "locales": {
         "en": "Image Preview",
         "zh": "图片预览"
+      }
+    },
+    "editImage": {
+      "locales": {
+        "en": "Edit region",
+        "zh": "局部修改"
+      }
+    },
+    "regionRepaint": {
+      "locales": {
+        "en": "Region repaint",
+        "zh": "局部重绘"
+      }
+    },
+    "referenceEdit": {
+      "locales": {
+        "en": "Use as reference",
+        "zh": "引用为参考图"
+      }
+    }
+  },
+  "user-message-image-intents": {
+    "repaintSelected": {
+      "locales": {
+        "zh": "局部修改",
+        "en": "Edit region"
+      }
+    },
+    "lockSelected": {
+      "locales": {
+        "zh": "区域锁定",
+        "en": "Lock region"
+      }
+    },
+    "referenceEdit": {
+      "locales": {
+        "zh": "参考图",
+        "en": "Reference"
+      }
+    },
+    "groupLabel": {
+      "locales": {
+        "zh": "图片编辑意图",
+        "en": "Image edit intents"
+      }
+    },
+    "previewImage": {
+      "locales": {
+        "zh": "查看原图",
+        "en": "View image"
+      }
+    },
+    "previewMaskedImage": {
+      "locales": {
+        "zh": "查看蒙版预览",
+        "en": "View masked preview"
       }
     }
   },

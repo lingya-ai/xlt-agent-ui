@@ -16,6 +16,18 @@ export type {
   AiChatThinkBriefEvent as AiChatThinkEvent,
   AiChatEndBriefEvent as AiChatEndEvent,
   ReturnedReference as KnowledgeCitation,
+  KnowledgeCitation as KnowledgeCitationItem,
+  SubchunkMatch,
+  UnknownKnowledgeCitation,
+  NormalizedMaskBox,
+  ImageEditIntent,
+  ImageEditIntentInput,
+  ImageEditIntentEditModeEnum as ImageEditIntentMode,
+  ImageToolsetFrontendCapabilities,
+  ImageToolsetFrontendCapabilitiesRegionEditStrategyEnum as RegionEditStrategy,
+  GeneratedImageItemInfo as GeneratedImageItem,
+  ConversationScheduleExtensionContent,
+  ConversationScheduleExtensionItem,
   SqlQueryExtensionContent as SqlQueryContent,
   SqlResultColumnSchema as SqlResultColumn,
   ChartNumberFormat,
@@ -44,10 +56,38 @@ export type {
   AiChatSubAgentCallBriefEvent as AiChatToolExecutionSubAgentCallEvent,
   AskUserQuestionOption,
   AiChatAwaitingInputBriefEvent as AiChatToolExecutionAwaitingUserInputEvent,
+  AiChatAwaitingClientActionBriefEvent as AiChatToolExecutionAwaitingClientActionEvent,
+  ClientToolExecutionExtensionContent as ClientToolExecutionContent,
+  ClientToolDefinitionInput,
+  ClientContextInput,
+  ClientToolCallStatusOutput,
+  ClientToolResultInput,
+  ClientToolResultOutput,
   AiChatBriefEvent as AiChatEvent,
   ToolExtension as ToolExtensionInfo
 } from "@lingya-ai/agents-sdk/browser";
-import type {ChartSpec, ChartNumberFormat, ChartSeries, SqlResultColumnSchema, ToolExtension, UnknownToolExtension} from "@lingya-ai/agents-sdk/browser";
+import {z} from "zod";
+import type {
+  ChartSpec,
+  ChartNumberFormat,
+  ChartSeries,
+  SqlResultColumnSchema,
+  ToolExtension,
+  UnknownToolExtension,
+} from "@lingya-ai/agents-sdk/browser";
+
+export const normalizedMaskBoxSchema = z.object({
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  width: z.number().positive().max(1),
+  height: z.number().positive().max(1),
+});
+
+export const imageEditIntentModeSchema = z.enum([
+  "REPAINT_SELECTED",
+  "LOCK_SELECTED",
+  "REFERENCE_EDIT",
+]);
 export type ChartType = ChartSpec['type'];
 export type ChartCategoryType = ChartSpec['categoryType'];
 export type SqlChartOrientation = ChartSpec['orientation'];
@@ -99,6 +139,9 @@ export enum AiChatEventTypeEnum {
 
   /** 工具等待用户输入 */
   ToolExecutionAwaitingUserInput = "tool-execution-awaiting-user-input",
+
+  /** 工具等待外部客户端执行动作 */
+  ToolExecutionAwaitingClientAction = "tool-execution-awaiting-client-action",
 
   /** 结束 */
   End = "end"
@@ -251,6 +294,10 @@ export const TOOL_EXTENSION_CATEGORY = {
   JS_RUN_SCRIPT: "jsRunScript",
   /** JavaScript 脚本执行结果 */
   JS_RUN_SCRIPT_RESULT: "jsRunScriptResult",
+  /** 会话定时日程工具结果 */
+  CONVERSATION_SCHEDULE: "conversationSchedule",
+  /** 外部客户端工具执行终态摘要 */
+  CLIENT_TOOL_EXECUTION: "clientToolExecution",
 } as const;
 
 export enum SkillResourceOperationTypeEnum {
@@ -277,5 +324,22 @@ export enum UnknownToolExtensionCategory {
 
 /** 仅用于选择已有专用渲染器，不修改 SDK 扩展对象 */
 export function isKnownToolExtensionInfo(extension: ToolExtension): extension is KnownToolExtensionInfo {
- return ['planApproval','askUserQuestion','imageGeneration','sqlQuery','sqlQueryResult','sqlChartResult','mathFormula','mathResult','jsRunScript','jsRunScriptResult','skillResource','taskProgress'].includes(extension.category);
+  if ("rawJson" in extension) return false;
+  return [
+    "planApproval",
+    "askUserQuestion",
+    "imageGeneration",
+    "sqlQuery",
+    "sqlQueryResult",
+    "sqlChartResult",
+    "mathFormula",
+    "mathResult",
+    "jsRunScript",
+    "jsRunScriptResult",
+    "skillResource",
+    "taskProgress",
+    "conversationSchedule",
+    "knowledgeCitation",
+    "clientToolExecution",
+  ].includes(extension.category);
 }

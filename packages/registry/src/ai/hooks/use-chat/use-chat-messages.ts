@@ -1,5 +1,5 @@
 "use client";
-import {useAiChatRequestSignal} from '../../agents/context';
+import {useAiChatRequestSignal, useOptionalAiChatContext} from '../../agents/context';
 /**
  * 聊天消息管理 Hook
  *
@@ -214,6 +214,9 @@ export function useChatMessages({
   streamTransport = "sse",
 }: UseChatSseStreamOptions): UseChatSseStreamReturn {
   const providerSignal = useAiChatRequestSignal(httpClient);
+  const optionalAiChatContext = useOptionalAiChatContext();
+  const onAwaitingClientActionRef = useRef(optionalAiChatContext?.onAwaitingClientAction);
+  onAwaitingClientActionRef.current = optionalAiChatContext?.onAwaitingClientAction;
   const [chatList, setChatList] = useState<ChatItem[]>([]);
   const chatListRef = useRef<ChatItem[]>([]);
   const [isResponding, setIsResponding] = useState(false);
@@ -275,9 +278,18 @@ export function useChatMessages({
     ).some((session) => session.connected);
   }, []);
 
-  /** 在列表头部前置消息（加载更早历史时使用）。 */
+  /** 在列表头部前置消息（加载更早历史时使用），按 ID 去重避免分页重叠产生重复项。 */
   const prependChatList = useCallback((items: ChatItem[]) => {
-    const nextList = [...items, ...chatListRef.current];
+    if (items.length === 0) return;
+    const existingIds = new Set(chatListRef.current.map((item) => item.id));
+    const uniqueIncoming: ChatItem[] = [];
+    for (const item of items) {
+      if (existingIds.has(item.id)) continue;
+      existingIds.add(item.id);
+      uniqueIncoming.push(item);
+    }
+    if (uniqueIncoming.length === 0) return;
+    const nextList = [...uniqueIncoming, ...chatListRef.current];
     chatListRef.current = nextList;
     if (isMountedRef.current) {
       setChatList(nextList);
@@ -643,6 +655,19 @@ export function useChatMessages({
             }));
           }
 
+          if (!("rawJson" in event) && event.type === AiChatEventTypeEnum.ToolExecutionAwaitingClientAction) {
+            // Redis Stream 每次新连接均从 0-0 重放；重连或页面刷新恢复时必须先查 /status 校验 pending=true
+            const isReplayOrReconnect =
+              replaying || attemptGeneration > 1 || rebuildOnFirstOpen;
+            void Promise.resolve(
+              onAwaitingClientActionRef.current?.(event, {
+                conversationId,
+                messageId,
+                isReplayOrReconnect,
+              }),
+            ).catch(() => undefined);
+          }
+
           if (event.type === AiChatEventTypeEnum.ManualInterrupt) {
             streamInterrupted = true;
           }
@@ -843,12 +868,38 @@ export function useChatMessages({
         onConversationComplete,
       } = params;
 
+      if (activeSessionsRef.current.has(messageId)) {
+        return;
+      }
+
       const { placeholderId, chatItem } = createPlaceholderMessage(
         query,
         [],
       );
-      const initialChatItem: ChatItem = { ...chatItem, id: messageId };
-      updateChatList([...chatListRef.current, initialChatItem]);
+      const existingIndex = chatListRef.current.findIndex(
+        (item) => item.id === messageId,
+      );
+      const existingItem =
+        existingIndex >= 0 ? chatListRef.current[existingIndex] : undefined;
+      const initialChatItem: ChatItem = existingItem
+        ? {
+            ...chatItem,
+            ...existingItem,
+            id: messageId,
+            loading: true,
+            loaded: true,
+            startedAt: existingItem.startedAt ?? chatItem.startedAt,
+            user: existingItem.user ?? chatItem.user,
+            status: ConversationMessageStatus.PENDING,
+          }
+        : { ...chatItem, id: messageId };
+      if (existingIndex >= 0) {
+        const nextList = [...chatListRef.current];
+        nextList[existingIndex] = initialChatItem;
+        updateChatList(nextList);
+      } else {
+        updateChatList([...chatListRef.current, initialChatItem]);
+      }
       updateIsResponding(true);
 
       try {

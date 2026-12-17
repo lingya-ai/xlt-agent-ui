@@ -4,7 +4,15 @@ import {z} from "zod"
 import type {AgentsClient} from "@lingya-ai/agents-sdk/browser";
 
 import {useAiChatRequestSignal} from '../../agents/context';
-export type {OperationResult as UserInputAnswerOutput, UserInputStatus as UserInputStatusOutput} from '@lingya-ai/agents-sdk/browser';
+export type {
+  OperationResult as UserInputAnswerOutput,
+  OperationResult as PlanApprovalOutput,
+  UserInputStatus as UserInputStatusOutput,
+  ClientToolCallStatusOutput,
+  ClientToolResultInput,
+  ClientToolResultOutput,
+} from '@lingya-ai/agents-sdk/browser';
+import type {ClientToolResultInput, OperationResult as PlanApprovalOutput} from '@lingya-ai/agents-sdk/browser';
 
 // ============ Schema ============
 
@@ -31,6 +39,19 @@ export type {UserInputAnswerInput as UserInputAnswerParams, PlanApprovalInput as
 import type {UserInputAnswerInput as UserInputAnswerParams, PlanApprovalInput as PlanApprovalParams} from "@lingya-ai/agents-sdk/browser";
 
 export type UserInputAnswerMessageParams = Omit<UserInputAnswerParams, "conversationId">
+
+export type PlanApprovalMessageParams = {
+  approved: boolean;
+  feedback?: string;
+  messageId: string;
+  /** 仅用于前端按 messageId + toolId 索引本地决策态，不随后端请求发送。 */
+  toolId?: string;
+};
+
+export type PlanApprovalHandlerResult =
+  | void
+  | PlanApprovalOutput
+  | Promise<PlanApprovalOutput | void>;
 
 
 
@@ -77,5 +98,27 @@ export function useFetchPlanApprovalStatus(httpClient: AgentsClient) {
   const signal = useAiChatRequestSignal(httpClient);
   return useCallback(async (planId: string, _conversationId: string) => {
     return httpClient.interactions.getPlanStatus(planId, {signal})
+  }, [httpClient, signal])
+}
+
+/**
+ * 查询外部客户端工具调用是否仍处于挂起等待状态（重连/回放前置核验）。
+ * @param httpClient - 已配置 basePath 的 HTTP 客户端
+ */
+export function useFetchClientToolStatus(httpClient: AgentsClient) {
+  const signal = useAiChatRequestSignal(httpClient);
+  return useCallback(async (callId: string, conversationId: string, messageId: string) => {
+    return httpClient.interactions.getClientToolStatus(callId, {conversationId, messageId, signal})
+  }, [httpClient, signal])
+}
+
+/**
+ * 提交外部客户端工具执行结果并唤醒服务端 Agent 推理。
+ * @param httpClient - 已配置 basePath 的 HTTP 客户端
+ */
+export function useSubmitClientToolResult(httpClient: AgentsClient) {
+  const signal = useAiChatRequestSignal(httpClient);
+  return useCallback(async (params: ClientToolResultInput) => {
+    return httpClient.interactions.submitClientToolResult(params, {signal})
   }, [httpClient, signal])
 }

@@ -19,6 +19,7 @@ def feature(path):
  if '/workspace' in path:return 'agent-workspace'
  if '/citations' in path:return 'agent-citations'
  if '/files' in path:return 'agent-files'
+ if '/client-tool' in path:return 'agent-client-tools'
  if '/plan' in path or '/user-input' in path:return 'agent-interactions'
  if '/stream' in path or '/events' in path:return 'agent-session'
  if '/conversations' in path or '/conversation-groups' in path:return 'agent-conversations'

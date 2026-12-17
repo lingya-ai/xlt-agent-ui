@@ -110,7 +110,7 @@ function bootstrap(): Manifest {
     frontendCommit: SYNC_POINT,
     frontendBaselineCommit: BASELINE,
     backendCommit: process.env.UPSTREAM_BACKEND_COMMIT ?? "0f575ef96",
-    sdk: {package: "@lingya-ai/agents-sdk", version: "1.1.0", contract: "1.1.0"},
+    sdk: {package: "@lingya-ai/agents-sdk", version: "1.2.0", contract: "1.2.0"},
     entries, messages,
   };
   writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);

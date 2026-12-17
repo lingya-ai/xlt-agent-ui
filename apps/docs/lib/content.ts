@@ -1,6 +1,6 @@
 import {sections} from "../content";
 
-export const version = "0.3.0";
+export const version = "0.4.0";
 export function registryCommand(item: string) {
   const origin = (process.env.REGISTRY_ORIGIN ?? "http://localhost:4602").replace(/\/$/, "");
   return `pnpm dlx shadcn@4.22.1 add ${origin}/r/${version}/${item}.json`;
@@ -59,6 +59,7 @@ const definitions = [
   {slug: "schedules", title: "定时日程", symbol: "AgentsChatConversationSchedules", item: "agent-schedules", path: "ai/agents/agents-chat-conversation-schedules", description: "查看并管理当前会话的定时日程、暂停与触发记录。", props: [["无 props", "—", "从 AgentProvider 读取会话与渠道配置。"]], note: "需要在 AgentProvider 内渲染。日程控制面由 SDK 的 conversations 分组提供，写操作携带 expectedRevision；到点触发会以内部指令回到会话。"},
   {slug: "voice", title: "语音输入", symbol: "VoiceInputButton", item: "agent-voice", path: "ai/components/voice-input-button", description: "发送位的语音入口，进入录音态后由输入框完成录音与转写。", props: [["label", "string", "必填，无障碍标签与悬浮提示。"], ["disabled", "boolean", "能力未就绪或当前不可执行。"], ["onClick", "() => void", "必填，进入录音态。"]], note: "转写走 SDK 的 transcribeSpeech；需要宿主提供麦克风权限与附件上传能力。完整语音交互见 agent-composer 的 enableSpeech。"},
   {slug: "workspace-history", title: "文件版本历史", symbol: "WorkspaceFileHistorySheet", item: "agent-workspace-history", path: "ai/agents/workspace-file-history-sheet", description: "按路径查看工作区文件的历史版本并打开预览。", props: [["open", "boolean", "必填，抽屉开关。"], ["onOpenChange", "(open: boolean) => void", "必填，开关回调。"], ["conversationId", "string", "所属会话，缺省时不发起请求。"], ["relativePath", "string", "工作区相对路径，缺省时不发起请求。"], ["fileName", "string", "展示用文件名。"], ["onOpenVersion", "(version) => void", "必填，打开某个历史版本。"]] , note: "分页查询走 SDK 的 workspace.listWorkspaceFileVersions。删除版本没有 fileId，不会触发 onOpenVersion。"},
+  {slug: "client-tools", title: "客户端工具与对话填表", symbol: "useAgentFormBridge", item: "agent-client-tools", path: "openapi/client-tools", description: "通过 OpenAPI 1.2.0 客户端工具与宿主上下文快照，实现对话式实时填写外部表单与页面操控。", props: [["form", "UseFormReturn<T>", "必填，react-hook-form 实例。"], ["formName", "string", "必填，表单标识。"], ["zodSchema", "ZodTypeAny", "可选，应用 Patch 前的校验 Schema，错误自动回传给模型纠偏。"], ["excludeFields", "string[]", "敏感字段黑名单，禁止进入上下文快照与写入。"], ["readOnlyFields", "string[]", "只读字段列表，对 AI 可见但禁止修改。"], ["confirmBeforeApply", "(preview) => boolean | Promise<boolean>", "可选写入前确认回调，返回 false 时上报 REJECTED。"]], note: "需放置在 AgentProvider 内。断线重连和页面刷新回放会自动先查询 /client-tool/{callId}/status 校验 pending=true，防止重复执行覆盖用户最新输入；计划模式下自动屏蔽写类客户端工具。"},
 ];
 export const componentDocs: ComponentDoc[] = definitions.map(def => {
   const common = `"use client";\nimport {${def.symbol}} from "@/components/xlt-agent/${def.path}";\n`;
@@ -72,6 +73,7 @@ export const componentDocs: ComponentDoc[] = definitions.map(def => {
     schedules: '\nexport function SchedulesExample() {\n  return <div className="h-[520px] min-h-0">\n    <AgentsChatConversationSchedules />\n  </div>;\n}',
     voice: '\nexport function VoiceExample() {\n  const [recording, setRecording] = useState(false);\n  return <VoiceInputButton\n    label={recording ? "结束录音" : "语音输入"}\n    onClick={() => setRecording((value) => !value)}\n  />;\n}',
     "workspace-history": '\nexport function WorkspaceHistoryExample({version}: {version: WorkspaceFileVersion}) {\n  const [open, setOpen] = useState(true);\n  return <WorkspaceFileHistorySheet\n    open={open}\n    onOpenChange={setOpen}\n    conversationId="CONVERSATION"\n    relativePath="reports/summary.xlsx"\n    fileName="summary.xlsx"\n    onOpenVersion={(next) => { setOpen(false); void version; void next; }}\n  />;\n}',
+    "client-tools": 'import {useForm} from "react-hook-form";\n\nexport function ExpenseFormAssistant() {\n  const form = useForm({defaultValues: {title: "", amount: 0}});\n  const {revision, aiModifiedFields, canUndo, undoLastAiPatch} = useAgentFormBridge({\n    form,\n    formName: "expense_claim",\n    readOnlyFields: ["approver"],\n  });\n  return <div>修订号：{revision}，AI 修改字段：{aiModifiedFields.join(", ")}</div>;\n}',
   };
   const code = common + examples[def.slug];
   const chapterText = [def.description, registryCommand(def.item), `${def.note}\n${code}`, def.props.map(prop => prop.join(" ")).join("\n"), "快速开始 令牌与服务端接入 源码安装与条目"];

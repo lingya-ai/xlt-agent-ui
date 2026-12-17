@@ -74,6 +74,8 @@ interface VirtualizedMessageListProps {
   showMessageNavigator: boolean;
   /** 当前视图的会话角色，供导航器判定协作消息方向。 */
   conversationRole?: ConversationExecutionContext;
+  /** 外部请求滚到指定消息（如底部待审批贴片定位计划卡片）。 */
+  scrollToMessageRequest?: { messageId: string; nonce: number } | null;
   renderItem: (item: ChatItem) => ReactNode;
 }
 
@@ -116,6 +118,7 @@ export function VirtualizedMessageList({
   onLoadOlderMessages,
   showMessageNavigator,
   conversationRole,
+  scrollToMessageRequest,
   renderItem,
 }: VirtualizedMessageListProps) {
   const t = useAgentMessages("agents-chat-message");
@@ -726,6 +729,19 @@ export function VirtualizedMessageList({
     },
     [items, virtualizer],
   );
+
+  // 响应外部一次性定位请求：复用带重试校验的 handleNavigate 将目标虚拟行滚入视口并挂载。
+  const lastScrollRequestNonceRef = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (
+      !scrollToMessageRequest ||
+      scrollToMessageRequest.nonce === lastScrollRequestNonceRef.current
+    ) {
+      return;
+    }
+    lastScrollRequestNonceRef.current = scrollToMessageRequest.nonce;
+    handleNavigate(scrollToMessageRequest.messageId, -1);
+  }, [handleNavigate, scrollToMessageRequest]);
 
   return (
     <div

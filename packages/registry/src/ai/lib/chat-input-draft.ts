@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  imageEditIntentModeSchema,
+  normalizedMaskBoxSchema,
+} from "../hooks/use-chat/schema";
 
 /**
  * 会话输入框草稿的浏览器本地缓存。
@@ -20,16 +24,32 @@ export const CHAT_INPUT_DRAFT_MAX_ATTACHMENTS = 20;
 /** 草稿有效期；浏览器恢复会话后仍能取回，超期自动丢弃。 */
 export const CHAT_INPUT_DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
+/** 单条草稿最多记录的图片编辑意图数量，与后端单轮上限对齐。 */
+export const CHAT_INPUT_DRAFT_MAX_IMAGE_EDIT_INTENTS = 16;
+
 const chatInputDraftAttachmentSchema = z.object({
   fileId: z.number().int().nonnegative(),
   filename: z.string(),
   mediaType: z.string(),
 });
 
+/** 草稿中轻量化持久化的图片编辑意图元数据（严禁存入 base64/Blob）。 */
+export const chatInputDraftImageEditIntentSchema = z.object({
+  id: z.string().min(1),
+  sourcePath: z.string().min(1).optional(),
+  sourceFileId: z.number().int().positive().optional(),
+  previewFileId: z.number().int().positive(),
+  fileName: z.string(),
+  editMode: imageEditIntentModeSchema,
+  maskBoxes: z.array(normalizedMaskBoxSchema).optional(),
+  maskFileId: z.number().int().positive().optional(),
+});
+
 const chatInputDraftRecordSchema = z.object({
   text: z.string().default(""),
   // 旧版本只写正文；补默认值后升级不会丢掉已有草稿
   attachments: z.array(chatInputDraftAttachmentSchema).default([]),
+  imageEditIntents: z.array(chatInputDraftImageEditIntentSchema).default([]),
   /**
    * 宿主扩展状态，键由宿主定义（例如 `composition`）。
    *
@@ -44,10 +64,16 @@ export type ChatInputDraftAttachment = z.infer<
   typeof chatInputDraftAttachmentSchema
 >;
 
-/** 从存储读出的草稿内容：正文、附件引用与宿主扩展。 */
+/** 草稿中记录的图片编辑意图元数据。 */
+export type ChatInputDraftImageEditIntent = z.infer<
+  typeof chatInputDraftImageEditIntentSchema
+>;
+
+/** 从存储读出的草稿内容：正文、附件引用、图片编辑意图与宿主扩展。 */
 export type ChatInputDraftEntry = {
   text: string;
   attachments: ChatInputDraftAttachment[];
+  imageEditIntents: ChatInputDraftImageEditIntent[];
   extensions: Record<string, unknown>;
 };
 
@@ -63,12 +89,40 @@ export function createChatInputDraftAttachmentSignature(
     .join("\u0002");
 }
 
-/** 草稿内容指纹；正文与附件均参与比较，供 Hook 跳过重复写入。 */
+/** 图片编辑意图的稳定指纹，用于比较两份草稿是否等价。 */
+export function createChatInputDraftImageEditIntentsSignature(
+  intents: readonly ChatInputDraftImageEditIntent[],
+): string {
+  return intents
+    .map((item) => {
+      const boxes = item.maskBoxes
+        ? item.maskBoxes
+            .map((box) => `${box.x},${box.y},${box.width},${box.height}`)
+            .join(";")
+        : "";
+      return [
+        item.id,
+        item.sourcePath ?? "",
+        item.sourceFileId ?? "",
+        item.previewFileId,
+        item.fileName,
+        item.editMode,
+        boxes,
+        item.maskFileId ?? "",
+      ].join("\u0001");
+    })
+    .join("\u0002");
+}
+
+/** 草稿内容指纹；正文、附件与图片编辑意图均参与比较，供 Hook 跳过重复写入。 */
 export function createChatInputDraftSignature(
   text: string,
   attachments: readonly ChatInputDraftAttachment[],
+  imageEditIntents: readonly ChatInputDraftImageEditIntent[] = [],
 ): string {
-  return `${text}\u0000${createChatInputDraftAttachmentSignature(attachments)}`;
+  const intentsSig = createChatInputDraftImageEditIntentsSignature(imageEditIntents);
+  const base = `${text}\u0000${createChatInputDraftAttachmentSignature(attachments)}`;
+  return intentsSig ? `${base}\u0000${intentsSig}` : base;
 }
 
 /** 读取浏览器会话存储；SSR、隐私模式或存储被禁用时返回 undefined。 */
@@ -164,10 +218,32 @@ function normalizeDraftAttachments(
   return normalized;
 }
 
+/** 去重并按上限截断图片编辑意图；非法条目直接丢弃。 */
+function normalizeDraftImageEditIntents(
+  intents: readonly ChatInputDraftImageEditIntent[],
+): ChatInputDraftImageEditIntent[] {
+  const normalized: ChatInputDraftImageEditIntent[] = [];
+  const seen = new Set<string>();
+  for (const intent of intents) {
+    if (!intent.id || seen.has(intent.id)) continue;
+    const hasPath = Boolean(intent.sourcePath?.trim());
+    const hasFileId =
+      typeof intent.sourceFileId === "number" &&
+      Number.isInteger(intent.sourceFileId) &&
+      intent.sourceFileId > 0;
+    if (hasPath === hasFileId) continue;
+    if (!Number.isInteger(intent.previewFileId) || intent.previewFileId <= 0) continue;
+    seen.add(intent.id);
+    normalized.push(intent);
+    if (normalized.length >= CHAT_INPUT_DRAFT_MAX_IMAGE_EDIT_INTENTS) break;
+  }
+  return normalized;
+}
+
 /**
- * 读取草稿正文、附件引用与宿主扩展。
+ * 读取草稿正文、附件引用、图片编辑意图与宿主扩展。
  *
- * 三者同时为空、记录损坏或已过期时返回 undefined。
+ * 四者同时为空、记录损坏或已过期时返回 undefined。
  */
 export function readChatInputDraftEntry(
   key: string,
@@ -177,15 +253,17 @@ export function readChatInputDraftEntry(
   if (!record) return undefined;
   const text = record.text.trim() ? record.text : "";
   const attachments = normalizeDraftAttachments(record.attachments);
+  const imageEditIntents = normalizeDraftImageEditIntents(record.imageEditIntents);
   const extensions = record.extensions;
   if (
     !text &&
     attachments.length === 0 &&
+    imageEditIntents.length === 0 &&
     Object.keys(extensions).length === 0
   ) {
     return undefined;
   }
-  return { text, attachments, extensions };
+  return { text, attachments, imageEditIntents, extensions };
 }
 
 /** 读取草稿文本；不存在、已损坏、已过期或只有空白字符时返回 undefined。 */
@@ -217,17 +295,20 @@ export function writeChatInputDraft(
   text: string,
   attachments: readonly ChatInputDraftAttachment[] = [],
   now = Date.now(),
+  imageEditIntents: readonly ChatInputDraftImageEditIntent[] = [],
 ): void {
   const normalizedText =
     text.length > CHAT_INPUT_DRAFT_MAX_LENGTH ? "" : text.trim() ? text : "";
   const normalizedAttachments = normalizeDraftAttachments(attachments);
+  const normalizedIntents = normalizeDraftImageEditIntents(imageEditIntents);
   const storage = resolveStorage();
   if (!storage) return;
-  // 正文、附件与宿主扩展共用一条记录：写输入内容时不能覆盖其他字段
+  // 正文、附件、图片编辑意图与宿主扩展共用一条记录：写输入内容时不能覆盖其他字段
   const extensions = readChatInputDraftRecord(key, now)?.extensions ?? {};
   if (
     !normalizedText &&
     normalizedAttachments.length === 0 &&
+    normalizedIntents.length === 0 &&
     Object.keys(extensions).length === 0
   ) {
     removeChatInputDraft(key);
@@ -237,6 +318,7 @@ export function writeChatInputDraft(
     const record: ChatInputDraftRecord = {
       text: normalizedText,
       attachments: normalizedAttachments,
+      imageEditIntents: normalizedIntents,
       extensions,
       updatedAt: now,
     };
@@ -284,6 +366,7 @@ export function writeChatInputDraftExtension(
   const record = readChatInputDraftRecord(key, now);
   const text = record?.text ?? "";
   const attachments = record?.attachments ?? [];
+  const imageEditIntents = record?.imageEditIntents ?? [];
   const extensions: Record<string, unknown> = { ...(record?.extensions ?? {}) };
   if (value === undefined) {
     delete extensions[extensionKey];
@@ -293,6 +376,7 @@ export function writeChatInputDraftExtension(
   if (
     !text.trim() &&
     attachments.length === 0 &&
+    imageEditIntents.length === 0 &&
     Object.keys(extensions).length === 0
   ) {
     removeChatInputDraft(key);
@@ -302,6 +386,7 @@ export function writeChatInputDraftExtension(
     const next: ChatInputDraftRecord = {
       text,
       attachments,
+      imageEditIntents,
       extensions,
       updatedAt: now,
     };

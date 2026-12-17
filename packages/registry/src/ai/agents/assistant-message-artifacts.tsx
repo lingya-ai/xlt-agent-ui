@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
-import { DownloadIcon, FileIcon, Globe2, PackageIcon } from "lucide-react";
+import { DownloadIcon, FileIcon, Globe2, PackageIcon, Pencil, Sparkles } from "lucide-react";
 import { useAgentMessages } from "../../i18n/runtime";
 import { type Artifacts } from "../hooks/use-chat/schema";
 import { useFilePreviewUrlCallback } from "../hooks/use-chat/use-file-preview-url-callback";
+import { useOptionalAiChatConfigContext } from "./config";
 import { useAiChatContext } from "./context";
+import { useOptionalAiChatContextEvent } from "./events";
 import { FilePreviewSheet } from "./file-preview-sheet";
 import { formatFileSize } from "../../file-preview/utils/format-size";
 import { Button } from "../../ui/components/button";
@@ -61,6 +63,7 @@ export function AssistantMessageArtifacts({
     fileId?: number;
     fileName?: string;
     mimeType?: string;
+    relativePath?: string;
   }>({ open: false });
   const [nonFilePreview, setNonFilePreview] = useState<{
     open: boolean;
@@ -81,6 +84,7 @@ export function AssistantMessageArtifacts({
         fileId: artifact.fileId,
         fileName: artifact.fileName,
         mimeType: artifact.mimeType,
+        relativePath: artifact.relativePath ?? undefined,
       });
     },
     [conversationId, workspaceController],
@@ -150,6 +154,7 @@ export function AssistantMessageArtifacts({
         conversationId={conversationId}
         fileName={preview.fileName}
         mimeType={preview.mimeType}
+        sourcePath={preview.relativePath}
       />
       <Sheet open={nonFilePreview.open} onOpenChange={handleNonFileOpenChange}>
         <SheetContent
@@ -299,10 +304,53 @@ function ArtifactFileRowContent({
   onPreview: (a: Artifacts) => void;
 }) {
   const t = useAgentMessages("agents-chat-message");
+  const configContext = useOptionalAiChatConfigContext();
+  const events = useOptionalAiChatContextEvent();
   const [downloading, setDownloading] = useState(false);
   const filePreviewUrlCallback = useFilePreviewUrlCallback(
     httpClient,
     conversationId,
+  );
+  const imageCapabilities = configContext?.config.imageToolsetCapabilities;
+  const isImageArtifact = attachment.mimeType.startsWith("image/");
+  const canReferenceEdit = Boolean(
+    isImageArtifact && events && imageCapabilities?.canReferenceEdit,
+  );
+  const regionStrategy = imageCapabilities?.regionEditStrategy ?? "NONE";
+  const canRegionEdit =
+    canReferenceEdit &&
+    (regionStrategy === "PIXEL_MASK" || regionStrategy === "BOX_GUIDED_PROMPT");
+
+  const handleOpenImageEditor = useCallback(
+    (event: React.MouseEvent) => {
+      event.stopPropagation();
+      if (!events) return;
+      events.chatInputImageEditIntentEvent.emit({
+        action: "OPEN_EDITOR",
+        ...(attachment.relativePath
+          ? { sourcePath: attachment.relativePath }
+          : { sourceFileId: attachment.fileId }),
+        previewFileId: attachment.fileId,
+        fileName: attachment.fileName,
+      });
+    },
+    [attachment.fileId, attachment.fileName, attachment.relativePath, events],
+  );
+
+  const handleAppendReference = useCallback(
+    (event: React.MouseEvent) => {
+      event.stopPropagation();
+      if (!events) return;
+      events.chatInputImageEditIntentEvent.emit({
+        action: "APPEND_REFERENCE",
+        ...(attachment.relativePath
+          ? { sourcePath: attachment.relativePath }
+          : { sourceFileId: attachment.fileId }),
+        previewFileId: attachment.fileId,
+        fileName: attachment.fileName,
+      });
+    },
+    [attachment.fileId, attachment.fileName, attachment.relativePath, events],
   );
 
   const handlePreview = useCallback(() => {
@@ -355,6 +403,32 @@ function ArtifactFileRowContent({
           {formatFileSize(attachment.fileSize)}
         </span>
       </div>
+      {canRegionEdit && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="size-7 shrink-0 opacity-60 transition-opacity group-hover:opacity-100"
+          onClick={handleOpenImageEditor}
+          title={t.artifactEditImage.value}
+          aria-label={t.artifactEditImage.value}
+        >
+          <Pencil size={14} />
+        </Button>
+      )}
+      {canReferenceEdit && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="size-7 shrink-0 opacity-60 transition-opacity group-hover:opacity-100"
+          onClick={handleAppendReference}
+          title={t.artifactReferenceEdit.value}
+          aria-label={t.artifactReferenceEdit.value}
+        >
+          <Sparkles size={14} />
+        </Button>
+      )}
       <Button
         type="button"
         variant="ghost"
@@ -362,6 +436,7 @@ function ArtifactFileRowContent({
         className="size-7 shrink-0 opacity-60 transition-opacity group-hover:opacity-100"
         onClick={handleDownload}
         disabled={downloading}
+        title={t.artifactDownload.value}
         aria-label={t.artifactDownload.value}
       >
         <DownloadIcon size={14} />

@@ -462,6 +462,8 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(
     // Refs
     const inputRef = useRef<HTMLInputElement | null>(null);
     const formRef = useRef<HTMLFormElement | null>(null);
+    // 同步提交锁：拦截 Promise.all 异步转换与 onSubmit 执行期间的快速回车重入。
+    const isSubmittingRef = useRef(false);
 
     // ----- Local attachments (only used when no provider)
     const [items, setItems] = useState<PromptInputAttachment[]>([]);
@@ -822,6 +824,17 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(
 
     const handleSubmit: FormEventHandler<HTMLFormElement> = (event) => {
       event.preventDefault();
+      if (isSubmittingRef.current) {
+        return;
+      }
+
+      isSubmittingRef.current = true;
+      let released = false;
+      const releaseSubmitting = () => {
+        if (released) return;
+        released = true;
+        isSubmittingRef.current = false;
+      };
 
       const form = event.currentTarget;
       const text = usingProvider
@@ -867,20 +880,26 @@ export const PromptInput = forwardRef<PromptInputHandle, PromptInputProps>(
                 })
                 .catch(() => {
                   // Don't clear on error - user may want to retry
-                });
-            } else if (result !== false) {
-              // Sync function completed without throwing, clear inputs
-              clear();
-              if (usingProvider) {
-                controller.textInput.clear();
+                })
+                .finally(releaseSubmitting);
+            } else {
+              if (result !== false) {
+                // Sync function completed without throwing, clear inputs
+                clear();
+                if (usingProvider) {
+                  controller.textInput.clear();
+                }
               }
+              releaseSubmitting();
             }
           } catch {
             // Don't clear on error - user may want to retry
+            releaseSubmitting();
           }
         })
         .catch(() => {
           // Don't clear on error - user may want to retry
+          releaseSubmitting();
         });
     };
 
@@ -1058,6 +1077,10 @@ export const PromptInputTextarea = ({
         return;
       }
       e.preventDefault();
+      // 长按回车触发的按键连发不重复提交。
+      if (e.repeat) {
+        return;
+      }
 
       // Check if the submit button is disabled before submitting
       const form = e.currentTarget.form;
@@ -1111,7 +1134,7 @@ export const PromptInputTextarea = ({
   return (
     <InputGroupTextarea
       // 纵向 auto-height 容器中 flex-1 会忽略动态 height，必须禁用伸缩才能随内容增高
-      className={cn("min-h-10 flex-none", className)}
+      className={cn("min-h-10 flex-none prompt-input-scrollbar", className)}
       name="message"
       // rows=1 兜底初始高度，避免奇安信等不支持 field-sizing 的浏览器高度坍塌为 0
       rows={1}

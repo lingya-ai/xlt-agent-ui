@@ -60,7 +60,7 @@ export type ToolAwaitingInputProps = {
   questionDetails: string;
   options: (AskUserQuestionOption | string)[];
   multiple: boolean;
-  serverNow: Date | string;
+  serverNow?: Date | string | null;
   timeoutSeconds: number;
   /** 所属消息或工具是否已中断。 */
   interrupted: boolean;

@@ -1,117 +1,260 @@
-"use client"
+"use client";
 
-import React, {useCallback, useState} from "react"
-import {Download, ImageOff, Maximize2} from "lucide-react"
-import {useFileBlobUrlRequest, useFilePreviewUrlCallback} from "../hooks/use-chat/use-file-preview-url-callback"
-import {useAiChatContext} from "./context"
-import {FilePreviewSheet} from "./file-preview-sheet"
-import {useAgentMessages} from "../../i18n/runtime";
+import React, { useCallback, useMemo, useState } from "react";
+import {
+  Download,
+  ImageOff,
+  Maximize2,
+  Paintbrush,
+  Pencil,
+  Sparkles,
+} from "lucide-react";
+import { useAgentMessages } from "../../i18n/runtime";
+import type {
+  GeneratedImageItem,
+  ImageToolsetFrontendCapabilities,
+} from "../hooks/use-chat/schema";
+import {
+  useFileBlobUrlRequest,
+  useFilePreviewUrlCallback,
+} from "../hooks/use-chat/use-file-preview-url-callback";
+import { useAiChatConfigContext } from "./config";
+import { useAiChatContext } from "./context";
+import { useOptionalAiChatContextEvent } from "./events";
+import { FilePreviewSheet } from "./file-preview-sheet";
 
-/**
- * 文生图结果预览组件
- * 根据文件 ID 获取预签名 URL 并展示图片，点击打开 FilePreviewSheet 全功能预览
- */
-export function TextToImagePreview({fileId}: { fileId: number }) {
-  const {conversationId, httpClient} = useAiChatContext()
-
-  if (!conversationId) return null
-
-  return (
-    <TextToImagePreviewContent
-      conversationId={conversationId}
-      fileId={fileId}
-      httpClient={httpClient}
-    />
-  )
+export interface TextToImagePreviewProps {
+  fileId: number;
+  items?: readonly GeneratedImageItem[];
+  capabilities?: ImageToolsetFrontendCapabilities | null;
 }
 
-function TextToImagePreviewContent({
-  conversationId,
+/**
+ * 生图结果画廊与单图预览组件。
+ *
+ * - 1 张图沿用单卡展示，2..4 张图采用响应式双列网格画廊；
+ * - 真实文件名与扩展名下载；
+ * - 结合当前会话 `imageToolsetCapabilities`（及扩展快照兜底）自适应展示「引用微调」与「局部重绘 / 修改图片」按钮。
+ */
+export function TextToImagePreview({
   fileId,
+  items,
+  capabilities: snapshotCapabilities,
+}: TextToImagePreviewProps) {
+  const { conversationId, httpClient } = useAiChatContext();
+  const { config } = useAiChatConfigContext();
+
+  const resolvedItems = useMemo<GeneratedImageItem[]>(() => {
+    if (items && items.length > 0) return [...items];
+    return [
+      {
+        fileId,
+        path: "",
+        fileName: `image-${fileId}.png`,
+        mimeType: "image/png",
+      },
+    ];
+  }, [fileId, items]);
+
+  const effectiveCapabilities =
+    config.imageToolsetCapabilities ?? snapshotCapabilities ?? null;
+
+  if (!conversationId) return null;
+
+  const isMulti = resolvedItems.length > 1;
+
+  return (
+    <div className="p-4">
+      <div
+        className={
+          isMulti
+            ? "grid grid-cols-1 gap-3 sm:grid-cols-2"
+            : "inline-block max-w-full"
+        }
+      >
+        {resolvedItems.map((item) => (
+          <GeneratedImageTile
+            key={`${item.fileId}-${item.path}`}
+            conversationId={conversationId}
+            item={item}
+            httpClient={httpClient}
+            capabilities={effectiveCapabilities}
+            isMulti={isMulti}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function GeneratedImageTile({
+  conversationId,
+  item,
   httpClient,
+  capabilities,
+  isMulti,
 }: {
-  conversationId: string
-  fileId: number
-  httpClient: ReturnType<typeof useAiChatContext>["httpClient"]
+  conversationId: string;
+  item: GeneratedImageItem;
+  httpClient: ReturnType<typeof useAiChatContext>["httpClient"];
+  capabilities: ImageToolsetFrontendCapabilities | null;
+  isMulti: boolean;
 }) {
   const t = useAgentMessages("text-to-image-preview");
-  const [sheetOpen, setSheetOpen] = useState(false)
-  const filePreviewUrlCallback = useFilePreviewUrlCallback(httpClient, conversationId);
+  const events = useOptionalAiChatContextEvent();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const filePreviewUrlCallback = useFilePreviewUrlCallback(
+    httpClient,
+    conversationId,
+  );
 
   const {
     data: imageUrl,
     loading,
     error,
-  } = useFileBlobUrlRequest(httpClient, conversationId, fileId)
+  } = useFileBlobUrlRequest(httpClient, conversationId, item.fileId);
 
-  const handleDownload = useCallback(async (event?: React.MouseEvent) => {
-    event?.stopPropagation()
-    const {url: imageUrl} = await filePreviewUrlCallback(fileId)
-    try {
-      const res = await fetch(imageUrl)
-      const blob = await res.blob()
-      const a = document.createElement("a")
-      a.href = URL.createObjectURL(blob)
-      a.download = `image-${fileId}.png`
-      document.body.appendChild(a)
-      a.click()
-      document.body.removeChild(a)
-      URL.revokeObjectURL(a.href)
-    } catch {
-      // 下载失败时回退到新窗口打开
-      window.open(imageUrl, "_blank")
-    }
-  }, [filePreviewUrlCallback, fileId])
+  const canReferenceEdit = Boolean(capabilities?.canReferenceEdit && events);
+  const strategy = capabilities?.regionEditStrategy ?? "NONE";
+  const canRegionEdit =
+    canReferenceEdit &&
+    (strategy === "PIXEL_MASK" || strategy === "BOX_GUIDED_PROMPT");
 
-  const openSheet = useCallback(() => setSheetOpen(true), [])
+  const handleDownload = useCallback(
+    async (event?: React.MouseEvent) => {
+      event?.stopPropagation();
+      const { url } = await filePreviewUrlCallback(item.fileId);
+      try {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = item.fileName || `image-${item.fileId}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(a.href);
+      } catch {
+        window.open(url, "_blank");
+      }
+    },
+    [filePreviewUrlCallback, item.fileId, item.fileName],
+  );
+
+  const handleAppendReference = useCallback(
+    (event: React.MouseEvent) => {
+      event.stopPropagation();
+      if (!events) return;
+      events.chatInputImageEditIntentEvent.emit({
+        action: "APPEND_REFERENCE",
+        ...(item.path ? { sourcePath: item.path } : { sourceFileId: item.fileId }),
+        previewFileId: item.fileId,
+        fileName: item.fileName || `image-${item.fileId}.png`,
+        capabilitiesOverride: capabilities,
+      });
+    },
+    [capabilities, events, item.fileId, item.fileName, item.path],
+  );
+
+  const handleOpenEditor = useCallback(
+    (event: React.MouseEvent) => {
+      event.stopPropagation();
+      if (!events) return;
+      events.chatInputImageEditIntentEvent.emit({
+        action: "OPEN_EDITOR",
+        ...(item.path ? { sourcePath: item.path } : { sourceFileId: item.fileId }),
+        previewFileId: item.fileId,
+        fileName: item.fileName || `image-${item.fileId}.png`,
+        capabilitiesOverride: capabilities,
+      });
+    },
+    [capabilities, events, item.fileId, item.fileName, item.path],
+  );
+
+  const openSheet = useCallback(() => setSheetOpen(true), []);
 
   if (error) {
     return (
-      <div className="p-4">
-        <div className="size-full min-h-[120px] flex flex-col items-center justify-center bg-muted/50 rounded-md gap-2">
-          <ImageOff size={20} className="text-muted-foreground"/>
-          <span className="text-xs text-muted-foreground">{t.imageLoadError}</span>
-        </div>
+      <div className="flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-md bg-muted/50 p-4">
+        <ImageOff size={20} className="text-muted-foreground" />
+        <span className="text-xs text-muted-foreground">
+          {t.imageLoadError}
+        </span>
       </div>
-    )
+    );
   }
   if (loading) {
     return (
-      <div className="p-4">
-        <div className="size-full min-h-[120px] flex items-center justify-center bg-muted/50 rounded-md">
-          <span className="text-xs text-muted-foreground">{t.loading}</span>
-        </div>
+      <div className="flex min-h-[120px] items-center justify-center rounded-md bg-muted/50 p-4">
+        <span className="text-xs text-muted-foreground">{t.loading}</span>
       </div>
-    )
+    );
   }
 
   return (
-    <div className="p-4">
-      <div className="group relative inline-block">
+    <>
+      <div className="group relative overflow-hidden rounded-md border border-border/40 bg-muted/20">
         <img
           src={imageUrl}
-          alt="Generated"
-          className="h-auto max-w-full overflow-hidden rounded-md cursor-pointer"
+          alt={item.fileName || "Generated"}
+          className={
+            isMulti
+              ? "aspect-square w-full cursor-pointer object-cover"
+              : "h-auto max-w-full cursor-pointer rounded-md"
+          }
           loading="lazy"
           onClick={openSheet}
         />
-        {/* 操作栏 */}
-        <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="absolute top-2 right-2 flex flex-wrap justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+          {canRegionEdit && (
+            <button
+              type="button"
+              className="flex h-7 items-center gap-1 rounded-md bg-black/65 px-2 text-xs text-white transition-colors hover:bg-black/85"
+              onClick={handleOpenEditor}
+              title={
+                strategy === "PIXEL_MASK"
+                  ? t.regionRepaint.value
+                  : t.boxGuidedEdit.value
+              }
+            >
+              {strategy === "PIXEL_MASK" ? (
+                <Paintbrush size={13} />
+              ) : (
+                <Pencil size={13} />
+              )}
+              <span>
+                {strategy === "PIXEL_MASK"
+                  ? t.regionRepaint
+                  : t.boxGuidedEdit}
+              </span>
+            </button>
+          )}
+          {canReferenceEdit && (
+            <button
+              type="button"
+              className="flex h-7 items-center gap-1 rounded-md bg-black/65 px-2 text-xs text-white transition-colors hover:bg-black/85"
+              onClick={handleAppendReference}
+              title={t.referenceEdit.value}
+            >
+              <Sparkles size={13} />
+              <span>{t.referenceEdit}</span>
+            </button>
+          )}
           <button
             type="button"
-            className="size-7 flex items-center justify-center rounded-md bg-black/60 text-white hover:bg-black/80 transition-colors"
+            className="flex size-7 items-center justify-center rounded-md bg-black/65 text-white transition-colors hover:bg-black/85"
             onClick={openSheet}
             title={t.fullscreenImage.value}
           >
-            <Maximize2 size={14}/>
+            <Maximize2 size={14} />
           </button>
           <button
             type="button"
-            className="size-7 flex items-center justify-center rounded-md bg-black/60 text-white hover:bg-black/80 transition-colors"
+            className="flex size-7 items-center justify-center rounded-md bg-black/65 text-white transition-colors hover:bg-black/85"
             onClick={handleDownload}
             title={t.downloadImage.value}
           >
-            <Download size={14}/>
+            <Download size={14} />
           </button>
         </div>
       </div>
@@ -119,10 +262,12 @@ function TextToImagePreviewContent({
       <FilePreviewSheet
         open={sheetOpen}
         onOpenChange={setSheetOpen}
-        fileId={fileId}
-        fileName={`image-${fileId}.png`}
-        mimeType="image/png"
+        fileId={item.fileId}
+        fileName={item.fileName || `image-${item.fileId}.png`}
+        mimeType={item.mimeType || "image/png"}
+        sourcePath={item.path || undefined}
+        capabilitiesOverride={capabilities}
       />
-    </div>
-  )
+    </>
+  );
 }

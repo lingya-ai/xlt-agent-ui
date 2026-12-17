@@ -9,6 +9,7 @@ import {useFileSource} from '../hooks/use-file-source'
 import {usePreviewState} from '../hooks/use-preview-state'
 import type {
   FileSource,
+  ImagePreviewOverlay,
   PreviewConfig,
   PreviewerKind,
   ToolbarConfig,
@@ -37,6 +38,7 @@ export function FilePreview({
   requestCache,
   toolbar,
   previewers,
+  imageOverlay,
   toolbarContainer,
   fullscreenTarget,
   onError,
@@ -83,6 +85,7 @@ export function FilePreview({
   const config: PreviewConfig = {
     initialZoom: 1,
     toolbar: resolveToolbarConfig(resolvedKind, toolbar),
+    imageOverlay,
   }
 
   return (

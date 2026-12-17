@@ -224,6 +224,9 @@ vi.mock("../hooks/use-chat/use-citation-metadata", () => ({
 vi.mock("../components/knowledge-citation-sheet", () => ({
   KnowledgeCitationSheet: () => null,
 }));
+vi.mock("./image-editor/user-message-image-intents", () => ({
+  UserMessageImageIntents: () => null,
+}));
 vi.mock("../components/tool", () => ({
   getToolActionIcon: (action: ToolAction) =>
     createElement("span", { "data-action-icon": action }),

@@ -396,6 +396,18 @@ export const endpoints = {
     "feature": "agent-interactions",
     "transport": "json"
   },
+  "getClientToolCallStatus": {
+    "method": "GET",
+    "path": "/client-tool/{callId}/status",
+    "feature": "agent-client-tools",
+    "transport": "json"
+  },
+  "submitClientToolResult": {
+    "method": "POST",
+    "path": "/client-tool/result",
+    "feature": "agent-client-tools",
+    "transport": "json"
+  },
   "generatePreSignedWriteUrl": {
     "method": "POST",
     "path": "/files/pre-signed-url/write",

@@ -29,7 +29,11 @@ import {
   AiChatContextEventProvider,
   useAiChatContextEventValue,
 } from "./events";
-import { TaskProgressPanel } from "./task-progress-panel";
+import {
+  resolveTaskProgressTurnStatus,
+  TaskProgressPanel,
+  type TaskProgressTurnStatus,
+} from "./task-progress-panel";
 import {
   WorkspaceControllerProvider,
   useWorkspaceController,
@@ -128,6 +132,15 @@ export const AgentsConversationReplay = forwardRef<
     }, [conversationId, onConversationIdChange]);
 
     const latestTaskProgress = findLatestTaskProgress(replay.visibleChatList);
+    const resolvedReplayTurnStatus = resolveTaskProgressTurnStatus(
+      replay.visibleChatList,
+    );
+    const taskProgressTurnStatus: TaskProgressTurnStatus =
+      replay.status === "playing"
+        ? resolvedReplayTurnStatus
+        : resolvedReplayTurnStatus === "interrupted"
+          ? "interrupted"
+          : "completed";
     const {
       mode: messageViewMode,
       canSwitch: canSwitchMessageView,
@@ -222,6 +235,7 @@ export const AgentsConversationReplay = forwardRef<
                         {latestTaskProgress && (
                           <TaskProgressPanel
                             progress={latestTaskProgress}
+                            turnStatus={taskProgressTurnStatus}
                             className="mb-2"
                           />
                         )}

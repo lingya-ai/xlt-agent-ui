@@ -2,6 +2,7 @@ package cc.lingya.xiaolingtong.agentruntime
 
 import cc.lingya.xiaolingtong.ai.AgentWorkspaceService
 import cc.lingya.xiaolingtong.ai.ConversationCorrelationService
+import cc.lingya.xiaolingtong.ai.ConversationPreviewFileService
 import cc.lingya.xiaolingtong.ai.PlanIntermediateFileService
 import cc.lingya.xiaolingtong.ai.SqlQueryResultService
 import cc.lingya.xiaolingtong.ai.agents.ChatUIEventStream
@@ -73,6 +74,9 @@ abstract class AbstractAgentsConversationReadController(
 
     @Autowired
     protected lateinit var planIntermediateFileService: PlanIntermediateFileService
+
+    @Autowired
+    protected lateinit var conversationPreviewFileService: ConversationPreviewFileService
 
     @Autowired
     protected lateinit var knowledgeBaseCitationService: KnowledgeBaseCitationService
@@ -429,7 +433,7 @@ abstract class AbstractAgentsConversationReadController(
             fileId = fileId,
         )
 
-    /** 按显式租户范围验证文件制品关系并生成预览地址。 */
+    /** 按显式租户范围验证文件制品、工具预览快照或根工作区关系并生成预览地址。 */
     protected fun readConversationFilePreviewUrl(
         tenantId: Long,
         conversationId: String,
@@ -438,8 +442,11 @@ abstract class AbstractAgentsConversationReadController(
         if (agentsConversationService.isFileArtifactInConversation(tenantId, conversationId, fileId)) {
             return filePreviewService.generatePreSignedReadUrl(tenantId, fileId)
         }
-        // 兼容历史前端通过该接口预览根工作区文件，同时避免放开同租户任意文件的读取权限。
         val workspaceId = conversationCorrelationQueryService.findRootConversationId(tenantId, conversationId)
+        if (conversationPreviewFileService.isPreviewFileAccessible(tenantId, workspaceId, fileId)) {
+            return filePreviewService.generatePreSignedReadUrl(tenantId, fileId)
+        }
+        // 兼容历史前端通过该接口预览根工作区文件，同时避免放开同租户任意文件的读取权限。
         return readWorkspaceFileVersionPreviewUrl(tenantId, workspaceId, fileId)
     }
 

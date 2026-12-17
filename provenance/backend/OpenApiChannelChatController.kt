@@ -19,6 +19,7 @@ import cc.lingya.xiaolingtong.agents.server.service.OpenApiResourceAccess
 import cc.lingya.xiaolingtong.ai.AgentsFactory
 import cc.lingya.xiaolingtong.ai.ModelProviderKeyService
 import cc.lingya.xiaolingtong.ai.agents.context.BuiltInToolOptions
+import cc.lingya.xiaolingtong.ai.agents.engine.chat.tools.mcp.auth.McpSubjectToken
 import cc.lingya.xiaolingtong.ai.model.AgentsConfigContext
 import cc.lingya.xiaolingtong.ai.model.AgentsConversationIdentity
 import cc.lingya.xiaolingtong.ai.model.AgentsConversationIdentityContext
@@ -42,6 +43,7 @@ import cc.lingya.xiaolingtong.knowledge.model.ReturnedReference
 import io.micrometer.core.instrument.MeterRegistry
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
@@ -67,6 +69,8 @@ class OpenApiChannelChatController(
     private val serviceInstance: ServiceInstance,
     private val modelProviderKeyService: ModelProviderKeyService,
     agentsFactory: AgentsFactory,
+    @param:Value("\${xiaolingtong.openapi.client-tools.enabled:true}")
+    private val clientToolsEnabled: Boolean = true,
 ) : AbstractAgentsController(agentsFactory.chatEventHandler) {
 
     /** 配额身份来自渠道所属部署，认证和资源归属继续由渠道校验。 */
@@ -89,6 +93,12 @@ class OpenApiChannelChatController(
      */
     override val speechInputEnabled: Boolean = true
 
+    /**
+     * OpenAPI 渠道开放外部客户端工具与宿主上下文协同（可通过 `xiaolingtong.openapi.client-tools.enabled` 热回滚关闭）。
+     */
+    override val supportsClientTools: Boolean
+        get() = clientToolsEnabled
+
     /** 使用已验签的 AK/SK 签发十分钟内有效的一次性令牌，新请求及重连需分别签发。 */
     @OpenApiAuth(signatureRequired = true)
     @PostMapping("/presign")
@@ -99,8 +109,15 @@ class OpenApiChannelChatController(
             request.getAttribute(OpenApiAuthenticationFilter.VERIFIED_CREDENTIAL_ATTRIBUTE)
                 as? OpenApiCredentialPo
                 ?: throw ForbiddenException(code = "openapi.forbidden", message = "需要 AK/SK 签名身份")
+        val subjectToken =
+            request.getAttribute(OpenApiAuthenticationFilter.VERIFIED_PRESIGN_SUBJECT_TOKEN_ATTRIBUTE)
+                as? McpSubjectToken
         response.setHeader("Cache-Control", "no-store")
-        tokens.issue(credential, user)
+        if (subjectToken != null) {
+            tokens.issue(credential, user, subjectToken)
+        } else {
+            tokens.issue(credential, user)
+        }
     }
 
     /** 排队消息恢复失败时记录渠道指标，保留原异常供队列框架处理。 */

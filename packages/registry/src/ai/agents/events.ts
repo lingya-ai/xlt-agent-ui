@@ -6,7 +6,13 @@ import type {EventEmitter} from "ahooks/lib/useEventEmitter";
 
 import {type ChatItem} from "../hooks/use-chat/types";
 
-import type {AiChatToolExecutionEvent, Artifacts} from "../hooks/use-chat/schema";
+import type {
+  AiChatToolExecutionEvent,
+  Artifacts,
+  ImageEditIntentMode,
+  ImageToolsetFrontendCapabilities,
+  NormalizedMaskBox,
+} from "../hooks/use-chat/schema";
 import type {WorkspaceNonFileArtifact} from "../hooks/use-chat/workspace-non-file-artifact-schema";
 
 /** 对话开始事件 */
@@ -33,7 +39,16 @@ export type TerminalWorkspaceArtifactsEvent = {
 export type UserInputAnswerEvent = import("@lingya-ai/agents-sdk/browser").UserInputAnswerInput;
 
 /** 计划审批事件 */
-export type PlanApprovalEvent = import("@lingya-ai/agents-sdk/browser").PlanApprovalInput;
+export type PlanApprovalEvent = import("@lingya-ai/agents-sdk/browser").PlanApprovalInput & {
+  toolId?: string;
+};
+
+/** 从底部审批贴片定位到对应计划审批卡片的事件。 */
+export type ScrollToPlanApprovalEvent = {
+  conversationId?: string,
+  messageId: string,
+  toolId?: string
+}
 
 /** conversationId 变更事件 */
 export type ConversationIdChangeEvent = { conversationId: string | undefined }
@@ -52,6 +67,29 @@ export type ToolCallEvent = { event: AiChatToolExecutionEvent }
 
 /** 向当前聊天输入框插入文本。 */
 export type ChatInputTextInsertEvent = { text: string }
+
+/** 打开图像选区画布或向输入框追加/回写图片编辑意图事件。 */
+export type ChatInputImageEditIntentEvent = {
+  action: "OPEN_EDITOR" | "APPEND_REFERENCE" | "COMMIT_EDITOR_RESULT"
+  /** 编辑已有意图时的稳定标识；为空表示新增意图。 */
+  intentId?: string
+  /** 工作区原位引用路径（与 sourceFileId 互斥）。 */
+  sourcePath?: string
+  /** 待发新上传图片的文件 ID（与 sourcePath 互斥）。 */
+  sourceFileId?: number
+  /** 用于在前端预览原图的文件 ID。 */
+  previewFileId: number
+  /** 源图文件名。 */
+  fileName: string
+  /** 打开已有意图继续编辑或回写结果时的编辑模式。 */
+  initialEditMode?: ImageEditIntentMode
+  /** 打开已有意图继续编辑或回写结果时的选区框。 */
+  initialMaskBoxes?: NormalizedMaskBox[]
+  /** 打开已有意图继续编辑或回写结果时的蒙版文件 ID。 */
+  initialMaskFileId?: number
+  /** 单张生图卡片快照能力，兜底会话中途激活场景。 */
+  capabilitiesOverride?: ImageToolsetFrontendCapabilities | null
+}
 
 /**
  * AI 聊天 Context 中支持的事件处理
@@ -79,6 +117,9 @@ export interface AiChatContextEventOptions {
   /** 计划审批回调 */
   planApprovalEvent: EventEmitter<PlanApprovalEvent>
 
+  /** 定位到待审批计划卡片事件 */
+  scrollToPlanApprovalEvent: EventEmitter<ScrollToPlanApprovalEvent>
+
   /** conversationId 变更回调 */
   conversationIdChangeEvent: EventEmitter<ConversationIdChangeEvent>
 
@@ -97,6 +138,9 @@ export interface AiChatContextEventOptions {
   /** 向当前聊天输入框插入文本。 */
   chatInputTextInsertEvent: EventEmitter<ChatInputTextInsertEvent>
 
+  /** 向全局图片编辑画布或当前聊天输入框派发图片编辑意图。 */
+  chatInputImageEditIntentEvent: EventEmitter<ChatInputImageEditIntentEvent>
+
 }
 
 /**
@@ -109,12 +153,14 @@ export function useAiChatContextEventValue(conversationId: string | undefined): 
   const terminalWorkspaceArtifactsEvent = useEventEmitter<TerminalWorkspaceArtifactsEvent>();
   const userInputAnswerEvent = useEventEmitter<UserInputAnswerEvent>();
   const planApprovalEvent = useEventEmitter<PlanApprovalEvent>();
+  const scrollToPlanApprovalEvent = useEventEmitter<ScrollToPlanApprovalEvent>();
   const conversationIdChangeEvent = useEventEmitter<ConversationIdChangeEvent>();
   const chatListChangeEvent = useEventEmitter<ChatListChangeEvent>();
   const messageLoadRequestEvent = useEventEmitter<MessageLoadRequestEvent>();
   const loadOlderMessagesRequestEvent = useEventEmitter<LoadOlderMessagesRequestEvent>();
   const toolCallEvent = useEventEmitter<ToolCallEvent>();
   const chatInputTextInsertEvent = useEventEmitter<ChatInputTextInsertEvent>();
+  const chatInputImageEditIntentEvent = useEventEmitter<ChatInputImageEditIntentEvent>();
 
   return useMemo(() => ({
     conversationId,
@@ -124,14 +170,17 @@ export function useAiChatContextEventValue(conversationId: string | undefined): 
     terminalWorkspaceArtifactsEvent,
     userInputAnswerEvent,
     planApprovalEvent,
+    scrollToPlanApprovalEvent,
     conversationIdChangeEvent,
     chatListChangeEvent,
     messageLoadRequestEvent,
     loadOlderMessagesRequestEvent,
     toolCallEvent,
     chatInputTextInsertEvent,
+    chatInputImageEditIntentEvent,
   }), [
     beforeSubmitEvent,
+    chatInputImageEditIntentEvent,
     chatInputTextInsertEvent,
     chatListChangeEvent,
     conversationCompleteEvent,
@@ -141,6 +190,7 @@ export function useAiChatContextEventValue(conversationId: string | undefined): 
     loadOlderMessagesRequestEvent,
     messageLoadRequestEvent,
     planApprovalEvent,
+    scrollToPlanApprovalEvent,
     terminalWorkspaceArtifactsEvent,
     toolCallEvent,
     userInputAnswerEvent,

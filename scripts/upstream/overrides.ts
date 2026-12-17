@@ -6,6 +6,21 @@
  */
 export const FORCE_MERGE = [
   "packages/registry/src/ai/agents/agent-goal-bar.tsx",
+  "packages/registry/src/ai/agents/chat-queue-edit.ts",
+  "packages/registry/src/ai/agents/context.tsx",
+  "packages/registry/src/ai/agents/message-disclosure-policy.ts",
+  "packages/registry/src/ai/agents/tool-event-state.ts",
+  "packages/registry/src/ai/agents/tool-presentation-projection.ts",
+  "packages/registry/src/ai/agents/unified-assistant-turn.ts",
+  "packages/registry/src/ai/hooks/use-chat/history-replay.ts",
+  "packages/registry/src/ai/hooks/use-chat/schema.ts",
+  "packages/registry/src/ai/hooks/use-chat/use-chat.ts",
+  "packages/registry/src/ai/hooks/use-chat/use-chat-messages.ts",
+  "packages/registry/src/ai/agents/image-editor/user-message-image-intents.tsx",
+  "packages/registry/src/ai/components/ask.tsx",
+  "packages/registry/src/ai/hooks/use-chat/use-hitl.ts",
+  "packages/registry/src/ai/lib/server-countdown.ts",
+  "packages/registry/src/ui/components/sonner.tsx",
 ];
 
 /**

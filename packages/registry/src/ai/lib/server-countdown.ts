@@ -2,8 +2,8 @@
  * 服务端定义倒计时所需的时间信息。
  */
 export interface ServerTimedPayload {
-  /** 服务端生成事件时的 UTC 时间。 */
-  serverNow: Date | string
+  /** 服务端生成事件时的 UTC 时间；简要事件可能缺失。 */
+  serverNow?: Date | string | null
   /** 服务端定义的截止 UTC 时间。 */
   timeoutAt: Date | string
 }
@@ -15,7 +15,8 @@ type MonotonicNow = () => number
 type SystemNow = () => number
 
 /** Java Instant 可保留纳秒，JavaScript Date 只保留毫秒，解析前先截断多余精度。 */
-function parseServerInstant(value: Date | string): number {
+function parseServerInstant(value: Date | string | null | undefined): number {
+  if (value == null) return Number.NaN;
   if (value instanceof Date) return value.getTime();
   const millisecondPrecisionValue = value.replace(
     /(\.\d{3})\d+(?=(?:Z|[+-]\d{2}:\d{2})$)/,
@@ -55,7 +56,7 @@ export function getInitialServerRemainingMs(
  * 历史事件未下发 serverNow 时，以接收事件时的当前时间作为兼容兜底。
  */
 export function createTimeoutAt(
-  serverNow: Date | string,
+  serverNow: Date | string | null | undefined,
   timeoutSeconds: number,
   getSystemNow: SystemNow = () => Date.now(),
 ): string {

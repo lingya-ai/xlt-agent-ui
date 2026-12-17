@@ -41,19 +41,15 @@ import {
   SquareIcon,
   SquarePenIcon,
 } from "lucide-react";
+import { useEventEmitter } from "ahooks";
 import { useAgentMessages } from "../../i18n/runtime";
 import { AiGeneratedLabel } from "../components/ai-generated-label";
 import {
-  Attachment,
-  AttachmentHoverCard,
-  AttachmentHoverCardContent,
-  AttachmentHoverCardTrigger,
-  AttachmentInfo,
-  AttachmentPreview,
-  AttachmentRemove,
-  Attachments,
-  getMediaCategory,
-} from "../components/attachments";
+  AttachmentUploadTracker,
+  PromptInputAttachmentsDisplay,
+  type UploadResult,
+} from "./chat-attachment-bar";
+export type { UploadResult } from "./chat-attachment-bar";
 import {
   PromptInput,
   PromptInputBody,
@@ -66,9 +62,8 @@ import {
   PromptInputSubmit,
   PromptInputTextarea,
   PromptInputTools,
-  usePromptInputAttachments,
 } from "../components/prompt-input";
-import { ChatStatusEnum, type FileUIPart } from "../components/types";
+import { ChatStatusEnum } from "../components/types";
 import { VoiceInputButton } from "../components/voice-input-button";
 import { VoiceKeyboardButton } from "../components/voice-keyboard-button";
 import { VoiceRecordingBar } from "../components/voice-recording-bar";
@@ -77,8 +72,12 @@ import {
   type SendCallback,
   type UserChatQuery,
 } from "../hooks/use-chat/types";
+import type { ConversationMessageOutput } from "../hooks/use-chat/conversation-message";
 import { AgentMessagePlacementIntent } from "../hooks/use-chat/agent-message-placement";
-import type { TaskProgressContent } from "../hooks/use-chat/schema";
+import type {
+  ImageEditIntentInput,
+  TaskProgressContent,
+} from "../hooks/use-chat/schema";
 import { countActiveSubagents } from "../hooks/use-chat/subagent-schema";
 import type { AgentAsyncTask } from "../hooks/use-chat/use-agent-async-tasks";
 import {
@@ -90,7 +89,10 @@ import { useUploadChatAttachment } from "../hooks/use-chat/use-upload-chat-attac
 import { useChatInputDraft } from "../hooks/use-chat/use-chat-input-draft";
 import { useVoiceInput } from "../hooks/use-chat/use-voice-input";
 import { transcribeSpeech } from "../hooks/use-chat/voice-transcribe-api";
-import type { ChatInputDraftAttachment } from "../lib/chat-input-draft";
+import type {
+  ChatInputDraftAttachment,
+  ChatInputDraftImageEditIntent,
+} from "../lib/chat-input-draft";
 import {
   DEFAULT_CONVERSATION_REFERENCE_CANDIDATE_LIMIT,
   MAX_CONVERSATION_REFERENCES,
@@ -124,6 +126,7 @@ import { AgentsChatConversationSchedules } from "./agents-chat-conversation-sche
 import { AgentsChatSubagents } from "./agents-chat-subagents";
 import { useOptionalWorkspaceController } from "./workspace-controller";
 import { AgentsChatQueue } from "./agents-chat-queue";
+import { extractQueuedMessageDraftPayload } from "./chat-queue-edit";
 import { getContextCompactionCommandState } from "./context-compaction-command";
 import type { AgentsChatMessageViewMode } from "./message-disclosure-policy";
 import { MessageContextUsageRing } from "./message-context-usage-ring";
@@ -144,13 +147,26 @@ import {
   Popover,
   PopoverAnchor,
   PopoverContent,
-  PopoverTrigger,
 } from "../../ui/components/popover";
 import { toast } from "../../ui/components/sonner";
 import { useAiChatContext } from "./context";
 import { useAiChatConfigContext } from "./config";
-import { useAiChatContextEvent } from "./events";
-import { TaskProgressPanel } from "./task-progress-panel";
+import {
+  type ChatInputImageEditIntentEvent,
+  useAiChatContextEvent,
+} from "./events";
+import { ImageEditIntentBar } from "./image-editor/image-edit-intent-bar";
+import {
+  TaskProgressPanel,
+  type TaskProgressTurnStatus,
+} from "./task-progress-panel";
+import { PlanApprovalDock } from "./plan-approval-dock";
+import type { PendingPlanApprovalInfo } from "./use-pending-plan-approval";
+import type {
+  PlanApprovalHandlerResult,
+  PlanApprovalMessageParams,
+  PlanApprovalOutput,
+} from "../hooks/use-chat/use-hitl";
 import { ChatInputMode, useChatInputMode } from "./use-chat-input-mode";
 import { prepareChatAttachmentFiles } from "./chat-attachment-file-name";
 
@@ -177,6 +193,21 @@ export type AgentsChatInputSubmit = (
 
 export type { InputSuggestionTrigger } from "./input-syntax";
 
+/** 向通用聊天输入框写入文本的配置选项。 */
+export type AgentsChatInputInsertTextOptions = {
+  /** 写入模式：replace 替换当前文本，append 在非空文本后换行追加，默认 replace。 */
+  mode?: "replace" | "append";
+  /** 写入后是否自动聚焦输入框并将光标定位至末尾，默认 true。 */
+  focus?: boolean;
+};
+
+/** 聊天输入框头部插槽 `renderHeader` 的回调上下文。 */
+export type AgentsChatInputRenderHeaderOptions = {
+  disabled: boolean;
+  /** 通用文本写入能力：走受控文本与草稿同步唯一链路，不自动触发提交。 */
+  insertText: (text: string, options?: AgentsChatInputInsertTextOptions) => void;
+};
+
 /** 聊天输入组件的 Props */
 export type AgentsChatInputProps = {
   /** 目标控制面由共享聊天统一管理。 */
@@ -187,8 +218,18 @@ export type AgentsChatInputProps = {
   serverPlanMode?: boolean;
   /** 最近会话模型的思考模式，由 SDK ConversationConfig 提供 */
   initialThinking?: boolean;
-  /** 服务端确认当前消息仍在等待计划审批。 */
+  /** 服务端确认当前消息仍在等待计划审批（布尔兼容入口）。 */
   awaitingPlanApproval?: boolean;
+  /** 服务端确认的待审批计划结构化上下文（用于底部常驻贴片与直达修改意见）。 */
+  pendingPlanApproval?: PendingPlanApprovalInfo;
+  /** 当前待审批计划是否正在提交中（与计划卡片共享互斥锁）。 */
+  planApprovalSubmitting?: boolean;
+  /** 底部贴片与直达修改意见输入框复用的计划审批提交回调。 */
+  onPlanApproval?: (
+    params: PlanApprovalMessageParams,
+  ) => PlanApprovalHandlerResult;
+  /** 点击底部审批贴片「定位到计划」时的回调。 */
+  onLocatePlanApproval?: () => void;
   /** 提交消息的回调 */
   onSubmit: AgentsChatInputSubmit;
   /** 当前是否仍有消息在后端处理；恢复订阅断开时也用于保持停止按钮 */
@@ -232,8 +273,8 @@ export type AgentsChatInputProps = {
     mode: AgentsChatMessageViewMode;
     onModeChange: (mode: AgentsChatMessageViewMode) => void;
   };
-  /** 渲染在文本输入框上方的业务状态摘要。 */
-  renderHeader?: (options: { disabled: boolean }) => React.ReactNode;
+  /** 渲染在文本输入框上方的业务状态摘要，并提供通用的 `insertText` 输入写入句柄。 */
+  renderHeader?: (options: AgentsChatInputRenderHeaderOptions) => React.ReactNode;
   /** 当前会话中仍在等待执行的消息。 */
   queuedMessages?: readonly ChatItem[];
   /** 当前会话的完整异步任务列表，仅在展示时过滤已结束任务。 */
@@ -247,14 +288,18 @@ export type AgentsChatInputProps = {
    * 否则不同入口会共用同一份未发送内容。缺省不缓存新会话草稿。
    */
   draftScopeKey?: string;
-  /** 取消一条仍在等待执行的消息。 */
-  onCancelQueuedMessage?: (messageId: string) => Promise<void>;
+  /** 取消一条仍在等待执行的消息；返回服务端权威消息供编辑回填复用。 */
+  onCancelQueuedMessage?: (
+    messageId: string,
+  ) => Promise<ConversationMessageOutput | void | undefined>;
   /** 把一条仍在排队的消息插入当前正在执行的回合。 */
   onSteerQueuedMessage?: (messageId: string) => Promise<void>;
   /** 是否允许插入当前执行，默认关闭；打开后仍需后端存在活动回合。 */
   canSteer?: boolean;
   /** 当前会话的最新任务进度快照。 */
   taskProgress?: TaskProgressContent;
+  /** 最新任务进度所属轮次的运行态。 */
+  taskProgressTurnStatus?: TaskProgressTurnStatus;
   /** 是否显示模型选择器，默认显示。 */
   showModelSelector?: boolean;
   /** 是否显示深度思考开关，默认显示。 */
@@ -272,15 +317,8 @@ export type AgentsChatInputProps = {
   showWorkspace?: boolean;
   /** 自定义工作区入口文案。 */
   workspaceLabel?: string;
-};
-
-/** 单个附件的上传结果 */
-export type UploadResult = {
-  status: "uploading" | "success" | "error" | "removed";
-  fileId?: number;
-  /** 上传成功时一并记录的名称与类型，草稿恢复时用于重建附件条目。 */
-  filename?: string;
-  mediaType?: string;
+  /** 输入框当前模型/深度思考/计划模式变更回调（供编程式 submitMessage 复用）。 */
+  onConfigChange?: (config: AgentsChatConfig) => void;
 };
 
 /**
@@ -292,6 +330,10 @@ export const AgentsChatInput = ({
   initialThinking = false,
   serverPlanMode,
   awaitingPlanApproval = false,
+  pendingPlanApproval,
+  planApprovalSubmitting = false,
+  onPlanApproval,
+  onLocatePlanApproval,
   goalController,
   goalConfig,
   isResponding = false,
@@ -320,18 +362,21 @@ export const AgentsChatInput = ({
   onSteerQueuedMessage,
   canSteer = false,
   taskProgress,
+  taskProgressTurnStatus,
   showModelSelector = true,
   showThinkingToggle = true,
   showNewConversation = false,
   showAttachments = true,
   showWorkspace = true,
   workspaceLabel,
+  onConfigChange,
 }: AgentsChatInputProps) => {
   const t = useAgentMessages("agents-chat-input");
   const { httpClient } = useAiChatContext();
   const access = useAiChatAccess();
   const { config } = useAiChatConfigContext();
-  const { chatInputTextInsertEvent } = useAiChatContextEvent();
+  const { chatInputTextInsertEvent, chatInputImageEditIntentEvent } =
+    useAiChatContextEvent();
   const workspaceController = useOptionalWorkspaceController();
   const subagents = workspaceController?.subagents;
   const schedules = workspaceController?.schedules;
@@ -366,6 +411,8 @@ export const AgentsChatInput = ({
   const [isCompactingContext, setIsCompactingContext] = useState(false);
   // 对话状态：ready | submitted | streaming | error
   const [status, setStatus] = useState<ChatStatusEnum>(ChatStatusEnum.READY);
+  // 独立记录当前 POST 是否在途，避免上一条消息结束/排队消息启动的回调误清提交锁定。
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     setThinking(defaultThinking);
@@ -389,6 +436,10 @@ export const AgentsChatInput = ({
   // 本条消息要引用的历史会话：只影响提交字段，不授予读取权限。
   const [referencedConversations, setReferencedConversations] = useState<
     ConversationReference[]
+  >([]);
+  // 本条消息挂载的结构化图片编辑意图（引用工作区原图或待发图片，含矩形/蒙版选区）。
+  const [imageEditIntents, setImageEditIntents] = useState<
+    ChatInputDraftImageEditIntent[]
   >([]);
 
   // PromptInput 的命令式句柄，用于在 onConversationStart 中清空附件
@@ -448,24 +499,43 @@ export const AgentsChatInput = ({
       Boolean(text.trim()) || uploadResults.size > 0,
     );
 
+  useEffect(() => {
+    onConfigChange?.({
+      model: selectedModel,
+      thinking,
+      planMode,
+    });
+  }, [onConfigChange, planMode, selectedModel, thinking]);
+
   // 输入框草稿缓存：切换会话或刷新后恢复未发送内容，发送成功后失效。
   const { clearDraft, flushDraft } = useChatInputDraft({
     conversationId,
     draftScope: draftScopeKey,
     text,
     attachments: draftAttachments,
+    imageEditIntents,
     onRestore: (restored) => {
       setText(restored);
       setCursor({ start: restored.length, end: restored.length });
     },
     onRestoreAttachments: restoreDraftAttachments,
+    onRestoreImageEditIntents: setImageEditIntents,
   });
 
   const inputContainerRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const conversationIdRef = useRef(conversationId);
+  conversationIdRef.current = conversationId;
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const compactingContextRef = useRef(false);
   const { footerRef, toolsRef, showToolLabels } = usePromptInputFooterLayout();
-  const isGenerating = status === ChatStatusEnum.SUBMITTED;
+  const isGenerating = isSubmitting || status === ChatStatusEnum.SUBMITTED;
   const capabilityControlsDisabled = isGenerating || !access.canWrite;
   // 底部工具区的默认入口是否可见：决定模式按钮前是否需要分隔符分割。
   const hasDefaultToolActions =
@@ -631,6 +701,7 @@ export const AgentsChatInput = ({
         {
           id: "mode-plan",
           label: t.planMode,
+          description: t.planModeDescription.value,
           searchText: `${t.planMode.value} plan mode`,
           icon: <ClipboardListIcon aria-hidden="true" />,
           selected: mode === ChatInputMode.PLAN,
@@ -776,21 +847,141 @@ export const AgentsChatInput = ({
     setCompactConfirmOpen(false);
   }, [conversationId]);
 
+  const applyInsertedText = useCallback(
+    (rawText: string, options?: AgentsChatInputInsertTextOptions) => {
+      if (!access.canWrite || submissionBlocked) return;
+      if (!rawText.trim()) return;
+      const mode = options?.mode ?? "replace";
+      const shouldFocus = options?.focus ?? true;
+      let nextLength = rawText.length;
+
+      setText((currentText) => {
+        const nextText =
+          mode === "append" && currentText.trim().length > 0
+            ? `${currentText}\n\n${rawText}`
+            : rawText;
+        nextLength = nextText.length;
+        return nextText;
+      });
+      setCursor({ start: nextLength, end: nextLength });
+
+      if (!shouldFocus) return;
+      requestAnimationFrame(() => {
+        const textarea =
+          textareaRef.current ?? inputContainerRef.current?.querySelector("textarea");
+        if (!textarea) return;
+        textarea.focus();
+        const cursorPosition = textarea.value.length;
+        textarea.setSelectionRange(cursorPosition, cursorPosition);
+        setCursor({ start: cursorPosition, end: cursorPosition });
+      });
+    },
+    [access.canWrite, submissionBlocked],
+  );
+
   chatInputTextInsertEvent.useSubscription(({ text: insertedText }) => {
-    setText((currentText) =>
-      currentText ? `${currentText}\n\n${insertedText}` : insertedText,
-    );
-
-    requestAnimationFrame(() => {
-      const textarea = inputContainerRef.current?.querySelector("textarea");
-      if (!textarea) return;
-
-      textarea.focus();
-      const cursorPosition = textarea.value.length;
-      textarea.setSelectionRange(cursorPosition, cursorPosition);
-      setCursor({ start: cursorPosition, end: cursorPosition });
-    });
+    applyInsertedText(insertedText, { mode: "append", focus: true });
   });
+
+  const imageCapabilities = config.imageToolsetCapabilities;
+  const maxReferenceImages = imageCapabilities?.maxReferenceImages ?? 0;
+  const canRegionEditImage = Boolean(
+    imageCapabilities?.canReferenceEdit &&
+      (imageCapabilities.regionEditStrategy === "PIXEL_MASK" ||
+        imageCapabilities.regionEditStrategy === "BOX_GUIDED_PROMPT"),
+  );
+
+  const fallbackImageEditIntentEvent =
+    useEventEmitter<ChatInputImageEditIntentEvent>();
+  const resolvedImageEditIntentEvent =
+    chatInputImageEditIntentEvent ?? fallbackImageEditIntentEvent;
+
+  resolvedImageEditIntentEvent.useSubscription((payload) => {
+    if (payload.action === "OPEN_EDITOR") return;
+    const effectiveLimit =
+      payload.capabilitiesOverride?.maxReferenceImages ??
+      (maxReferenceImages > 0 ? maxReferenceImages : 16);
+
+    if (payload.action === "APPEND_REFERENCE") {
+      setImageEditIntents((current) => {
+        if (effectiveLimit > 0 && current.length >= effectiveLimit) {
+          toast.warning(
+            t.imageEditLimitReached({ count: effectiveLimit }).value,
+          );
+          return current;
+        }
+        const id =
+          createVoiceRequestId() ??
+          `intent-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        return [
+          ...current,
+          {
+            id,
+            sourcePath: payload.sourcePath,
+            sourceFileId: payload.sourceFileId,
+            previewFileId: payload.previewFileId,
+            fileName: payload.fileName,
+            editMode: "REFERENCE_EDIT",
+          },
+        ];
+      });
+      return;
+    }
+
+    if (payload.action === "COMMIT_EDITOR_RESULT") {
+      setImageEditIntents((current) => {
+        const nextEntry: ChatInputDraftImageEditIntent = {
+          id:
+            payload.intentId ??
+            createVoiceRequestId() ??
+            `intent-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          sourcePath: payload.sourcePath,
+          sourceFileId: payload.sourceFileId,
+          previewFileId: payload.previewFileId,
+          fileName: payload.fileName,
+          editMode: payload.initialEditMode ?? "REPAINT_SELECTED",
+          maskBoxes: payload.initialMaskBoxes,
+          maskFileId: payload.initialMaskFileId,
+        };
+        if (
+          payload.intentId &&
+          current.some((item) => item.id === payload.intentId)
+        ) {
+          return current.map((item) =>
+            item.id === payload.intentId ? nextEntry : item,
+          );
+        }
+        if (effectiveLimit > 0 && current.length >= effectiveLimit) {
+          toast.warning(
+            t.imageEditLimitReached({ count: effectiveLimit }).value,
+          );
+          return current;
+        }
+        return [...current, nextEntry];
+      });
+    }
+  });
+
+  const handleEditImageIntent = useCallback(
+    (intent: ChatInputDraftImageEditIntent) => {
+      resolvedImageEditIntentEvent.emit({
+        action: "OPEN_EDITOR",
+        intentId: intent.id,
+        sourcePath: intent.sourcePath,
+        sourceFileId: intent.sourceFileId,
+        previewFileId: intent.previewFileId,
+        fileName: intent.fileName,
+        initialEditMode: intent.editMode,
+        initialMaskBoxes: intent.maskBoxes,
+        initialMaskFileId: intent.maskFileId,
+      });
+    },
+    [resolvedImageEditIntentEvent],
+  );
+
+  const handleRemoveImageIntent = useCallback((id: string) => {
+    setImageEditIntents((current) => current.filter((item) => item.id !== id));
+  }, []);
 
   /**
    * 附件上传状态变更回调（由 AttachmentUploadTracker 调用）
@@ -821,12 +1012,54 @@ export const AgentsChatInput = ({
     });
   }, []);
 
+  const effectiveAwaitingPlanApproval = Boolean(
+    pendingPlanApproval?.pending ?? awaitingPlanApproval,
+  );
+  // 计划修改意见独立草稿缓冲区：与常规对话 text 严格隔离，审批退出后无损恢复原有未发送草稿。
+  const [planFeedbackDraft, setPlanFeedbackDraft] = useState("");
+  const planFeedbackDraftRef = useRef("");
+  planFeedbackDraftRef.current = planFeedbackDraft;
+  const planApprovalScopeKey = `${conversationId ?? "__new__"}:${pendingPlanApproval?.messageId ?? ""}:${pendingPlanApproval?.toolId ?? ""}`;
+  const prevPlanApprovalScopeRef = useRef(planApprovalScopeKey);
+  const wasAwaitingApprovalRef = useRef(effectiveAwaitingPlanApproval);
+  const approvalSubmittedCleanlyRef = useRef(false);
+
+  useEffect(() => {
+    const wasAwaiting = wasAwaitingApprovalRef.current;
+    wasAwaitingApprovalRef.current = effectiveAwaitingPlanApproval;
+
+    if (prevPlanApprovalScopeRef.current !== planApprovalScopeKey) {
+      prevPlanApprovalScopeRef.current = planApprovalScopeKey;
+      if (effectiveAwaitingPlanApproval) {
+        approvalSubmittedCleanlyRef.current = false;
+        setPlanFeedbackDraft("");
+      }
+    }
+
+    // 竞态容错：在审批态已输入未提交的修改意见时，若后端先行超时/中断退出审批，保留文本不丢字。
+    if (wasAwaiting && !effectiveAwaitingPlanApproval) {
+      const unsentFeedback = planFeedbackDraftRef.current.trim();
+      const submittedCleanly = approvalSubmittedCleanlyRef.current;
+      approvalSubmittedCleanlyRef.current = false;
+      setPlanFeedbackDraft("");
+      if (!submittedCleanly && unsentFeedback) {
+        setText((prev) => (prev.trim() ? prev : unsentFeedback));
+        toast.info(t.planApprovalEndedNotice);
+      }
+    }
+  }, [effectiveAwaitingPlanApproval, planApprovalScopeKey, t.planApprovalEndedNotice]);
+
   const handleTextChange = useCallback(
     (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+      if (effectiveAwaitingPlanApproval) {
+        setPlanFeedbackDraft(event.currentTarget.value);
+        updateCursor(event.currentTarget);
+        return;
+      }
       setText(event.currentTarget.value);
       updateCursor(event.currentTarget);
     },
-    [updateCursor],
+    [effectiveAwaitingPlanApproval, updateCursor],
   );
 
   const handleTextSelection = useCallback(
@@ -922,15 +1155,55 @@ export const AgentsChatInput = ({
   const steerNextSubmitRef = useRef(false);
 
   // 提交消息：文本或附件至少一个；只有附件时 query 为空串，仍按合法消息提交。
+  // 待审批态下显式分流为提交计划修改意见，严禁误发普通聊天消息。
   const handleSubmit = async (
     message: PromptInputMessage,
   ): Promise<void | false> => {
     // 意图必须最先消费：后续任何 early return 都不能把它留给下一次提交。
     const steerRequested = steerNextSubmitRef.current;
     steerNextSubmitRef.current = false;
+
+    if (effectiveAwaitingPlanApproval) {
+      access.requireAccess("execute");
+      const feedbackText = planFeedbackDraft.trim();
+      const targetMessageId = pendingPlanApproval?.messageId;
+      if (
+        !feedbackText ||
+        !onPlanApproval ||
+        !targetMessageId ||
+        planApprovalSubmitting ||
+        submittingRef.current
+      ) {
+        return false;
+      }
+      submittingRef.current = true;
+      try {
+        const raw = await Promise.resolve(
+          onPlanApproval({
+            messageId: targetMessageId,
+            toolId: pendingPlanApproval?.toolId,
+            approved: false,
+            feedback: feedbackText,
+          }),
+        );
+        const normalized: PlanApprovalOutput =
+          raw === undefined ? { success: true } : raw;
+        if (normalized.success) {
+          approvalSubmittedCleanlyRef.current = true;
+          setPlanFeedbackDraft("");
+          if (textareaRef.current) {
+            textareaRef.current.value = "";
+          }
+        }
+      } finally {
+        submittingRef.current = false;
+      }
+      return false;
+    }
+
     access.requireAccess("submit");
     if (submissionBlocked) return false;
-    if (submittingRef.current || awaitingPlanApproval) return;
+    if (submittingRef.current) return;
     if ((message.files?.length ?? 0) > config.maxAttachmentCount) {
       toast.warning(
         t.attachmentCountLimit({ count: config.maxAttachmentCount }).value,
@@ -940,13 +1213,15 @@ export const AgentsChatInput = ({
 
     const query = message.text.trim();
     const hasAttachments = Boolean(message.files?.length);
+    const hasImageEditIntents = imageEditIntents.length > 0;
 
-    if (!query && !hasAttachments) return;
+    if (!query && !hasAttachments && !hasImageEditIntents) return;
 
     // 确保无附件正在上传
     if (activeUploadsRef.current.size > 0) return;
 
     submittingRef.current = true;
+    setIsSubmitting(true);
     setStatus(ChatStatusEnum.SUBMITTED);
 
     // 构建附件数据：仅包含上传成功的文件
@@ -963,16 +1238,34 @@ export const AgentsChatInput = ({
     ).some((r) => r.status === "error");
     if (hasFailedAttachments) {
       submittingRef.current = false;
+      setIsSubmitting(false);
       setStatus(ChatStatusEnum.READY);
       toast.error(t.fileUploadError);
       return;
     }
+
+    const submittedImageEditIntents: ImageEditIntentInput[] | undefined =
+      hasImageEditIntents
+        ? imageEditIntents.map((intent) => ({
+            ...(intent.sourcePath
+              ? { sourcePath: intent.sourcePath }
+              : { sourceFileId: intent.sourceFileId }),
+            editMode: intent.editMode,
+            ...(intent.maskBoxes && intent.maskBoxes.length > 0
+              ? { maskBoxes: intent.maskBoxes }
+              : {}),
+            ...(intent.maskFileId ? { maskFileId: intent.maskFileId } : {}),
+          }))
+        : undefined;
 
     try {
       await onSubmit(
         {
           query,
           files,
+          ...(submittedImageEditIntents
+            ? { imageEditIntents: submittedImageEditIntents }
+            : {}),
           ...(referencedConversations.length > 0
             ? {
                 referenceConversations: normalizeConversationReferences(
@@ -993,10 +1286,14 @@ export const AgentsChatInput = ({
         },
         {
           onConversationStart: () => {
-            setStatus(ChatStatusEnum.STREAMING);
+            if (!submittingRef.current) {
+              setStatus(ChatStatusEnum.STREAMING);
+            }
           },
           onConversationComplete: (hasError) => {
-            setStatus(hasError ? ChatStatusEnum.ERROR : ChatStatusEnum.READY);
+            if (!submittingRef.current) {
+              setStatus(hasError ? ChatStatusEnum.ERROR : ChatStatusEnum.READY);
+            }
           },
         },
       );
@@ -1005,12 +1302,17 @@ export const AgentsChatInput = ({
       // 后端已接纳本条消息：先让草稿缓存失效，再清空输入快照。
       // 排队和流式执行继续由 useChat 在后台管理。
       clearDraft();
+      // 同步清空底层 DOM textarea，避免 React 提交 setText("") 前的微任务窗口被快速回车再次读取旧正文。
+      if (textareaRef.current) {
+        textareaRef.current.value = "";
+      }
       setText("");
       setCursor({ start: 0, end: 0 });
       uploadResultsRef.current.clear();
       activeUploadsRef.current.clear();
       setUploadResults(new Map());
       setReferencedConversations([]);
+      setImageEditIntents([]);
       promptInputRef.current?.clear();
       setStatus(ChatStatusEnum.READY);
     } catch (error) {
@@ -1020,13 +1322,17 @@ export const AgentsChatInput = ({
       throw error;
     } finally {
       submittingRef.current = false;
+      setIsSubmitting(false);
     }
   };
 
   // 提交状态只覆盖当前 POST；Agent 执行期间仍保留正常发送能力。
-  const effectiveStatus = status;
-  // 草稿内容 = 非空白文本或已上传附件：只有附件时也允许发送。
-  const hasDraftContent = Boolean(text.trim()) || uploadResults.size > 0;
+  const effectiveStatus = isSubmitting ? ChatStatusEnum.SUBMITTED : status;
+  // 草稿内容 = 非空白文本、已上传附件或图片编辑意图：三者有其一即可发送。
+  const hasDraftContent =
+    Boolean(text.trim()) ||
+    uploadResults.size > 0 ||
+    imageEditIntents.length > 0;
   const shouldShowStop = isResponding && !hasDraftContent && Boolean(onStop);
   const isSubmitDisabled = useMemo(
     () =>
@@ -1060,7 +1366,7 @@ export const AgentsChatInput = ({
     // 输入法组字中的回车用于确认候选，不能当作提交。
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     // 与发送按钮共用同一套禁用判定，避免出现第二套门禁。
-    if (isSubmitDisabled) return;
+    if (isSubmitDisabled || submittingRef.current || event.repeat) return;
 
     event.preventDefault();
     steerNextSubmitRef.current = true;
@@ -1122,6 +1428,7 @@ export const AgentsChatInput = ({
       goalController.goal.phase !== AgentGoalPhase.Complete,
   );
   const hasStatusPanel =
+    effectiveAwaitingPlanApproval ||
     hasSchedules ||
     hasQueuedMessages ||
     hasAsyncTasks ||
@@ -1130,12 +1437,216 @@ export const AgentsChatInput = ({
     hasGoalBar ||
     Boolean(goalController?.error);
 
+  const hasNonApprovalStatusPanel =
+    hasSchedules ||
+    hasQueuedMessages ||
+    hasAsyncTasks ||
+    hasSubagents ||
+    Boolean(taskProgress) ||
+    hasGoalBar ||
+    Boolean(goalController?.error);
+
+  const canEditQueuedMessage =
+    access.canExecute &&
+    access.canWrite &&
+    !submissionBlocked &&
+    !effectiveAwaitingPlanApproval;
+
+  const handleCancelQueuedMessage = useCallback(
+    async (messageId: string) => {
+      if (!onCancelQueuedMessage) return;
+      await onCancelQueuedMessage(messageId);
+    },
+    [onCancelQueuedMessage],
+  );
+
+  const handleEditQueuedMessage = useCallback(
+    async (message: ChatItem) => {
+      if (!onCancelQueuedMessage || !canEditQueuedMessage) return;
+      const originConversationId = conversationIdRef.current;
+      // 先等待服务端权威取消成功，再回填输入框，避免取消失败时内容重复或覆盖草稿。
+      const cancelled = await onCancelQueuedMessage(message.id);
+      if (
+        !mountedRef.current ||
+        conversationIdRef.current !== originConversationId
+      ) {
+        return;
+      }
+
+      const payload = extractQueuedMessageDraftPayload(
+        message,
+        cancelled?.userMessage,
+      );
+
+      if (voiceMode) {
+        cancelVoice();
+        releaseVoice();
+        setVoiceMode(false);
+      }
+
+      if (payload.attachments.length > 0) {
+        const existingFileIds = new Set<number>();
+        for (const result of uploadResultsRef.current.values()) {
+          if (result.fileId != null) existingFileIds.add(result.fileId);
+        }
+        const remainingSlots = Math.max(
+          0,
+          config.maxAttachmentCount - uploadResultsRef.current.size,
+        );
+        const entries: PromptInputExistingAttachment[] = [];
+        let skippedByLimit = false;
+        for (const attachment of payload.attachments) {
+          if (existingFileIds.has(attachment.fileId)) continue;
+          if (entries.length >= remainingSlots) {
+            skippedByLimit = true;
+            break;
+          }
+          const id = `queued:${attachment.fileId}`;
+          existingFileIds.add(attachment.fileId);
+          entries.push({
+            id,
+            fileId: attachment.fileId,
+            filename: attachment.filename,
+            mediaType: attachment.mediaType,
+          });
+          uploadResultsRef.current.set(id, {
+            status: "success",
+            fileId: attachment.fileId,
+            filename: attachment.filename,
+            mediaType: attachment.mediaType,
+          });
+        }
+        if (entries.length > 0) {
+          setUploadResults(new Map(uploadResultsRef.current));
+          promptInputRef.current?.addExistingAttachments(entries);
+        }
+        if (skippedByLimit) {
+          toast.warning(
+            t.attachmentCountLimit({ count: config.maxAttachmentCount }).value,
+          );
+        }
+      }
+
+      if (payload.imageEditIntents.length > 0) {
+        const effectiveLimit =
+          maxReferenceImages > 0 ? maxReferenceImages : 16;
+        setImageEditIntents((current) => {
+          const next = [...current];
+          for (const intent of payload.imageEditIntents) {
+            if (next.length >= effectiveLimit) break;
+            next.push(intent);
+          }
+          return next;
+        });
+      }
+
+      if (payload.referenceConversations.length > 0) {
+        setReferencedConversations((current) => {
+          const seen = new Set(current.map((item) => item.id));
+          const next = [...current];
+          for (const reference of payload.referenceConversations) {
+            if (seen.has(reference.id)) continue;
+            if (next.length >= MAX_CONVERSATION_REFERENCES) break;
+            seen.add(reference.id);
+            next.push(reference);
+          }
+          return next;
+        });
+      }
+
+      if (payload.text.trim()) {
+        applyInsertedText(payload.text, { mode: "append", focus: true });
+      } else {
+        requestAnimationFrame(() => {
+          const textarea =
+            textareaRef.current ??
+            inputContainerRef.current?.querySelector("textarea");
+          if (!textarea) return;
+          textarea.focus();
+          const cursorPosition = textarea.value.length;
+          textarea.setSelectionRange(cursorPosition, cursorPosition);
+          setCursor({ start: cursorPosition, end: cursorPosition });
+        });
+      }
+    },
+    [
+      applyInsertedText,
+      canEditQueuedMessage,
+      cancelVoice,
+      config.maxAttachmentCount,
+      maxReferenceImages,
+      onCancelQueuedMessage,
+      releaseVoice,
+      t,
+      voiceMode,
+    ],
+  );
+
+  const handleDockApprove = useCallback(() => {
+    access.requireAccess("execute");
+    const targetMessageId = pendingPlanApproval?.messageId;
+    if (!onPlanApproval || !targetMessageId || planApprovalSubmitting) return;
+    void Promise.resolve(
+      onPlanApproval({
+        messageId: targetMessageId,
+        toolId: pendingPlanApproval?.toolId,
+        approved: true,
+      }),
+    ).then((raw) => {
+      const normalized: PlanApprovalOutput =
+        raw === undefined ? { success: true } : raw;
+      if (normalized.success) {
+        approvalSubmittedCleanlyRef.current = true;
+        setPlanFeedbackDraft("");
+      }
+    });
+  }, [
+    access,
+    onPlanApproval,
+    pendingPlanApproval?.messageId,
+    pendingPlanApproval?.toolId,
+    planApprovalSubmitting,
+  ]);
+
+  const effectivePlaceholder = effectiveAwaitingPlanApproval
+    ? t.planApprovalFeedbackPlaceholder.value
+    : planMode
+      ? t.planModePlaceholder.value
+      : placeholder;
+
+  const isPlanFeedbackSubmitDisabled =
+    !access.canExecute ||
+    planApprovalSubmitting ||
+    !planFeedbackDraft.trim() ||
+    !onPlanApproval ||
+    !pendingPlanApproval?.messageId;
+
   return (
     <div ref={inputContainerRef} className="min-w-0 w-full">
       <div
         hidden={!hasStatusPanel}
         className="mx-2 rounded-t-lg border border-b-0 border-input bg-background pb-2"
       >
+        {effectiveAwaitingPlanApproval && (
+          <PlanApprovalDock
+            serverNow={pendingPlanApproval?.serverNow}
+            approvalTimeoutAt={pendingPlanApproval?.approvalTimeoutAt}
+            submitting={planApprovalSubmitting}
+            canExecute={access.canExecute}
+            onLocate={onLocatePlanApproval}
+            onApprove={
+              onPlanApproval && pendingPlanApproval?.messageId
+                ? handleDockApprove
+                : undefined
+            }
+            isResponding={isResponding}
+            stopPending={stopPending}
+            onStop={onStop}
+          />
+        )}
+        {effectiveAwaitingPlanApproval && hasNonApprovalStatusPanel && (
+          <Separator />
+        )}
         <AgentsChatConversationSchedules />
         {hasSchedules &&
           (hasAsyncTasks ||
@@ -1154,7 +1665,11 @@ export const AgentsChatInput = ({
         )}
         {(hasAsyncTasks || hasSubagents) && taskProgress && <Separator />}
         {taskProgress && (
-          <TaskProgressPanel progress={taskProgress} variant="embedded" />
+          <TaskProgressPanel
+            progress={taskProgress}
+            turnStatus={taskProgressTurnStatus}
+            variant="embedded"
+          />
         )}
         {(hasAsyncTasks || hasSubagents || taskProgress) && hasGoalBar && (
           <Separator />
@@ -1187,36 +1702,26 @@ export const AgentsChatInput = ({
         <AgentsChatQueue
           messages={queuedMessages}
           canCancel={access.canExecute}
-          onCancel={onCancelQueuedMessage}
+          onCancel={onCancelQueuedMessage ? handleCancelQueuedMessage : undefined}
+          canEdit={canEditQueuedMessage}
+          onEdit={onCancelQueuedMessage ? handleEditQueuedMessage : undefined}
           canSteer={canSteer}
           onSteer={onSteerQueuedMessage}
           variant="embedded"
         />
       </div>
-      {awaitingPlanApproval && isResponding && onStop && (
-        <div className="flex justify-end py-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={!access.canExecute || stopPending}
-            onClick={() => {
-              void Promise.resolve(onStop()).catch(() => undefined);
-            }}
-          >
-            <SquareIcon aria-hidden="true" />
-            {t.stopGeneration}
-          </Button>
-        </div>
-      )}
-      <div hidden={awaitingPlanApproval}>
-        <Popover modal={false} open={menu.open && !awaitingPlanApproval}>
+      <div>
+        <Popover
+          modal={false}
+          open={menu.open && !effectiveAwaitingPlanApproval}
+        >
           <PopoverAnchor asChild>
             <div className="min-w-0">
               <PromptInput
                 ref={promptInputRef}
                 className={cn(
                   hasStatusPanel && "relative -mt-2 rounded-md bg-background",
+                  effectiveAwaitingPlanApproval && "ring-1 ring-primary/50",
                 )}
                 globalDrop
                 multiple
@@ -1238,18 +1743,37 @@ export const AgentsChatInput = ({
                 <Suspense fallback={null}>
                   <PromptInputAttachmentsDisplay
                     uploadResults={uploadResults}
+                    canRegionEditImage={canRegionEditImage}
+                    onEditAttachmentImage={(fileId, fileName) =>
+                      resolvedImageEditIntentEvent.emit({
+                        action: "OPEN_EDITOR",
+                        sourceFileId: fileId,
+                        previewFileId: fileId,
+                        fileName,
+                      })
+                    }
                   />
                 </Suspense>
+                <ImageEditIntentBar
+                  intents={imageEditIntents}
+                  canRegionEdit={canRegionEditImage}
+                  disabled={capabilityControlsDisabled}
+                  onEdit={handleEditImageIntent}
+                  onRemove={handleRemoveImageIntent}
+                />
                 <PromptInputReferencesDisplay
                   references={referencedConversations}
                   onRemove={removeReferencedConversation}
                   disabled={capabilityControlsDisabled}
                 />
-                {renderHeader?.({ disabled: isGenerating || !access.canWrite })}
+                {renderHeader?.({
+                  disabled: isGenerating || !access.canWrite,
+                  insertText: applyInsertedText,
+                })}
                 <PromptInputBody>
                   <PromptInputTextarea
                     maxHeight={200}
-                    placeholder={placeholder}
+                    placeholder={effectivePlaceholder}
                     ref={textareaRef}
                     hidden={voiceMode}
                     onChange={handleTextChange}
@@ -1257,7 +1781,9 @@ export const AgentsChatInput = ({
                     onKeyDown={handleTextareaKeyDown}
                     onKeyUp={handleTextSelection}
                     onSelect={handleTextSelection}
-                    value={text}
+                    value={
+                      effectiveAwaitingPlanApproval ? planFeedbackDraft : text
+                    }
                     role="combobox"
                     aria-autocomplete="list"
                     aria-expanded={
@@ -1301,9 +1827,12 @@ export const AgentsChatInput = ({
                         aria-label={t.openMenu.value}
                         title={t.openMenu.value}
                         aria-haspopup="listbox"
-                        aria-expanded={menu.open}
+                        aria-expanded={
+                          menu.open && !effectiveAwaitingPlanApproval
+                        }
                         aria-controls={menu.open ? menu.listId : undefined}
                         data-input-menu-trigger
+                        disabled={effectiveAwaitingPlanApproval}
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={menu.toggle}
                       >
@@ -1315,7 +1844,9 @@ export const AgentsChatInput = ({
                           size={showToolLabels ? "sm" : "icon-sm"}
                           aria-label={t.addAttachment.value}
                           title={t.addAttachment.value}
-                          disabled={!access.canUpload}
+                          disabled={
+                            effectiveAwaitingPlanApproval || !access.canUpload
+                          }
                           onClick={() => {
                             access.requireAccess("attachmentWrite");
                             promptInputRef.current?.openFileDialog();
@@ -1366,7 +1897,7 @@ export const AgentsChatInput = ({
                           <PromptInputButton
                             type="button"
                             size={showToolLabels ? "sm" : "icon-sm"}
-                            variant="ghost"
+                            variant="outline"
                             aria-pressed="true"
                             aria-label={
                               mode === ChatInputMode.PLAN
@@ -1378,20 +1909,14 @@ export const AgentsChatInput = ({
                                 ? t.disablePlanMode.value
                                 : t.disableGoalMode.value
                             }
-                            className="group"
+                            className="border-primary/50 bg-muted text-primary hover:bg-muted/80 hover:text-primary"
                             onClick={() => selectMode(ChatInputMode.NORMAL)}
                           >
-                            <span className="group-hover:hidden group-focus-visible:hidden">
-                              {mode === ChatInputMode.PLAN ? (
-                                <ClipboardListIcon aria-hidden="true" />
-                              ) : (
-                                <TargetIcon aria-hidden="true" />
-                              )}
-                            </span>
-                            <XIcon
-                              aria-hidden="true"
-                              className="hidden group-hover:block group-focus-visible:block"
-                            />
+                            {mode === ChatInputMode.PLAN ? (
+                              <ClipboardListIcon aria-hidden="true" />
+                            ) : (
+                              <TargetIcon aria-hidden="true" />
+                            )}
                             {showToolLabels && (
                               <span>
                                 {mode === ChatInputMode.PLAN
@@ -1399,6 +1924,10 @@ export const AgentsChatInput = ({
                                   : t.goalMode}
                               </span>
                             )}
+                            <XIcon
+                              aria-hidden="true"
+                              className="size-3.5 opacity-80"
+                            />
                           </PromptInputButton>
                         </>
                       )}
@@ -1420,7 +1949,23 @@ export const AgentsChatInput = ({
                           }
                         />
                       )}
-                      {voiceMode ? (
+                      {effectiveAwaitingPlanApproval ? (
+                        <Button
+                          type="submit"
+                          size="sm"
+                          variant="secondary"
+                          disabled={isPlanFeedbackSubmitDisabled}
+                          aria-label={t.planApprovalSendFeedback.value}
+                        >
+                          {planApprovalSubmitting && (
+                            <Loader2Icon
+                              className="size-3.5 animate-spin"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>{t.planApprovalSendFeedback}</span>
+                        </Button>
+                      ) : voiceMode ? (
                         // 录音态占住原语音入口的位置：点这里的键盘按钮即退出录音态回到文字输入。
                         <VoiceKeyboardButton
                           label={t.voiceSwitchToKeyboard.value}
@@ -1592,189 +2137,10 @@ export const AgentsChatInput = ({
   );
 };
 
-/**
- * 附件上传追踪器（不可见组件）
- *
- * 监听 PromptInput 中新添加的附件，立即触发文件上传，
- * 通过回调通知父组件上传进度和结果
- *
- * @param uploadFileAttachment - 上传函数
- * @param onStateChange - 上传状态变更回调
- */
-function AttachmentUploadTracker({
-  uploadFileAttachment,
-  onStateChange,
-}: {
-  uploadFileAttachment: (file: File) => Promise<number>;
-  onStateChange: (id: string, result: UploadResult) => void;
-}) {
-  const t = useAgentMessages("agents-chat-input");
-  const attachments = usePromptInputAttachments();
-  const seenRef = useRef(new Set<string>());
-  // 上传期间附件可能被移除：异步结果只在附件仍然存在时回写
-  const currentIdsRef = useRef<Set<string>>(new Set());
-  currentIdsRef.current = new Set(attachments.files.map((file) => file.id));
-
-  useEffect(() => {
-    if (!uploadFileAttachment) {
-      throw new Error(
-        "uploadFileAttachment is required when attachments are enabled, please inject it via AiChatContextProvider",
-      );
-    }
-
-    const currentIds = new Set(attachments.files.map((f) => f.id));
-
-    // 检测新添加的文件，触发上传
-    for (const file of attachments.files) {
-      if (seenRef.current.has(file.id)) continue;
-      seenRef.current.add(file.id);
-
-      // 草稿恢复的附件已经在服务端，直接沿用文件 ID，不再重复上传
-      if (file.fileId != null) {
-        onStateChange(file.id, {
-          status: "success",
-          fileId: file.fileId,
-          filename: file.filename,
-          mediaType: file.mediaType,
-        });
-        continue;
-      }
-
-      onStateChange(file.id, { status: "uploading" });
-
-      // 从 blob URL 恢复 File 对象并上传
-      fetch(file.url)
-        .then((r) => r.blob())
-        .then(
-          (blob) =>
-            new File([blob], file.filename ?? "file", { type: file.mediaType }),
-        )
-        .then((fileObj) => uploadFileAttachment(fileObj))
-        .then((fileId) => {
-          if (!currentIdsRef.current.has(file.id)) return;
-          onStateChange(file.id, {
-            status: "success",
-            fileId,
-            filename: file.filename,
-            mediaType: file.mediaType,
-          });
-        })
-        .catch((error) => {
-          // 附件已被移除时不再提示失败，避免为已放弃的文件弹错误
-          if (!currentIdsRef.current.has(file.id)) return;
-          console.error("文件上传失败:", error);
-          toast.error(t.fileUploadError);
-          onStateChange(file.id, { status: "error" });
-        });
-    }
-
-    // 清理已移除的附件的上传状态
-    for (const id of seenRef.current) {
-      if (!currentIds.has(id)) {
-        seenRef.current.delete(id);
-        onStateChange(id, { status: "removed" });
-      }
-    }
-  }, [attachments.files]);
-
-  return null;
-}
-
 function summarizeAttachmentName(name: string): string {
   const characters = Array.from(name);
   return characters.length > 64 ? `${characters.slice(0, 64).join("")}…` : name;
 }
-
-const VISIBLE_ATTACHMENT_COUNT = 3;
-
-/** 在输入框头部展示已添加的附件列表，支持单个移除 */
-const PromptInputAttachmentsDisplay = ({
-  uploadResults,
-}: {
-  uploadResults: Map<string, UploadResult>;
-}) => {
-  const t = useAgentMessages("agents-chat-input");
-  // 组件始终挂载，即使当前没有附件也提前加载附件字典，避免用户选择文件后才触发动态字典请求。
-  const attachmentT = useAgentMessages("attachments");
-  const attachments = usePromptInputAttachments();
-
-  const handleRemove = useCallback(
-    (id: string) => {
-      attachments.remove(id);
-    },
-    [attachments],
-  );
-
-  if (attachments.files.length === 0) {
-    return null;
-  }
-
-  const visibleAttachments = attachments.files.slice(
-    0,
-    VISIBLE_ATTACHMENT_COUNT,
-  );
-  const hiddenAttachmentCount =
-    attachments.files.length - visibleAttachments.length;
-
-  return (
-    <PromptInputHeader className="items-start gap-2 pb-0">
-      <Attachments variant="inline">
-        {visibleAttachments.map((attachment) => (
-          <AttachmentItem
-            attachment={attachment}
-            className="max-w-48 shrink-0"
-            key={attachment.id}
-            onRemove={handleRemove}
-            removeLabel={attachmentT.remove.value}
-            uploadStatus={uploadResults.get(attachment.id)?.status}
-          />
-        ))}
-        {hiddenAttachmentCount > 0 && (
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                aria-label={
-                  t.viewAllAttachments({ count: attachments.files.length })
-                    .value
-                }
-                className="shrink-0"
-                size="sm"
-                type="button"
-                variant="outline"
-              >
-                {t.moreAttachments({ count: hiddenAttachmentCount })}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent
-              align="start"
-              className="w-96 max-w-[calc(100vw-2rem)] p-2"
-              collisionPadding={8}
-              side="top"
-            >
-              <p className="px-1 pb-2 text-sm font-medium">
-                {t.allAttachments({ count: attachments.files.length })}
-              </p>
-              <Attachments
-                className="max-h-72 overflow-y-auto pr-1"
-                variant="list"
-              >
-                {attachments.files.map((attachment) => (
-                  <AttachmentItem
-                    attachment={attachment}
-                    key={attachment.id}
-                    onRemove={handleRemove}
-                    removeLabel={attachmentT.remove.value}
-                    uploadStatus={uploadResults.get(attachment.id)?.status}
-                  />
-                ))}
-              </Attachments>
-            </PopoverContent>
-          </Popover>
-        )}
-      </Attachments>
-    </PromptInputHeader>
-  );
-};
 
 /** 在输入框头部展示本条消息引用的历史会话，支持单个移除 */
 const PromptInputReferencesDisplay = ({
@@ -1827,83 +2193,6 @@ const PromptInputReferencesDisplay = ({
         })}
       </div>
     </PromptInputHeader>
-  );
-};
-
-/** 单个附件项：预览 + 上传状态 + 删除按钮，图片/视频支持 HoverCard 悬停预览 */
-const AttachmentItem = ({
-  attachment,
-  className,
-  onRemove,
-  removeLabel,
-  uploadStatus,
-}: {
-  attachment: FileUIPart & { id: string };
-  className?: string;
-  onRemove: (id: string) => void;
-  removeLabel: string;
-  uploadStatus?: "uploading" | "success" | "error" | "removed";
-}) => {
-  const handleRemove = useCallback(() => {
-    onRemove(attachment.id);
-  }, [onRemove, attachment.id]);
-
-  const isUploading = uploadStatus === "uploading";
-  const isError = uploadStatus === "error";
-  const mediaCategory = getMediaCategory(attachment);
-  // 草稿恢复的附件只有服务端引用，没有本地预览地址，不再提供悬停预览
-  const isPreviewable =
-    (mediaCategory === "image" || mediaCategory === "video") &&
-    !isError &&
-    Boolean(attachment.url);
-
-  const content = (
-    <Attachment
-      data={attachment}
-      onRemove={handleRemove}
-      className={cn(
-        className,
-        isError && "border-destructive/50 bg-muted",
-        isUploading && "opacity-70",
-      )}
-    >
-      <AttachmentPreview className={cn(isError && "opacity-50")} />
-      <AttachmentInfo />
-      {isUploading && (
-        <Loader2Icon className="size-3 animate-spin shrink-0 text-muted-foreground" />
-      )}
-      {!isUploading && (
-        <AttachmentRemove
-          className={cn(isError && "opacity-100 text-destructive")}
-          label={removeLabel}
-        />
-      )}
-    </Attachment>
-  );
-
-  if (!isPreviewable) return content;
-
-  return (
-    <AttachmentHoverCard>
-      <AttachmentHoverCardTrigger>{content}</AttachmentHoverCardTrigger>
-      <AttachmentHoverCardContent>
-        {mediaCategory === "image" && (
-          <img
-            src={attachment.url}
-            alt={attachment.filename}
-            className="max-w-[300px] max-h-[300px] rounded object-contain"
-          />
-        )}
-        {mediaCategory === "video" && (
-          <video
-            src={attachment.url}
-            className="max-w-[300px] max-h-[300px] rounded"
-            controls
-            muted
-          />
-        )}
-      </AttachmentHoverCardContent>
-    </AttachmentHoverCard>
   );
 };
 

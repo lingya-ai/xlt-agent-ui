@@ -10,7 +10,7 @@ import {type ChatItemMessageRole} from "../hooks/use-chat/types";
 import {ChevronLeftIcon, ChevronRightIcon, CopyIcon} from "lucide-react";
 import type {ComponentProps, HTMLAttributes, ReactElement} from "react";
 import {createContext, memo, useContext, useEffect, useState} from "react";
-import {Streamdown} from "streamdown";
+import {defaultRehypePlugins, Streamdown} from "streamdown";
 import {detectRichMarkdown, useStreamdownPlugins} from "./streamdown-plugins";
 import {useMermaidOptions} from "./mermaid-options";
 import {linkSafetyConfig} from "./link-safety";
@@ -305,8 +305,22 @@ export const MessageBranchPage = ({
 
 export type MessageResponseProps = ComponentProps<typeof Streamdown>;
 
+/**
+ * 默认移除 `rehype-raw`，保留 `sanitize`、`harden` 等其余安全插件：
+ * 消息文本里的 `<Dialog>`、`<Button>`、`Array<string>` 等尖括号写法应按字面文本渲染，
+ * 避免 `rehype-raw` 按 HTML5 规则吞掉标签，或遇到 `<dialog>` 等块级标签时强制闭合 `<p>` 导致异常断行。
+ */
+const DEFAULT_MESSAGE_REHYPE_PLUGINS = Object.entries(defaultRehypePlugins)
+  .filter(([name]) => name !== "raw")
+  .map(([, plugin]) => plugin);
+
 export const MessageResponse = memo(
-  ({className, children, ...props}: MessageResponseProps) => {
+  ({
+    className,
+    children,
+    rehypePlugins = DEFAULT_MESSAGE_REHYPE_PLUGINS,
+    ...props
+  }: MessageResponseProps) => {
     // 普通文本消息只挂 cjk；命中代码围栏/公式/流程图特征后才异步补齐重插件。
     const features = detectRichMarkdown(children);
     const plugins = useStreamdownPlugins(features);
@@ -325,6 +339,7 @@ export const MessageResponse = memo(
         plugins={plugins}
         mermaid={mermaidOptions}
         linkSafety={linkSafetyConfig}
+        rehypePlugins={rehypePlugins}
         {...props}
       >
         {children}

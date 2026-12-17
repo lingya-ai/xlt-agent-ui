@@ -65,12 +65,16 @@ abstract class AbstractAgentsStreamController(
     @Autowired
     protected lateinit var agentRuntimeWebSocketProperties: AgentRuntimeWebSocketProperties
 
-    /** 宿主可选提供的长连接投递复核；未提供时不做心跳复核。 */
-    @Autowired(required = false)
-    protected var agentChatDeliveryAccess: AgentChatDeliveryAccess? = null
-
     @Autowired
     protected lateinit var agentsConversationService: AgentsConversationService
+
+    /**
+     * 返回当前流入口所属认证平面的投递前授权复核策略。
+     *
+     * 多认证平面共存的宿主必须按自身认证平面显式注入并返回对应实现，禁止依赖容器级隐式自动装配；
+     * 返回 `null` 时由传输层退回基线复核（校验消息订阅关系仍成立）。
+     */
+    protected open fun resolveDeliveryAccess(): AgentChatDeliveryAccess? = null
 
     /** 按指定身份获取已有会话的 SSE 聊天事件流。 */
     protected fun getChatStreamByConversation(
@@ -156,7 +160,7 @@ abstract class AbstractAgentsStreamController(
             streamProvider = this,
             properties = agentRuntimeWebSocketProperties,
             context = context,
-            deliveryAccess = agentChatDeliveryAccess,
+            deliveryAccess = resolveDeliveryAccess(),
         )
     }
 
@@ -294,7 +298,7 @@ abstract class AbstractAgentsStreamController(
         // 空闲心跳前按当前事实源复核授权，撤权后不再向该 SSE 订阅投递。
         val idleGuard = agentChatDeliveryGuard(
             snapshot = contextSnapshot,
-            deliveryAccess = agentChatDeliveryAccess,
+            deliveryAccess = resolveDeliveryAccess(),
             baselineRevalidate = baselineRevalidate,
         )
         return ChatSseHeartbeat.withIdlePing(businessEvents, deliveryGuard = idleGuard)

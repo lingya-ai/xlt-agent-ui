@@ -84,7 +84,7 @@ it("目标演示通过实际组件创建、编辑、暂停、恢复与清除", a
   fireEvent.click(within(dialog).getByRole("button", {name:"保存"}));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect((await client.chat.getGoal("demo")).goal?.objective).toBe("编辑后的目标");
-  fireEvent.click(screen.getByRole("button", {name:"清除目标"}));
+  fireEvent.click(screen.getAllByRole("button", {name:"清除目标"})[0]!);
   fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", {name:"清除"}));
   await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   expect((await client.chat.getGoal("demo")).goal).toBeNull();

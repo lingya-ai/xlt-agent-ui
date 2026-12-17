@@ -1,28 +1,41 @@
 /* 仅映射移植组件的语义别名，不设置宿主字体和品牌主题。 */
 @theme inline {
+  --color-brand: var(--primary);
+  --color-brand-text: var(--primary);
   --color-primary-hover: var(--primary);
   --color-primary-pressed: var(--primary);
   --color-primary-soft: var(--muted);
   --color-primary-soft-hover: var(--accent);
+  --color-primary-border: var(--border);
   --color-brand-action: var(--primary);
   --color-brand-action-foreground: var(--primary-foreground);
   --color-brand-action-hover: var(--primary);
+  --color-brand-action-pressed: var(--primary);
   --color-control-active: var(--primary);
   --color-control-active-foreground: var(--primary-foreground);
   --color-control-active-hover: var(--primary);
+  --color-control-active-soft: var(--accent);
   --color-destructive-hover: var(--destructive);
+  --color-destructive-pressed: var(--destructive);
   --color-destructive-foreground: #fff;
+  --color-destructive-soft: color-mix(in srgb, var(--destructive) 12%, transparent);
   --color-success: #166534;
   --color-success-foreground: #fff;
+  --color-success-soft: color-mix(in srgb, #166534 12%, transparent);
   --color-warning: #92400e;
   --color-warning-foreground: #fff;
+  --color-warning-soft: color-mix(in srgb, #92400e 12%, transparent);
   --color-info: #1d4ed8;
   --color-info-foreground: #fff;
+  --color-info-soft: color-mix(in srgb, #1d4ed8 12%, transparent);
   --color-border-subtle: var(--border);
+  --color-border-strong: var(--border);
   --color-surface: var(--background);
+  --color-surface-raised: var(--card);
   --color-surface-hover: var(--accent);
   --color-workspace: var(--background);
   --color-app-shell: var(--muted);
+  --color-sidebar-muted-foreground: var(--muted-foreground);
 }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @keyframes caret-blink { 0%,70%,100% { opacity: 1; } 20%,50% { opacity: 0; } }

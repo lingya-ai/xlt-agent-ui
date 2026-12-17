@@ -487,4 +487,31 @@ describe("动态高度消息虚拟列表", () => {
     ) as HTMLElement
     expect(list.style.height).toBe("0px")
   })
+
+  it("收到 scrollToMessageRequest 时调用 virtualizer.scrollToIndex 定位目标虚拟行", () => {
+    const items = createMessages(50)
+    const { rerender } = render(
+      createElement(VirtualizedMessageList, {
+        items,
+        showMessageNavigator: false,
+        scrollToMessageRequest: null,
+        renderItem: (item: ChatItem) => createElement("span", null, item.id),
+      }),
+    )
+
+    virtualizerState.scrollToIndex.mockClear()
+    rerender(
+      createElement(VirtualizedMessageList, {
+        items,
+        showMessageNavigator: false,
+        scrollToMessageRequest: { messageId: "message-12", nonce: 1 },
+        renderItem: (item: ChatItem) => createElement("span", null, item.id),
+      }),
+    )
+
+    expect(virtualizerState.scrollToIndex).toHaveBeenCalledWith(12, {
+      align: "start",
+      behavior: "auto",
+    })
+  })
 })

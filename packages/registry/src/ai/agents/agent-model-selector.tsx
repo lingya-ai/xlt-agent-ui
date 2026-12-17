@@ -55,8 +55,32 @@ export interface SelectedModel {
   thinkingMode: boolean
 }
 
+/** 受控两步级联模型选择器属性 */
+export interface CascaderModelSelectorProps {
+  /** 级联分组列表（密钥组 → 模型） */
+  groups: CascaderGroup[]
+  /** 当前已确认选中的分组 ID（受控） */
+  selectedGroupId?: string | number
+  /** 当前已确认选中的模型值（受控） */
+  selectedModelValue?: string
+  /** 最终选中模型时触发（中间浏览切换分组不会触发） */
+  onSelect?: (groupId: string | number, option: CascaderOption) => void
+  /** 触发器占位文本 */
+  placeholder?: string
+  /** 触发器文本展示模式：model 仅显示模型名（默认），groupAndModel 显示「密钥组 / 模型名」 */
+  displayMode?: 'model' | 'groupAndModel'
+  /** 触发器按钮变体（默认 ghost） */
+  triggerVariant?: 'ghost' | 'outline'
+  /** 触发器按钮尺寸（默认 sm） */
+  triggerSize?: 'sm' | 'default'
+  /** 下拉弹窗内容容器样式覆盖 */
+  contentClassName?: string
+  disabled?: boolean
+  className?: string
+}
+
 /**
- * 模型选择器组件属性
+ * 模型选择器属性
  *
  * 从 AiChatConfigContext 读取模型数据，自包含处理数据映射和状态管理。
  * 用户在选项步骤点击最终选项时，onModelChange 回调触发。
@@ -73,92 +97,31 @@ export interface AgentModelSelectorProps {
 type Step = 'group' | 'option'
 
 /**
- * 模型选择器 — 两步级联选择（选密钥组 → 选模型）
+ * 受控两步级联模型选择器（选密钥组 → 选模型）。
  *
- * 从 AiChatConfigContext 获取 AgentsConfig.modelConfig 中的模型数据，
- * 自包含处理数据映射、状态管理和默认值初始化。
- *
- * 交互流程：选择密钥组 → 选择模型。最终选择模型时触发 onModelChange；
- * 中间浏览（切换密钥组、返回）不会影响外部状态。
+ * 供 AI 输入框 `AgentModelSelector` 与内部工具配置弹窗等表单场景共享同一交互与视觉实现：
+ * - 第一步搜索并选择密钥组；
+ * - 第二步顶栏返回 + 搜索并选择模型（右侧展示模型供应商 `maker`）；
+ * - 中间浏览不会修改外部状态，仅点击最终模型项时触发 `onSelect`。
  */
-export function AgentModelSelector({
-  onModelChange,
+export function CascaderModelSelector({
+  groups,
+  selectedGroupId,
+  selectedModelValue,
+  onSelect,
   placeholder,
+  displayMode = 'model',
+  triggerVariant = 'ghost',
+  triggerSize = 'sm',
+  contentClassName,
   disabled,
   className,
-}: AgentModelSelectorProps): React.ReactElement | null {
-  const {config} = useAiChatConfigContext()
+}: CascaderModelSelectorProps): React.ReactElement {
   const t = useAgentMessages('agent-model-selector')
-
-  // ModelKeyGroup[] → CascaderGroup[]
-  const groups: CascaderGroup[] = useMemo(() =>
-    config.modelConfig.modelKeyGroups.map((group) => ({
-      id: group.keyGroupId,
-      label: group.keyGroupName,
-      options: group.models.map((m) => ({
-        value: m.modelName,
-        label: m.modelLabel || m.modelName,
-        description: m.modelDescription,
-        maker: m.maker,
-        thinkingMode: m.thinkingMode,
-      })),
-    })),
-    [config],
-  )
-
-  // 所有分组下的模型总数
-  const totalOptionsCount = useMemo(
-    () => groups.reduce((sum, g) => sum + g.options.length, 0),
-    [groups],
-  )
-  // 没有可用模型时不展示；只有一个模型时自动选中并隐藏选择器
-  const shouldHideSelector = totalOptionsCount <= 1
 
   const [open, setOpen] = useState(false)
   const [step, setStep] = useState<Step>('group')
   const [activeGroupId, setActiveGroupId] = useState<string | number | undefined>()
-  const [selectedGroupId, setSelectedGroupId] = useState<string | number | undefined>()
-  const [selectedModelValue, setSelectedModelValue] = useState<string | undefined>()
-
-  // 有效默认配置发生变化时重新初始化；普通列表刷新不会覆盖用户手动选择。
-  const defaultModelSelectionKey = getDefaultModelSelectionKey(config.modelConfig.defaultModel)
-  const initializedDefaultModelRef = useRef<string | undefined>(undefined)
-  useEffect(() => {
-    if (initializedDefaultModelRef.current === defaultModelSelectionKey) return
-    if (groups.length === 0) {
-      setSelectedGroupId(undefined)
-      setSelectedModelValue(undefined)
-      onModelChange?.(undefined)
-      initializedDefaultModelRef.current = defaultModelSelectionKey
-      return
-    }
-
-    const {defaultModel: defaultCfg} = config.modelConfig
-    let targetGroup = groups[0]!
-    let targetOption = targetGroup.options[0]
-
-    if (defaultCfg) {
-      const matchedGroup = groups.find((g) => g.id === defaultCfg.keyGroupId)
-      if (matchedGroup?.options.length) {
-        targetGroup = matchedGroup
-        // 优先精确匹配 defaultCfg.model，匹配不到时回退到该组的第一个模型
-        targetOption =
-          matchedGroup.options.find((o) => o.value === defaultCfg.model) ??
-          matchedGroup.options[0]!
-      }
-    }
-
-    if (!targetOption) return
-
-    setSelectedGroupId(targetGroup.id)
-    setSelectedModelValue(targetOption.value)
-    onModelChange?.({
-      keyGroupId: Number(targetGroup.id),
-      model: targetOption.value,
-      thinkingMode: Boolean(targetOption.thinkingMode),
-    })
-    initializedDefaultModelRef.current = defaultModelSelectionKey
-  }, [defaultModelSelectionKey, groups, config.modelConfig.defaultModel, onModelChange])
 
   // 当前活跃分组（内部浏览用）
   const activeGroup = useMemo(
@@ -178,22 +141,36 @@ export function AgentModelSelector({
     [selectedGroup, selectedModelValue],
   )
 
-  // 触发器文本：仅显示模型名称
-  const triggerText = useMemo(() => {
-    if (selectedOption) return selectedOption.label
-    return placeholder ?? t.placeholder.value
-  }, [selectedOption, placeholder, t])
+  const hasSelection = Boolean(selectedOption || selectedModelValue)
 
-  // Popover 开关：打开时初始化步骤
+  // 触发器文本
+  const triggerText = useMemo(() => {
+    if (displayMode === 'groupAndModel') {
+      if (selectedGroup && selectedModelValue) {
+        const modelLabel = selectedOption?.label ?? selectedModelValue
+        return `${selectedGroup.label} / ${modelLabel}`
+      }
+      if (selectedOption) return selectedOption.label
+      if (selectedModelValue) return selectedModelValue
+      return placeholder ?? t.placeholder.value
+    }
+    if (selectedOption) return selectedOption.label
+    if (selectedModelValue) return selectedModelValue
+    return placeholder ?? t.placeholder.value
+  }, [displayMode, selectedGroup, selectedOption, selectedModelValue, placeholder, t])
+
+  // Popover 开关：打开时初始化步骤（若当前选中分组在列表中有效则直接进入模型列表）
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
       setOpen(nextOpen)
       if (nextOpen) {
-        setStep(selectedGroupId ? 'option' : 'group')
-        setActiveGroupId(selectedGroupId)
+        const hasValidSelectedGroup =
+          selectedGroupId !== undefined && groups.some((g) => g.id === selectedGroupId)
+        setStep(hasValidSelectedGroup ? 'option' : 'group')
+        setActiveGroupId(hasValidSelectedGroup ? selectedGroupId : undefined)
       }
     },
-    [selectedGroupId],
+    [groups, selectedGroupId],
   )
 
   // 选择分组 → 进入选项步骤
@@ -205,37 +182,31 @@ export function AgentModelSelector({
   // 选择选项 → 提交选中状态
   const handleSelectOption = useCallback(
     (option: CascaderOption) => {
-      setSelectedGroupId(activeGroupId)
-      setSelectedModelValue(option.value)
-      onModelChange?.({
-        keyGroupId: Number(activeGroupId),
-        model: option.value,
-        thinkingMode: Boolean(option.thinkingMode),
-      })
+      if (activeGroupId === undefined) return
+      onSelect?.(activeGroupId, option)
       setOpen(false)
     },
-    [activeGroupId, onModelChange],
+    [activeGroupId, onSelect],
   )
 
   // 返回分组列表
   const handleBack = useCallback(() => setStep('group'), [])
-
-  // 空模型列表不展示选择器；单模型仍通过上面的初始化逻辑回传选中值
-  if (shouldHideSelector) return null
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
+          variant={triggerVariant}
+          size={triggerSize}
           role="combobox"
           aria-expanded={open}
           disabled={disabled}
           className={cn(
-            'min-w-0 max-w-40 shrink-0 justify-between px-2 font-normal text-xs',
-            'text-muted-foreground shadow-none hover:bg-muted hover:text-foreground',
+            triggerVariant === 'ghost'
+              ? 'min-w-0 max-w-40 shrink-0 justify-between px-2 font-normal text-xs text-muted-foreground shadow-none hover:bg-muted hover:text-foreground'
+              : 'h-9 w-full min-w-0 justify-between px-3 font-normal text-xs',
+            triggerVariant === 'outline' && !hasSelection && 'text-muted-foreground',
             className,
           )}
         >
@@ -245,7 +216,7 @@ export function AgentModelSelector({
           </svg>
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="p-0" align="start">
+      <PopoverContent className={cn('p-0', contentClassName)} align="start">
         {step === 'group' ? (
           <Command shouldFilter>
             <CommandInput placeholder={t.searchMaker.value}/>
@@ -315,5 +286,119 @@ export function AgentModelSelector({
         )}
       </PopoverContent>
     </Popover>
+  )
+}
+
+/**
+ * 模型选择器 — 两步级联选择（选密钥组 → 选模型）
+ *
+ * 从 AiChatConfigContext 获取 AgentsConfig.modelConfig 中的模型数据，
+ * 自包含处理数据映射、状态管理和默认值初始化。
+ *
+ * 交互流程：选择密钥组 → 选择模型。最终选择模型时触发 onModelChange；
+ * 中间浏览（切换密钥组、返回）不会影响外部状态。
+ */
+export function AgentModelSelector({
+  onModelChange,
+  placeholder,
+  disabled,
+  className,
+}: AgentModelSelectorProps): React.ReactElement | null {
+  const {config} = useAiChatConfigContext()
+
+  // ModelKeyGroup[] → CascaderGroup[]
+  const groups: CascaderGroup[] = useMemo(() =>
+    config.modelConfig.modelKeyGroups.map((group) => ({
+      id: group.keyGroupId,
+      label: group.keyGroupName,
+      options: group.models.map((m) => ({
+        value: m.modelName,
+        label: m.modelLabel || m.modelName,
+        description: m.modelDescription,
+        maker: m.maker,
+        thinkingMode: m.thinkingMode,
+      })),
+    })),
+    [config],
+  )
+
+  // 所有分组下的模型总数
+  const totalOptionsCount = useMemo(
+    () => groups.reduce((sum, g) => sum + g.options.length, 0),
+    [groups],
+  )
+  // 没有可用模型时不展示；只有一个模型时自动选中并隐藏选择器
+  const shouldHideSelector = totalOptionsCount <= 1
+
+  const [selectedGroupId, setSelectedGroupId] = useState<string | number | undefined>()
+  const [selectedModelValue, setSelectedModelValue] = useState<string | undefined>()
+
+  // 有效默认配置发生变化时重新初始化；普通列表刷新不会覆盖用户手动选择。
+  const {defaultModel: defaultModelConfig} = config.modelConfig
+  const defaultModelSelectionKey = getDefaultModelSelectionKey(defaultModelConfig)
+  const initializedDefaultModelRef = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (initializedDefaultModelRef.current === defaultModelSelectionKey) return
+    if (groups.length === 0) {
+      setSelectedGroupId(undefined)
+      setSelectedModelValue(undefined)
+      onModelChange?.(undefined)
+      initializedDefaultModelRef.current = defaultModelSelectionKey
+      return
+    }
+
+    const defaultCfg = defaultModelConfig
+    let targetGroup = groups[0]!
+    let targetOption = targetGroup.options[0]
+
+    if (defaultCfg) {
+      const matchedGroup = groups.find((g) => g.id === defaultCfg.keyGroupId)
+      if (matchedGroup?.options.length) {
+        targetGroup = matchedGroup
+        // 优先精确匹配 defaultCfg.model，匹配不到时回退到该组的第一个模型
+        targetOption =
+          matchedGroup.options.find((o) => o.value === defaultCfg.model) ??
+          matchedGroup.options[0]!
+      }
+    }
+
+    if (!targetOption) return
+
+    setSelectedGroupId(targetGroup.id)
+    setSelectedModelValue(targetOption.value)
+    onModelChange?.({
+      keyGroupId: Number(targetGroup.id),
+      model: targetOption.value,
+      thinkingMode: Boolean(targetOption.thinkingMode),
+    })
+    initializedDefaultModelRef.current = defaultModelSelectionKey
+  }, [defaultModelConfig, defaultModelSelectionKey, groups, onModelChange])
+
+  const handleSelectOption = useCallback(
+    (groupId: string | number, option: CascaderOption) => {
+      setSelectedGroupId(groupId)
+      setSelectedModelValue(option.value)
+      onModelChange?.({
+        keyGroupId: Number(groupId),
+        model: option.value,
+        thinkingMode: Boolean(option.thinkingMode),
+      })
+    },
+    [onModelChange],
+  )
+
+  // 空模型列表不展示选择器；单模型仍通过上面的初始化逻辑回传选中值
+  if (shouldHideSelector) return null
+
+  return (
+    <CascaderModelSelector
+      groups={groups}
+      selectedGroupId={selectedGroupId}
+      selectedModelValue={selectedModelValue}
+      onSelect={handleSelectOption}
+      placeholder={placeholder}
+      disabled={disabled}
+      className={className}
+    />
   )
 }

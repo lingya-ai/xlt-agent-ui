@@ -43,15 +43,22 @@ export function resolveAgentsConfig(
       ? { group: fallbackGroup, model: fallbackModel }
       : undefined);
 
+  const effectiveImageCapabilities =
+    conversationConfig?.imageToolsetCapabilities ??
+    agentsConfig.imageToolsetCapabilities ??
+    null;
+
   if (!selected) {
     return {
       ...agentsConfig,
+      imageToolsetCapabilities: effectiveImageCapabilities,
       modelConfig: { ...agentsConfig.modelConfig, defaultModel: null },
     };
   }
 
   return {
     ...agentsConfig,
+    imageToolsetCapabilities: effectiveImageCapabilities,
     modelConfig: {
       ...agentsConfig.modelConfig,
       defaultModel: {

@@ -42,6 +42,7 @@ export function consumeChatEvent(
           executionType,
           text: data.query,
           attachments: data.attachments,
+          imageEditIntents: data.imageEditIntents ?? chatItem.user?.imageEditIntents,
         },
         assistant: [...chatItem.assistant, { ...data }],
       };

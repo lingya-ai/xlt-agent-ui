@@ -1,11 +1,11 @@
 {
-  "frontendCommit": "cc40e4eb6030456b803fb29a1cef51dab60b9732",
-  "frontendBaselineCommit": "93dca9f4518634ccd9d6e6595c80291bc7d623bf",
+  "frontendCommit": "297ec9259b97fe1b728e547ddfb6e6f86a56d85c",
+  "frontendBaselineCommit": "542478d7bfd605deddca7a1c7db912ab239eb1cf",
   "backendCommit": "0f575ef96",
   "sdk": {
     "package": "@lingya-ai/agents-sdk",
-    "version": "1.1.0",
-    "contract": "1.1.0"
+    "version": "1.2.0",
+    "contract": "1.2.0"
   },
   "entries": [
     {
@@ -15,8 +15,8 @@
       "adaptations": [
         "i18n"
       ],
-      "sourceSha256": "ae7b4c603f3c7ca77b86c7a6d90f0a74db80d5505296cba9b0446e81898b9b25",
-      "targetSha256": "a098ca2bc21be33070df57d978e5b692ca389ea5641accfa37c461cf5a01b8d2"
+      "sourceSha256": "151729500d3c75f2e45942bb9378e8c361dc2b9f71865c57528f046cb47b6029",
+      "targetSha256": "f429f5d3888b27b72fb7bde045a3f752925bd6f724e6dcf9637eca7e5b0f7adf"
     },
     {
       "source": "packages/ai/src/agents/agent-goal-bar.tsx",
@@ -25,8 +25,8 @@
       "adaptations": [
         "i18n"
       ],
-      "sourceSha256": "f34a2304893665b58cbc16b5e683a8300904cc8d0589ab2147821c63d84e22fb",
-      "targetSha256": "7a420e9f4928f6e002856c6cd6ca78f5db848380cf6367b730b3bbc4dc33ff4a"
+      "sourceSha256": "2dc504e0aa16145e69cf6a99abe4f9cc3da6d9efe6d02cc2b2a2cd7a45a59b64",
+      "targetSha256": "4ad6494785123729226f157e71581f5ad34ade6b4d010afe10cf93150ff1e949"
     },
     {
       "source": "packages/ai/src/agents/agent-goal-details.test.ts",
@@ -71,8 +71,8 @@
       "adaptations": [
         "i18n"
       ],
-      "sourceSha256": "f4a3d74708f0e9250c026e8c37da393bc81f2bb4bfe329c46ab51dea284d65cd",
-      "targetSha256": "ba3aecad83e19d9baefa34dcece1169d9e3c31a838da2554a5a760ccb108bd6c"
+      "sourceSha256": "c4d0470f4f4b9801d33108a050d68c01a847155d06267b0c422f5ea902aec357",
+      "targetSha256": "cd50bcf3adb4151e6885742d18a83d620c125c51dfe6542e40f7d82c6f3f6a35"
     },
     {
       "source": "packages/ai/src/agents/agents-chat-async-tasks.test.ts",
@@ -101,8 +101,8 @@
       "adaptations": [
         "i18n"
       ],
-      "sourceSha256": "23c53607d92ff4974320f171e1554c5171d5dfaf50dd9aed7be6f42a1cd10524",
-      "targetSha256": "bae3f4c4505f906e61be863e21bd3b689fab07a5c3b69c9b9b840a4244cf79de"
+      "sourceSha256": "ddc964a0179e77a3ce591db823be9dbe29b0d67b81bcfd93adc0415bce3e1fa7",
+      "targetSha256": "5e1f2f2518ab17c8ad0864981c4b847c238293e59216aae3ffddb1c8a6dc3eb4"
     },
     {
       "source": "packages/ai/src/agents/agents-chat-input.tsx",
@@ -112,8 +112,8 @@
         "i18n",
         "access-shim"
       ],
-      "sourceSha256": "f218c60b5c349ff6353a22d23a34cc2fd58348c62fa75fba5aba54779d406341",
-      "targetSha256": "016039a49466c658ed86065ad5b0456eae0012e78cc6c2b6f79e7d0009168398"
+      "sourceSha256": "454d3768f1e39f8c688679b4722a46cca9c92adb333c107ab256db2dda9266ed",
+      "targetSha256": "96dd52c50a93a2a27714b9f860a4de70cd4f8442c3f05eef7ff4c9feb0fde7a9"
     },
     {
       "source": "packages/ai/src/agents/agents-chat-message.test.ts",
@@ -124,8 +124,8 @@
         "i18n",
         "access-shim"
       ],
-      "sourceSha256": "e7383795c99359ea1a664d83b97c436e5ada70f482053bca2aed41cae2860e0f",
-      "targetSha256": "aa7b5c7afaa24f7bca69e55f63a985667574392fb39f3819cc284c7ba4babfee"
+      "sourceSha256": "94b0a6f163ab14042cfef6050189f1f1a651df64e6fb9663e913a24b4463c332",
+      "targetSha256": "f71d6b6559c41987c366f2b965bbb86dc0d98b622cf11dd6c559887b12e4ac56"
     },
     {
       "source": "packages/ai/src/agents/agents-chat-message.tsx",
@@ -136,16 +136,16 @@
         "i18n",
         "access-shim"
       ],
-      "sourceSha256": "96d67f3b559c0b5edfce9c4d637b5e0e97b3b7b8fcfd49507b0583d73dfe22ac",
-      "targetSha256": "ef7298010065696c33d6d69955a36e0268d87c66e5480803c69b802c7dc1170b"
+      "sourceSha256": "ab204cea77f29632eb335909348fb8ede7f7fb8384ef9fbdca6d31c0274d4441",
+      "targetSha256": "53129f06862af7fb8e5c99c0aa9b39db36cd61a7b72fbd46c42a00a8a8619f80"
     },
     {
       "source": "packages/ai/src/agents/agents-chat-queue.tsx",
       "target": "packages/registry/src/ai/agents/agents-chat-queue.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "15aaf51ee4bb8a108e72335e667d93eb33ae59305a76763b8e432cc118b6c698",
-      "targetSha256": "1e12506655f66fbce1baee3f5585d0762ab4c2a48cd38c53c23e8fe0d45d2b3a"
+      "sourceSha256": "55832a7233e8601d2958ceef7847c22a9c1b26a602985bbbe7370c14f8072982",
+      "targetSha256": "41f1e2833a52a4f9d07fc4939d1b80a73c629ce9000ae06f563bee21c9c86cfa"
     },
     {
       "source": "packages/ai/src/agents/agents-chat-subagents.tsx",
@@ -170,8 +170,8 @@
       "adaptations": [
         "i18n"
       ],
-      "sourceSha256": "26c4fb5048792594b76d188735a99c639a0e4f97c0aba47f868054f62592e486",
-      "targetSha256": "92078c64841a60760e95a37d52de9950d9100198ad072fd09e0c3046591803a5"
+      "sourceSha256": "a0ef8732b834bb0577ad8b949e640b5af9230ee4726588391a0244410ea43c62",
+      "targetSha256": "2ec05236d5edf8d0bdb4ad8e383b4a5b43c62f77ef358965839a4e174a8995cc"
     },
     {
       "source": "packages/ai/src/agents/agents-conversation-replay-controls.tsx",
@@ -186,8 +186,8 @@
       "target": "packages/registry/src/ai/agents/agents-conversation-replay.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "ea19bde900527f5fe4810769d2bddbfa1e624971799a371ab88f4a7ef9367cbc",
-      "targetSha256": "20d4f24a9c8bee71157bd663f097d6842dff790548b71356121a90e436362d25"
+      "sourceSha256": "a6c2afc51b7d33f1c29a164407129262c4534fe0aa1c9232325652fb83f6e40f",
+      "targetSha256": "70816e9d889675bb75e43f0fb775beec96ab128ecc18f4d0ffa242c25d7a6256"
     },
     {
       "source": "packages/ai/src/agents/assistant-message-artifacts.tsx",
@@ -196,8 +196,8 @@
       "adaptations": [
         "i18n"
       ],
-      "sourceSha256": "4a3d28e410c2832d426fec5a738b857d812a350dc154c9b4e18f3ac2aa3de4ca",
-      "targetSha256": "f245a732c8041a0354cfe439b3baec3e9cad20039f0644593d0af1e8f32e45f7"
+      "sourceSha256": "741336a5163d1ec323a3c5b1563b6927ed9bc90388010d1d71f9f99b62e3fedc",
+      "targetSha256": "a3f2471c7a35a1dfcabf64adad417ff6c162673f9d230b5843c9f9c544f66d6a"
     },
     {
       "source": "packages/ai/src/agents/assistant-turn-process.tsx",
@@ -264,8 +264,8 @@
       "target": "packages/registry/src/ai/agents/config.ts",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "90b66c1f533d70e85e93bcfda9f582018afa080873f43463e26f934718154654",
-      "targetSha256": "90b66c1f533d70e85e93bcfda9f582018afa080873f43463e26f934718154654"
+      "sourceSha256": "9e60395345ef7fab8a916bc40fb72584026152a9fdbc232f32e2b116aadcede1",
+      "targetSha256": "9e60395345ef7fab8a916bc40fb72584026152a9fdbc232f32e2b116aadcede1"
     },
     {
       "source": "packages/ai/src/agents/context-compaction-command.test.ts",
@@ -291,8 +291,8 @@
         "agents-client",
         "access-shim"
       ],
-      "sourceSha256": "653882993810795f6c702f57b4561fbb33a31f05f855e38680aee4cfaf08a590",
-      "targetSha256": "2bfafe6e4b43249c39c81fbfd0b6a1c73c4ce3e206362d74be8e969e69392cc4"
+      "sourceSha256": "f85b5ca4b06f2502bb9b837e55de775959f84122f11b642d4f4b419f92d6e55e",
+      "targetSha256": "9a91d64aef7dd08095baba3f5433bfba5b78c8b0df25835f31148a24fea4c3ba"
     },
     {
       "source": "packages/ai/src/agents/conversation-archive-controls.tsx",
@@ -369,8 +369,8 @@
       "adaptations": [
         "agents-client"
       ],
-      "sourceSha256": "8f9b9cfaaa3b5d23296c1c3fa783f7ac8cd614832078a80fbad6457c150078f7",
-      "targetSha256": "e13878ab833f8cad1cf4e794385078e887c9dd4e9afc85d021b96205d8035f7a"
+      "sourceSha256": "7ecde58d837bcf4e9a760b04b930f6a2032f5fbb54bce104a4cfdc1b9daf1970",
+      "targetSha256": "b45779a50b88829353154c08a380ba61006a42711e50a84179960ac36e0859f7"
     },
     {
       "source": "packages/ai/src/agents/file-preview-sheet.tsx",
@@ -379,8 +379,8 @@
       "adaptations": [
         "i18n"
       ],
-      "sourceSha256": "0bf5d6bc83bf657984bee9debea753919274410b9d847c2b89b5763ff55eafbe",
-      "targetSha256": "fa4532d7f946205036c91431971f8da7ca3b8260f765ef0ec7919a5ac23ad2ff"
+      "sourceSha256": "b1b99f072e92536373c50c3a9131ab9abcde7677a819c442d2ce41ac3cf3e549",
+      "targetSha256": "22ff123364ad8316f8a4d3609fdc4283efc1becd60ec1a3d2bb165eb8aa815c4"
     },
     {
       "source": "packages/ai/src/agents/html_page_web_preview.tsx",
@@ -450,7 +450,7 @@
         "agents-client"
       ],
       "sourceSha256": "4d82e6931a5ea0159a4e87151e4c6c8100968e1e42a0995f2c5e5ecc792c4858",
-      "targetSha256": "0faeee5ec335c68d16d5e04ee31b17fbc0cf611e6df5a01d77411cad63201edf"
+      "targetSha256": "e5d790811713659edbf309146928f9076cc796d10f9b2ddd8013c9a6da2f6279"
     },
     {
       "source": "packages/ai/src/agents/message-navigator.test.ts",
@@ -525,8 +525,8 @@
       "adaptations": [
         "i18n"
       ],
-      "sourceSha256": "9dfe5148fa6d936d45e3ccf8b35711d97b79144665cb3e112b1e810171e7c7a3",
-      "targetSha256": "9df79668f8245c710463fdf493be22dbb13e06a9a2b40445289eec6bc5d815d0"
+      "sourceSha256": "b72bfd76ddfb2547ec57e3cfea9658607e91edd23cba4b1bbff88fbf8477ed43",
+      "targetSha256": "6a8f88d03203ed02925d1d3c109ac1c06c242669157874b391d0a6d4bc752d1b"
     },
     {
       "source": "packages/ai/src/agents/process-activity-summary.test.ts",
@@ -643,16 +643,16 @@
       "target": "packages/registry/src/ai/agents/task-progress-panel.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "24a7ca6bf9e95d8ba80babb578d4096fad8ce89f089e470d8a84db53e3066016",
-      "targetSha256": "763758f09ad69c86907135892ddc1663e7ab44579fc375dbf108b1c8af384288"
+      "sourceSha256": "cdca65371edea3554d5833e401d3fa8968db9c06274e39895978f29a5fa6caa3",
+      "targetSha256": "b3c401e25b107f8d4d063fac73c975079ef0d839fcce987ec664744226f8bc19"
     },
     {
       "source": "packages/ai/src/agents/text-to-image-preview.tsx",
       "target": "packages/registry/src/ai/agents/text-to-image-preview.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "f603591b8486b9df9cb2b486cb561ffd1cc82ea671ca6da9fe27de593b21de77",
-      "targetSha256": "b1aa126397329e153c968f117c5fee3cece3f31debccff0316e77790db456558"
+      "sourceSha256": "b74b793d224fa9ff5132db1f8e0121eb6d14352ef5ff6da1cf3ce5d96bb8ff4a",
+      "targetSha256": "eb4518c172163e5522a779ba91f0647f0c2ab242231bbcf2bb671ac8dda7e3f3"
     },
     {
       "source": "packages/ai/src/agents/token-usage-details.tsx",
@@ -690,7 +690,7 @@
         "i18n"
       ],
       "sourceSha256": "c05cf40934fe3545f4cfde92c862f53d17178ec84932c728eaf731836cdb53d8",
-      "targetSha256": "037f1c1bacf0b08bf6826c4d66ff5100744db01533ec06e3720aaf6cd5368d39"
+      "targetSha256": "feee5b49a1f7f384507d9be645e6dc8ae4a1bdc365679bb25ba145bf6ec74dca"
     },
     {
       "source": "packages/ai/src/agents/tool-code-extension.tsx",
@@ -725,8 +725,8 @@
       "adaptations": [
         "agents-client"
       ],
-      "sourceSha256": "e4b0e56d5c8fde13e9d8cf594386bfe5d5de21d8642745d3f377a58a79ea2601",
-      "targetSha256": "a5f72bbbbbdf5fd2996a600abecea3ce060b80a562b4628ab0f2b45e1045d884"
+      "sourceSha256": "4c05342df6ebcb4eb1e2c5cd2bf5f216d1f224a9c21f766fdea4f9c1722bf5bf",
+      "targetSha256": "5ba3447f0053a3293ae26014770010e7a1e4208e5c100dffc7ebf7c598c5707b"
     },
     {
       "source": "packages/ai/src/agents/tool-event-state.ts",
@@ -735,8 +735,8 @@
       "adaptations": [
         "agents-client"
       ],
-      "sourceSha256": "540f8fa4c7078806bd27db06217dfe53b75572126b789d42dc5973812f01e994",
-      "targetSha256": "4d072291b3e3cbdeea7e4dd47b08c4ed19d5b0df3ee66d8c941bb527c5d2f03f"
+      "sourceSha256": "c5bb5d5ac3098e08979f2c17186fadfa8456f6d2e2c1cc7af6883294f4d066d4",
+      "targetSha256": "86bfc0f5fa9c298ec27874f00ec3ddaa8c14093538065bc93a0242084d89d4a5"
     },
     {
       "source": "packages/ai/src/agents/tool-events-block.test.ts",
@@ -756,16 +756,16 @@
       "adaptations": [
         "i18n"
       ],
-      "sourceSha256": "ebd85027303b0a3a1a153278fd91d107366bdd550f62028c00008f5523377cad",
-      "targetSha256": "e5d95b1d8a75db60a6fb9acfe4e78a0f7d98c9209d1d4ce5bf8d589e214577b6"
+      "sourceSha256": "f84a893aaf3011304b12d2167ee184c050ad91bdc7c24fe9c586d2115a0dd484",
+      "targetSha256": "47f47512e54380bf1cfcdf5f63d6e1604e7a87da9e816e4c2417cfc8c2e65747"
     },
     {
       "source": "packages/ai/src/agents/tool-presentation-projection.ts",
       "target": "packages/registry/src/ai/agents/tool-presentation-projection.ts",
       "strategy": "merge",
       "adaptations": [],
-      "sourceSha256": "63c3a54792d7c284c5484af756413495df0711fbf9c7a96bcb4eca3567c8c476",
-      "targetSha256": "c415197e8428ccdb89bdf4bc2b591c528a29eab58b757561c16e8b2166d3b3a2"
+      "sourceSha256": "db2e50939af5e98f28eef5eaa6e46432a185d33f2dd356fa556f5b18d28320c3",
+      "targetSha256": "7163a28b004f204d935f51c8f5045f8ad0fb31a574ee06b94cefc853a4074a05"
     },
     {
       "source": "packages/ai/src/agents/turn-execution-stats.test.ts",
@@ -803,7 +803,7 @@
       "strategy": "merge",
       "adaptations": [],
       "sourceSha256": "26c5721adfa9a88d03ce129d1e6d874d96b63be9ce7e2d30fe6fc681c1d507a5",
-      "targetSha256": "21f13377608dbab60f37786322b71f24399568793256cea847cfa42791781b8c"
+      "targetSha256": "52c0f578835171e2f47f4c51fa692d55e02cd861303f025e9ded791126c6c08c"
     },
     {
       "source": "packages/ai/src/agents/use-ai-chat-access.ts",
@@ -812,8 +812,8 @@
       "adaptations": [
         "i18n"
       ],
-      "sourceSha256": "1a30ab43670a5116d7033953524fe69c7b03f77205bc5d71e015dbdfb3d62b9a",
-      "targetSha256": "02083d34714d401806605cf6a7da9811929cfd08e23632d8a82b0ebc2acb260e"
+      "sourceSha256": "d3445b9b4464c0d0ac6c334230744c0a86b93598786a6f0ebc41d4a75870dffa",
+      "targetSha256": "ea7cdac23b86f777d577064dcd69287c70e63528654deb10310820258e370946"
     },
     {
       "source": "packages/ai/src/agents/use-chat-input-mode.test.ts",
@@ -888,8 +888,8 @@
       "adaptations": [
         "agents-client"
       ],
-      "sourceSha256": "40224a920e83b5913067030117cd5d56c55b8bb02527ca79e4b52c07e35916a3",
-      "targetSha256": "01a1f64c27e7c8e00a88c861a55deb79ffad60bf5b0aabda7d4e9c2617a1ee1f"
+      "sourceSha256": "c44d0c5a4cfb032be48e67835097c6b8b5396357126aa4d9d43f67ac7f4e1a45",
+      "targetSha256": "949f1363c4a8f27d9d89d9dde6d1f532a9c5ea5c5eae1fa6f2df1c283277dc67"
     },
     {
       "source": "packages/ai/src/agents/use-pending-plan-approval.ts",
@@ -898,8 +898,8 @@
       "adaptations": [
         "agents-client"
       ],
-      "sourceSha256": "bd6e3d5482cb88d929a3da1e1f49950e93fb666d5f92199fbdc997c0f26cd4c4",
-      "targetSha256": "d958527263edca6eba63b55e6620ab564cacc7366b22e7965105279e9fa33cd9"
+      "sourceSha256": "f72a36055201f176ce5442aa7a6f0c1754f514c09c1c1c6739bdefb66693d0b9",
+      "targetSha256": "c695646793a952c9743f6bde1c67dbaa02d9705a35a9bade06a5fdccd6981114"
     },
     {
       "source": "packages/ai/src/agents/use-plan-mode-config-refresh.test.ts",
@@ -954,8 +954,8 @@
       "target": "packages/registry/src/ai/agents/user-message-attachments.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "9ff3a64a11ec7e4c78867042b00a54177277abd847c0172b0d5787a2ee678948",
-      "targetSha256": "231a8215ddc4c21bbb92863cf1aa7513b737eb6add3b3671ec8a578efb7054f7"
+      "sourceSha256": "67832c221e37606d97b8f729fd205c53edf7b2e0cede9c293f5e3b21cf73f8e6",
+      "targetSha256": "0e2b0e7def1e7cf1523d50b8638487d6c05b7545682e5959138455d5c3d07615"
     },
     {
       "source": "packages/ai/src/agents/virtualized-message-list.test.ts",
@@ -964,16 +964,16 @@
       "adaptations": [
         "i18n"
       ],
-      "sourceSha256": "8d0c4618d629fc3e6081c11719aba3e3d78a27348d3ac65eb6fe3827a54b28fc",
-      "targetSha256": "0e76e4bfc955df92d9538796f391d650477c1f5e3af55b7c518c3aefe94a7ae1"
+      "sourceSha256": "fff329e27395d2e70a55737695e14ff4226dbfad91b2da94d06f07bc59bc38ca",
+      "targetSha256": "5360e1e273dffb94ee82010cd36003abd05aedf5bc498bd797587e161eaf7c5d"
     },
     {
       "source": "packages/ai/src/agents/virtualized-message-list.tsx",
       "target": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "fd6f317d4018d19cc1eceb3653cc8adc9fe100e95732fdbcea5ec618c478073d",
-      "targetSha256": "39d43c1f2f7686a1f8686634581be37521897623748db58b3b5782b00ae0a754"
+      "sourceSha256": "61c59eadb48647386770d6fa24280b033ad768428acb044e976c468bc3187a91",
+      "targetSha256": "677ddf3818a88ccd576dc5b78682f22b12f4f5b7f22437978114a519961dcd62"
     },
     {
       "source": "packages/ai/src/agents/workspace-artifact-list.tsx",
@@ -1141,7 +1141,7 @@
         "i18n"
       ],
       "sourceSha256": "d3ad3dcfd010fc1d4249379fd81f0809ea34967a1df79f90d884b0d42cce4d25",
-      "targetSha256": "a93c6f9016a39387866f2bc3373f34eaa087c6b3d32f62afc28490e44bf09bc7"
+      "targetSha256": "105d95ea267cc84d655a70b6906df521f05c18ff177cbba1d91a5cfdb4d4ab53"
     },
     {
       "source": "packages/ai/src/components/attachments.tsx",
@@ -1232,8 +1232,8 @@
       "adaptations": [
         "i18n"
       ],
-      "sourceSha256": "42a1b6f7dea9b86481f02f862e491d3c327c5bb9f4ef6e8a629ffd07e3ac6a32",
-      "targetSha256": "604dbf43ca201a9e57d2265a1272c8fa4356abcf9def319a39af06f74cdb45a0"
+      "sourceSha256": "f00b09277f0e68c8e75aa757c582aacef391494709c13002a8953d5efbb2ff4b",
+      "targetSha256": "50cf0b01f72c9d949133248b89fde74ffd2f91797a5d9368c812b1c481fec484"
     },
     {
       "source": "packages/ai/src/components/plan.tsx",
@@ -1258,8 +1258,8 @@
       "adaptations": [
         "i18n"
       ],
-      "sourceSha256": "e6341cd1245f92226d8be83eef9ec0ae684243677f533443eadb0ad0e0ee5809",
-      "targetSha256": "3741904b5f88bfd0a66706d3eb89f15eb49ac29e90c199b7c2e953eb0e7a8258"
+      "sourceSha256": "9578e7a067c91ef1a897567d992e7fdc13c97ab2b54d6b32b5a7944c08ca893d",
+      "targetSha256": "d8a72fccdbd62f9d16bdf82a14a4b6180505ceff00a4e4d7831a788b5e59a21a"
     },
     {
       "source": "packages/ai/src/components/queue.tsx",
@@ -1474,8 +1474,8 @@
       "target": "packages/registry/src/ai/hooks/use-chat/consume-chat-event.ts",
       "strategy": "merge",
       "adaptations": [],
-      "sourceSha256": "ba5da246239e2b5d956532fe1ef117d967af13864ebbc6145904b7c8d537ebbe",
-      "targetSha256": "210059e7a5c5a5bec4387751215e274e7e47a01bf8bd017ec5489bf8c5cbfea4"
+      "sourceSha256": "5285289d197bbb9114256e3375a4ab55a31ab057b69e1f00dc8283b479e48920",
+      "targetSha256": "f3f2e48e3d57f369e6adc4aa88f184015285d2c3a1273e9ce4c92a759404f2a2"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/conversation-activity.test.ts",
@@ -1609,7 +1609,7 @@
       "strategy": "merge",
       "adaptations": [],
       "sourceSha256": "bb6258e79c1f4240eb8c8062614a2133cc7a62ffc2d71532b3de7eeff3079e55",
-      "targetSha256": "d5dd0bc57eba73667fea6f3dc2f34148a5b3ad5010b19ca47ae453a0ad35def6"
+      "targetSha256": "96f52da28ff473640d7910475f2b0e8ec8c0643487b4946208dee0781eb0643c"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/message-dispatch-state.test.ts",
@@ -1645,7 +1645,7 @@
         "agents-client"
       ],
       "sourceSha256": "c5dc18886f57c17f5478af10b2f197ea54a6f4d9585428cf6aadfb17b4f78ab8",
-      "targetSha256": "6094603a4bf592b1b44541dde6ba9613932853fc0158ef81a0b3b4a45a231cee"
+      "targetSha256": "4473530cb678e33be23b597d1c6ad357dd203df0377859edbc7875375ea70030"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/message-metadata.ts",
@@ -1662,8 +1662,8 @@
       "adaptations": [
         "agents-client"
       ],
-      "sourceSha256": "a5d6bc1d12f9c557a01697cfe505ecb00e1164b309742a5bcdc817f5425765b1",
-      "targetSha256": "cfd10c0537ef0bc348c877e1802257f48f064d6c78fbb776c00307071d9aa287"
+      "sourceSha256": "fe8de6729c845cbad613f5a95f85befc343c46fbc67d740544349d9703d10897",
+      "targetSha256": "b4e4853750bd08c6bf402d0f0fc4e09758fc9bbb5956e6620d9165e4239ae363"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/subagent-schema.ts",
@@ -1690,8 +1690,8 @@
       "adaptations": [
         "agents-client"
       ],
-      "sourceSha256": "76a633ad04a41c7d57545cbbe835a473e0b9587a72554e62ad1415f64860af4b",
-      "targetSha256": "acaa543495c15f2d8b647c7451e65a335925ba7805acad885a7a06dc1f17eda7"
+      "sourceSha256": "852b18e1050cec50a3f98cf279b5bb9ab78c1f6c89e513ed587692baa2af1954",
+      "targetSha256": "e61bd0f7cca6ebb4aa807fb4b9eb4e96232ecd3269bf061663c6995f851e05c1"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/use-agent-async-tasks.test.ts",
@@ -1751,8 +1751,8 @@
       "adaptations": [
         "agents-client"
       ],
-      "sourceSha256": "a0db02f070434d5bb56370af23ea775c75b05794737bd3405f96ca14e0a554c3",
-      "targetSha256": "f4e95ba84aff139e3315cfd12459f9d573e4cdddc9ed1fe0f2e6d736ffbf265f"
+      "sourceSha256": "6908c831b3ac1a3180e0d006509bebfd5e232e79757bb123c5a93540e32ee448",
+      "targetSha256": "a8e83ca50eb4e3b25a9eacf188df168d85afedd8e848b96ce113de0e2e37a98e"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/use-chat-events-batch.ts",
@@ -1781,8 +1781,8 @@
       "adaptations": [
         "agents-client"
       ],
-      "sourceSha256": "bc88b189190bc6e9be78f9447c1ee7904ba3b9243de0baf9ff2882bab562fc91",
-      "targetSha256": "ff0da16f3468bfe3a8ac92b8c2d042eda8d220340ef77175ec0c8f4bec0d7a24"
+      "sourceSha256": "fa17945b0bb0e49667c68288591bddc91721dda478fdc3f162ab0de19301d609",
+      "targetSha256": "add890a853ae0c9e73aa7d38c98fcc91be6c544e7e9039a6c5892a28c6d8a62b"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/use-chat-readiness.test.ts",
@@ -1817,8 +1817,8 @@
       "adaptations": [
         "i18n"
       ],
-      "sourceSha256": "768dd63a6d90867152e35c3b431a8cefc21062ec56cf8698442d569222eb33f8",
-      "targetSha256": "70c1756f3a8caa6e1869b7c6816ca612bbb814ad9c8a3d2e34480ce5622bdbe4"
+      "sourceSha256": "adfa6414bc43d8af56c0f42e8f4addacba1380668905a9e655808eafb4562b36",
+      "targetSha256": "e4bf0c4e37fb3147f570f6f4b27eda91794607181956d490384be44fb6310940"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/use-check-prompt-variables.ts",
@@ -1895,7 +1895,7 @@
       "adaptations": [
         "agents-client"
       ],
-      "sourceSha256": "9e6e4066c5392df07814447db57161fdcaf5c9b538835799684067208b4f3aab",
+      "sourceSha256": "e2ab22e6db69cbde555f65045a4302d36f2efcb8628b5c6ce6a8600f96c0914b",
       "targetSha256": "806d46b03331616b89f108c8c9dbca244ab29d619eb42ee8ce588a333e2216a8"
     },
     {
@@ -2061,8 +2061,8 @@
       "adaptations": [
         "agents-client"
       ],
-      "sourceSha256": "a334b48f31ed19743a5d3d6eeac5614d8f3e2a2a2d1ec9ec723ba1a10c1d357f",
-      "targetSha256": "e86aa36eadb40ec8238a35c52fd371eb962f6640f21b47c96eabff28f1576ef7"
+      "sourceSha256": "2a1fee043f9bb902ab23f4ccbebdfedf2029c8da263bc0c94698110e306bcec1",
+      "targetSha256": "00b4d4db7c6274d7f4c95c91f663b508aeaa9f939159dc64d2955954120f4ac6"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/use-server-countdown.ts",
@@ -2168,7 +2168,7 @@
         "agents-client"
       ],
       "sourceSha256": "9b5b39aa2e644e53fc020d45e9a682dc93e7591cebe14dad52368110fb9fa6d5",
-      "targetSha256": "eda87bc2696017f8955e8281866d90303e7b36c2f6f5249d203e08842132f4ac"
+      "targetSha256": "c3e407a7087990d722c19ede09821e1e61579d4690a85cb016a24641f3e73e7c"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/use-workspace-file-preview-url.ts",
@@ -2308,7 +2308,7 @@
       "strategy": "merge",
       "adaptations": [],
       "sourceSha256": "58e1f804cb498f0a070892c2bd8d1c44b9f8eda87995ca6cda0ae5488ddd67f0",
-      "targetSha256": "19f133dff3600cce4ac9414930c695abbad69b8ac77928490eb56bab562905fc"
+      "targetSha256": "d91d7e1fc236b72caeb618c766c32eab6f5bc60111e6fbdfc37c8996ed72a06e"
     },
     {
       "source": "packages/ai/src/lib/time.test.ts",
@@ -2752,16 +2752,16 @@
       "target": "packages/registry/src/file-preview/components/excel/excel-preview.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "1c152c51850f81c779276e24ea46af9852fbf433d330f3cac7163797e0b29034",
-      "targetSha256": "a0ffd4dcb410564a5ac9f2db0f2a658b5982474e28cbefb6726a66b8346adb82"
+      "sourceSha256": "0b84593e615127df686f40063c795aef5f25d86a16dff300924a31e0e10d45c0",
+      "targetSha256": "45dba2a916e633180955dbe2c6b31784663157e72266678cf68b9c2939974731"
     },
     {
       "source": "packages/file-preview/src/components/file-preview.tsx",
       "target": "packages/registry/src/file-preview/components/file-preview.tsx",
       "strategy": "merge",
       "adaptations": [],
-      "sourceSha256": "4922bff9e22a29e52733653fa661864bbb82f10ecda9c1865ac4aa377211355a",
-      "targetSha256": "78ee4e4c482ae0a2e115038df46342e7d47342bba4b1ae341bacc531c33eabd7"
+      "sourceSha256": "42783aa2bd482524a965344cd14a12c7f99f0e9bb2f407d9b04cf310e19945b0",
+      "targetSha256": "893d5fc60e9ccb7afcedca40c8cdf9a6facd49b8ce3fbc8471d51e78e9e1035e"
     },
     {
       "source": "packages/file-preview/src/components/html/html-preview.tsx",
@@ -2776,8 +2776,8 @@
       "target": "packages/registry/src/file-preview/components/image/image-preview.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "5346e7086758a54f7305c98b6515361f7f4c8c8943d5873a94930dba63b637e3",
-      "targetSha256": "c52cffbc30d83fb1f18f57485c4e9b09aadb61d6796be3d72f53a22124de59f1"
+      "sourceSha256": "4f9b220bcfc4178e199bbcc1977cbcd458b5692b5418b949b24d27b95d4c255d",
+      "targetSha256": "7cf9ee724513c797d98806acd2420345ccfbb1824d06578b7be4705b49561221"
     },
     {
       "source": "packages/file-preview/src/components/markdown/markdown-preview.tsx",
@@ -2936,8 +2936,8 @@
       "target": "packages/registry/src/file-preview/types.ts",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "17357cfab0d0d5469451705e736c8d36a1dc6bf295d9a2563102244e35bd7387",
-      "targetSha256": "17357cfab0d0d5469451705e736c8d36a1dc6bf295d9a2563102244e35bd7387"
+      "sourceSha256": "84da858c0b097942b79438659ce85690b3933fa7fa35049ecd6364688f76fcbd",
+      "targetSha256": "84da858c0b097942b79438659ce85690b3933fa7fa35049ecd6364688f76fcbd"
     },
     {
       "source": "packages/file-preview/src/utils/detect-file-kind.ts",
@@ -3048,8 +3048,8 @@
       "target": "packages/registry/src/ui/components/alert.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "077cce5d1676f21838d6c76d642e8538902ba7927492d7172b3df3eac023d7bd",
-      "targetSha256": "077cce5d1676f21838d6c76d642e8538902ba7927492d7172b3df3eac023d7bd"
+      "sourceSha256": "585381cee0f5cd744ca3a0b1d4c4e6217b67a5d0e52a202f0e77677f0761f991",
+      "targetSha256": "585381cee0f5cd744ca3a0b1d4c4e6217b67a5d0e52a202f0e77677f0761f991"
     },
     {
       "source": "packages/ui/src/components/autosize-textarea.tsx",
@@ -3064,8 +3064,8 @@
       "target": "packages/registry/src/ui/components/badge.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "b30e1a6117bd86d0382b9e3a183ac740a88572556a87e9d3d0f4a04a97a83306",
-      "targetSha256": "b30e1a6117bd86d0382b9e3a183ac740a88572556a87e9d3d0f4a04a97a83306"
+      "sourceSha256": "248d6f833e122e9fe0a0b7aea0915157cd32aefc4a25184206c6a3b4112e9213",
+      "targetSha256": "248d6f833e122e9fe0a0b7aea0915157cd32aefc4a25184206c6a3b4112e9213"
     },
     {
       "source": "packages/ui/src/components/button-group.tsx",
@@ -3080,8 +3080,8 @@
       "target": "packages/registry/src/ui/components/button.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "7d391dd81cbe1b7c756421caa2d73b9509e2e446d45c4a4756439da111e165a3",
-      "targetSha256": "7d391dd81cbe1b7c756421caa2d73b9509e2e446d45c4a4756439da111e165a3"
+      "sourceSha256": "a23ddd01febb6ef50f596735d369c75ee088bc9786f47bb00bcaca32a215763c",
+      "targetSha256": "a23ddd01febb6ef50f596735d369c75ee088bc9786f47bb00bcaca32a215763c"
     },
     {
       "source": "packages/ui/src/components/card.tsx",
@@ -3104,8 +3104,8 @@
       "target": "packages/registry/src/ui/components/checkbox.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "c1d1ab5a24b157127e6fe0daa9065f422b476ec7b888958d1a4c6afd384b4fd3",
-      "targetSha256": "c1d1ab5a24b157127e6fe0daa9065f422b476ec7b888958d1a4c6afd384b4fd3"
+      "sourceSha256": "50d942a5930c8e87d900bc8509c8631479f4cbe997e7808b4832dcc2cae7d672",
+      "targetSha256": "50d942a5930c8e87d900bc8509c8631479f4cbe997e7808b4832dcc2cae7d672"
     },
     {
       "source": "packages/ui/src/components/collapsible.tsx",
@@ -3146,8 +3146,8 @@
       "target": "packages/registry/src/ui/components/dialog.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "55d1cadebcfdebcc501fe2d4003675a1b18d45ccb27a2a4bf89ca7e740b5c683",
-      "targetSha256": "55d1cadebcfdebcc501fe2d4003675a1b18d45ccb27a2a4bf89ca7e740b5c683"
+      "sourceSha256": "b3053572feac31c44910b6942c3026839f7d44fee141089d49bccaa76ea4dba5",
+      "targetSha256": "b3053572feac31c44910b6942c3026839f7d44fee141089d49bccaa76ea4dba5"
     },
     {
       "source": "packages/ui/src/components/dropdown-menu.tsx",
@@ -3186,16 +3186,16 @@
       "target": "packages/registry/src/ui/components/input-group.tsx",
       "strategy": "merge",
       "adaptations": [],
-      "sourceSha256": "224412fab2d503a05104a9d4743e89d3bf204005a132e2076951d0ab509c378e",
-      "targetSha256": "6b405aedd8d2bbc2d8d9e8a481b32c8a4a49ba72849b4773da6ad1b6ce13eba7"
+      "sourceSha256": "51e98f941321116bb577810610f2bbecea91ea132c2f62c6c3807f2f10521a91",
+      "targetSha256": "e33652d8e1ac13280a00a5ab2518133a9c2c4cbf4192a396d7ed391ab6671671"
     },
     {
       "source": "packages/ui/src/components/input.tsx",
       "target": "packages/registry/src/ui/components/input.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "9b5fdf3d5ccab84d890ebb8cf99892a1cd5b885233b7db31cf751398dbde93d0",
-      "targetSha256": "9b5fdf3d5ccab84d890ebb8cf99892a1cd5b885233b7db31cf751398dbde93d0"
+      "sourceSha256": "c999fd8046bf9c0e7edb8d8a39c35f05666985d4682307344fd919461f67c459",
+      "targetSha256": "c999fd8046bf9c0e7edb8d8a39c35f05666985d4682307344fd919461f67c459"
     },
     {
       "source": "packages/ui/src/components/label.tsx",
@@ -3218,8 +3218,8 @@
       "target": "packages/registry/src/ui/components/popover.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "e7fa1f30cbe096ab94ab3474f98b5405ae38aa548c3fbde8c211a607a1130765",
-      "targetSha256": "e7fa1f30cbe096ab94ab3474f98b5405ae38aa548c3fbde8c211a607a1130765"
+      "sourceSha256": "486a4a952923a46f3a92255d1467826dfdedde485d6b31a751631776e9915e91",
+      "targetSha256": "486a4a952923a46f3a92255d1467826dfdedde485d6b31a751631776e9915e91"
     },
     {
       "source": "packages/ui/src/components/progress.tsx",
@@ -3288,8 +3288,8 @@
       "target": "packages/registry/src/ui/components/select.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "ddaa8c92a33650c06f599de6cc4f9638151028c100f4b769b9ec826883e701f7",
-      "targetSha256": "ddaa8c92a33650c06f599de6cc4f9638151028c100f4b769b9ec826883e701f7"
+      "sourceSha256": "36cbada55793ac9788dae44b7c1dfb225660e0792a4e5013aedb10d4463f1009",
+      "targetSha256": "36cbada55793ac9788dae44b7c1dfb225660e0792a4e5013aedb10d4463f1009"
     },
     {
       "source": "packages/ui/src/components/separator.tsx",
@@ -3318,9 +3318,9 @@
     {
       "source": "packages/ui/src/components/sonner.tsx",
       "target": "packages/registry/src/ui/components/sonner.tsx",
-      "strategy": "copy",
+      "strategy": "merge",
       "adaptations": [],
-      "sourceSha256": "99b34d96dd28f9bd18f647543a267838774a46eb37a9c2ebadc762180ac405a8",
+      "sourceSha256": "46faa25ad748bfde6fea1b44a958b7c4a64e0988aad469eae9c73091731ff7f6",
       "targetSha256": "99b34d96dd28f9bd18f647543a267838774a46eb37a9c2ebadc762180ac405a8"
     },
     {
@@ -3336,8 +3336,8 @@
       "target": "packages/registry/src/ui/components/switch.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "be7bf16e09f882998eebd1add17aee2cda16f70048b1d8e459bf7d57bfaf1c0c",
-      "targetSha256": "be7bf16e09f882998eebd1add17aee2cda16f70048b1d8e459bf7d57bfaf1c0c"
+      "sourceSha256": "e3166f9d6321e99f54a0f3d53f1eca5fd1d33d6fe372f23f62269493d6e3dc41",
+      "targetSha256": "e3166f9d6321e99f54a0f3d53f1eca5fd1d33d6fe372f23f62269493d6e3dc41"
     },
     {
       "source": "packages/ui/src/components/table.tsx",
@@ -3360,8 +3360,8 @@
       "target": "packages/registry/src/ui/components/textarea.tsx",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "4eb5e224a20c01e5b5e55ceb25f0c84fbd23380823778f7128acc7fc4ba343ba",
-      "targetSha256": "4eb5e224a20c01e5b5e55ceb25f0c84fbd23380823778f7128acc7fc4ba343ba"
+      "sourceSha256": "99626499b92b94eb3d755ed8d37c94b0a7a2c5dece6f5a1e0d42945e887f5a42",
+      "targetSha256": "99626499b92b94eb3d755ed8d37c94b0a7a2c5dece6f5a1e0d42945e887f5a42"
     },
     {
       "source": "packages/ui/src/components/tooltip.tsx",
@@ -3680,8 +3680,8 @@
       "target": "packages/registry/src/ai/hooks/use-chat/use-chat-input-draft.ts",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "639e3a68679d7dc0f9addc39790a98607b10dbf1864471037aa1c8bdf69e8968",
-      "targetSha256": "639e3a68679d7dc0f9addc39790a98607b10dbf1864471037aa1c8bdf69e8968"
+      "sourceSha256": "b7e58d11bfb2798eab5f650f72470a4b447143db6d8998d580267162295274ce",
+      "targetSha256": "b7e58d11bfb2798eab5f650f72470a4b447143db6d8998d580267162295274ce"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/use-chat-stop.ts",
@@ -3744,8 +3744,8 @@
       "target": "packages/registry/src/ai/lib/chat-input-draft.ts",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "e4fdbb20086e2843c9b26e5de2775b3789ae228291ec4d9939061d675c52fb12",
-      "targetSha256": "e4fdbb20086e2843c9b26e5de2775b3789ae228291ec4d9939061d675c52fb12"
+      "sourceSha256": "5b506b69cadbd2b4a25ad54253952a342b01e12f9f2ce0e5cd118ace9d7ce569",
+      "targetSha256": "5b506b69cadbd2b4a25ad54253952a342b01e12f9f2ce0e5cd118ace9d7ce569"
     },
     {
       "source": "packages/ai/src/lib/schedule-time.ts",
@@ -3800,8 +3800,8 @@
       "target": "packages/registry/src/file-preview/components/excel/excel-preview-limits.ts",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "a47d5fbb78e59403c071801e8fc80c0e98e850c8f166ebf09bebea8cda5fb7b9",
-      "targetSha256": "a47d5fbb78e59403c071801e8fc80c0e98e850c8f166ebf09bebea8cda5fb7b9"
+      "sourceSha256": "efb89e0d72de59896286b4af44550ae8f68f8d619327a9a6568c862e07ef3111",
+      "targetSha256": "efb89e0d72de59896286b4af44550ae8f68f8d619327a9a6568c862e07ef3111"
     },
     {
       "source": "packages/file-preview/src/components/excel/excel-preview-too-large.tsx",
@@ -3816,32 +3816,32 @@
       "target": "packages/registry/src/file-preview/components/excel/excel-sheet-data.ts",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "3d7f8faa7abb282fcfc3baad2ea6bceaf76859212d7b19135f1323e6d37bd6f6",
-      "targetSha256": "443a5ba20da5f473b85fbec3f75fbd6ffc354062b719cc22e3ed09b51a0369e4"
+      "sourceSha256": "9c5a1f83111292dc136b22be10881876447d51f5baf233dba6d08cf9d7e880ae",
+      "targetSha256": "1d034cad74e4ee16c8b18c8fc735be9841b5fff7ff64c81bff1a6716fd80028a"
     },
     {
       "source": "packages/file-preview/src/components/excel/excel-workbook-client.ts",
       "target": "packages/registry/src/file-preview/components/excel/excel-workbook-client.ts",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "58a24ab9896563cabeadf225b50912f8cf1657d8640e34e68a358575dd8abdfd",
-      "targetSha256": "f8fd1f1f617746e866e274d308ac50e09bd64ad02a9d41fc4c7c89004272572e"
+      "sourceSha256": "addfc406f45ff66e813ea4b15122c199d0f12b2f8060da2d8c6853c38e5dbde7",
+      "targetSha256": "e784c15e5cc568fe58732008a052013a1b0a9b7fe7fec5e8ca30a4b9998701dc"
     },
     {
       "source": "packages/file-preview/src/components/excel/excel-workbook-protocol.ts",
       "target": "packages/registry/src/file-preview/components/excel/excel-workbook-protocol.ts",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "00f8fa6fc99270dea4abe3b6a25e87369a1f5124a862ccac052882693d53c71f",
-      "targetSha256": "b8978f2f837fb82b297dc8010ab13c246abcebd65fc45b1b9248052fd6ec2995"
+      "sourceSha256": "a87ffe763596d5a1dd9d439f28ee02250e790150f422ce4939576881e419a440",
+      "targetSha256": "d50b85ca56a8a18d28fd4c3e8c4013be70f48ff716adc9eb0f98eb9a48664fd9"
     },
     {
       "source": "packages/file-preview/src/components/excel/use-excel-preview-source.ts",
       "target": "packages/registry/src/file-preview/components/excel/use-excel-preview-source.ts",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "67a6f8584a7ee3b33225257cb39d4dfd0253c8b5a753f5583e34a8cf1fcb6e86",
-      "targetSha256": "3ee0621021e867cb43780ed731883f1d264276f65ae5f81168b72de5450896f8"
+      "sourceSha256": "41e1a459723f1d28de29f4857f21f10583ab902f1d6d055d19b5af9acb8a27c8",
+      "targetSha256": "e5269ccb6c191e571714056326fdee9041c37da03380082f1c707dc9baf87e74"
     },
     {
       "source": "packages/file-preview/src/hooks/use-dark-theme.ts",
@@ -3856,14 +3856,158 @@
       "target": "packages/registry/src/file-preview/components/excel/excel-parse.worker.ts",
       "strategy": "copy",
       "adaptations": [],
-      "sourceSha256": "dd7eb8717f056ce76757d8c68df35c8f016d257d6ddceb7455b9223544a9303b",
-      "targetSha256": "12168afa449efe8fae3b052899f46e32df3821643c756ff6e05641d63549a743"
+      "sourceSha256": "a89d1e56e2388eb44978b81dc97bc82718ead7a249b2bf298bd539f69f008e25",
+      "targetSha256": "3e46d09e80e51cdbb964c9ec7cf217554dc666f4cdd5997a4e7aa1ed835162c2"
+    },
+    {
+      "source": "packages/ai/src/agents/chat-attachment-bar.tsx",
+      "target": "packages/registry/src/ai/agents/chat-attachment-bar.tsx",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "b5c25767cc0dda4cafb6f0130bf0069916b72bcb2a10f548c4647b2668d9e3cb",
+      "targetSha256": "648d24c5e2b7374a71f0f5adcee064f2746b95d602b133c4872e0a4bb6e46fcb"
+    },
+    {
+      "source": "packages/ai/src/agents/image-editor/image-edit-intent-bar.tsx",
+      "target": "packages/registry/src/ai/agents/image-editor/image-edit-intent-bar.tsx",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "45a29da36eecf03f13d54a4bf9f9f8aa3a14c7958f7a81ff989dc1bfa61f55ee",
+      "targetSha256": "f87e68aaf2da786ed0286678e1f24281f857e1e1360e1f931ac2e1dbf794acd3"
+    },
+    {
+      "source": "packages/ai/src/agents/image-editor/image-mask-canvas.tsx",
+      "target": "packages/registry/src/ai/agents/image-editor/image-mask-canvas.tsx",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "7f7a5aef8543461abee0767540655aaf4a07235c56a978e5f1ca021a032c3004",
+      "targetSha256": "7f7a5aef8543461abee0767540655aaf4a07235c56a978e5f1ca021a032c3004"
+    },
+    {
+      "source": "packages/ai/src/agents/image-editor/image-mask-editor-dialog.tsx",
+      "target": "packages/registry/src/ai/agents/image-editor/image-mask-editor-dialog.tsx",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "52bfc75630fbd627dc58c19a44bdafbf8788ed50cea1878362810b871c80df8a",
+      "targetSha256": "aaab4ed07c640233b682002b46a5d55ebbc2885bf03ad99eb43441f7fd15e314"
+    },
+    {
+      "source": "packages/ai/src/agents/image-editor/mask-export.ts",
+      "target": "packages/registry/src/ai/agents/image-editor/mask-export.ts",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "b2a0703106f220dd51d7c89330010823a617d78ef2d617a4fbbd9b438e45fcc3",
+      "targetSha256": "b2a0703106f220dd51d7c89330010823a617d78ef2d617a4fbbd9b438e45fcc3"
+    },
+    {
+      "source": "packages/ai/src/agents/image-editor/mask-thumbnail-overlay.tsx",
+      "target": "packages/registry/src/ai/agents/image-editor/mask-thumbnail-overlay.tsx",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "0f072669db9af53932a65732a39f71bb4cd907ba578291c82761b049b729c812",
+      "targetSha256": "52d26b7126347b345cd7d214663b55018fd010c589fe89dc984cce8cdb044f78"
+    },
+    {
+      "source": "packages/ai/src/agents/image-editor/user-message-image-intents.tsx",
+      "target": "packages/registry/src/ai/agents/image-editor/user-message-image-intents.tsx",
+      "strategy": "merge",
+      "adaptations": [],
+      "sourceSha256": "adce190c7c953e499627c64f1853be07b86e4ada7ed314ac33b46662d93ef109",
+      "targetSha256": "0217cbc489e55d7b7e05f8f4aa838ebf7054ec851ffe760866e112e78a2ce335"
+    },
+    {
+      "source": "packages/ai/src/agents/plan-approval-dock.tsx",
+      "target": "packages/registry/src/ai/agents/plan-approval-dock.tsx",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "9097feed1d588fc6a493f56df103b69138102048ac92e98207c9c00fdca9b706",
+      "targetSha256": "2bc03f7c683b82bb1dcd15aa7b50a343f8a38edb105ebe476676306651237cae"
+    },
+    {
+      "source": "packages/ai/src/agents/use-plan-approval-state.ts",
+      "target": "packages/registry/src/ai/agents/use-plan-approval-state.ts",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "05190f3c67faefad29525a6df6c5e3f174d7c917d1a8d9d37b6451d11f70887e",
+      "targetSha256": "05190f3c67faefad29525a6df6c5e3f174d7c917d1a8d9d37b6451d11f70887e"
+    },
+    {
+      "source": "packages/ai/src/lib/chat-submit-error.ts",
+      "target": "packages/registry/src/ai/lib/chat-submit-error.ts",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "05649488ffad027e967fac00070908b386df5ebb83e6353a41f525a98d37924a",
+      "targetSha256": "05649488ffad027e967fac00070908b386df5ebb83e6353a41f525a98d37924a"
+    },
+    {
+      "source": "packages/file-preview/src/components/excel/excel-active-filters.tsx",
+      "target": "packages/registry/src/file-preview/components/excel/excel-active-filters.tsx",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "c34c14e7dd2b390d3058918aca9bf94190928030e25e01c408d8c20474ac8966",
+      "targetSha256": "24db193d9ef1e75beef86c1105132eb29c0414f47491296cbc449222b4f93780"
+    },
+    {
+      "source": "packages/file-preview/src/components/excel/excel-column-filter-popover.tsx",
+      "target": "packages/registry/src/file-preview/components/excel/excel-column-filter-popover.tsx",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "9912a0c206cd92d878d02905430cd2541fd49873b7c2472e87e1bb23ce707042",
+      "targetSha256": "ac36278a08371c4b19ab4610353ee09f8d4af22fb971e2d3610f9c005847374a"
+    },
+    {
+      "source": "packages/file-preview/src/components/excel/excel-filter-engine.ts",
+      "target": "packages/registry/src/file-preview/components/excel/excel-filter-engine.ts",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "cbb782b057a1b4283b62bce3d2bcdd29bcafca68fd83f6c321f377ed9a9e1511",
+      "targetSha256": "57853ca999c0d94bf07e750a1226c306c4b83d15ae9ed2aa866f5212e3fe37f1"
+    },
+    {
+      "source": "packages/file-preview/src/components/excel/excel-filter-toolbar.tsx",
+      "target": "packages/registry/src/file-preview/components/excel/excel-filter-toolbar.tsx",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "c0e67cc9c7703f3b02970b1b7f6f6454f781e1dddc1811b4d25d29a1f34ad37e",
+      "targetSha256": "92a20a773e44ccbedb5cc94d3a6af80cf04687ae8653b0d58c4d2ed221b6c926"
+    },
+    {
+      "source": "packages/file-preview/src/components/excel/excel-filter-types.ts",
+      "target": "packages/registry/src/file-preview/components/excel/excel-filter-types.ts",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "d1d802521db98b5bb76060109c99db7c4af0706a7860bae0e3cddd8a147f79a6",
+      "targetSha256": "d1d802521db98b5bb76060109c99db7c4af0706a7860bae0e3cddd8a147f79a6"
+    },
+    {
+      "source": "packages/file-preview/src/components/excel/use-excel-filter.ts",
+      "target": "packages/registry/src/file-preview/components/excel/use-excel-filter.ts",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "0a563760d2d9c11d64b7679827201f34347e28e0add6b793549b62acb124b029",
+      "targetSha256": "65c600f2bfadc4d5fd97a3aacbab3a4eb71c3b9e1a3ec5493d727ff1e24bd661"
+    },
+    {
+      "source": "packages/file-preview/src/utils/image-mask-overlay.ts",
+      "target": "packages/registry/src/file-preview/utils/image-mask-overlay.ts",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "37b5d431b3f299c3c1ffb0aa9e5345221f4505f73ed0fdecdc83bb8feb76d4f4",
+      "targetSha256": "6f7d3ab08a1186b587c7adde0f8d2513de6119e536c3f0e1e25d4cd33f3375bc"
+    },
+    {
+      "source": "packages/ai/src/agents/chat-queue-edit.ts",
+      "target": "packages/registry/src/ai/agents/chat-queue-edit.ts",
+      "strategy": "merge",
+      "adaptations": [],
+      "sourceSha256": "bacc06810295cc9c34bf2b0fda0f2f4666c23440d51082d32df654e6bce1d755",
+      "targetSha256": "251044e67bba677ed47bb79b5186efb502bed0f31d9b5a7baba2aebb2f3c18e8"
     }
   ],
   "messages": [
     {
       "source": "packages/ai/src/agents/agent-goal-bar.content.ts",
-      "sourceSha256": "b90b8805c79eebb832dc5f4b784ed498a0d89b9a64bd2e5575990c0e90bf31c5"
+      "sourceSha256": "f4d97b6f4aca033ac04116c4930f37b79288b3eb8f3f28ffcf235dd69e340f20"
     },
     {
       "source": "packages/ai/src/agents/agent-goal-clear.content.ts",
@@ -3899,15 +4043,15 @@
     },
     {
       "source": "packages/ai/src/agents/agents-chat-input.content.ts",
-      "sourceSha256": "61cbc64ad9e00d3da8312c2b922ffbc7ce564ff23bf803ac4c3a32968c448b1a"
+      "sourceSha256": "6c9f01c6b81fd028b590982f75642e77325e0dc379de81b2e088832db151ec9d"
     },
     {
       "source": "packages/ai/src/agents/agents-chat-message.content.ts",
-      "sourceSha256": "b59ea2e63b9739bceced1cdf52ce0099e3ab3844528d219670859a8ef8fadf7c"
+      "sourceSha256": "ee68f6c0877ab1ddf86877cde85cf7d576e48c979ce6cd6b1b2b27d8395df9f8"
     },
     {
       "source": "packages/ai/src/agents/agents-chat-queue.content.ts",
-      "sourceSha256": "0bdf18f6ce147d75718492f470ca1423cb4cb2fa3126ac4a78e3c3e53ae0124f"
+      "sourceSha256": "ed513403db805e4745369313f7fb2b5e7f3ec1cb656b9a4ef1563f56a541de89"
     },
     {
       "source": "packages/ai/src/agents/agents-chat-subagents.content.ts",
@@ -3915,7 +4059,7 @@
     },
     {
       "source": "packages/ai/src/agents/agents-chat.content.ts",
-      "sourceSha256": "9a323c35cf1042bf23307b5662c93fc8172a753dc59637d330efdea1cc01fe49"
+      "sourceSha256": "8e316213b169ebdab03a7321cac606ac0a9b69fab1511cd91de986d919b07562"
     },
     {
       "source": "packages/ai/src/agents/agents-conversation-replay-controls.content.ts",
@@ -3983,7 +4127,19 @@
     },
     {
       "source": "packages/ai/src/agents/file-preview-sheet.content.ts",
-      "sourceSha256": "595de1628c73a0f9ad04326561432645276a36f420100df2970c09e58b73ace3"
+      "sourceSha256": "75240048b3bc136b522fe41213176c04806530339211c8a5dd0448b94164c446"
+    },
+    {
+      "source": "packages/ai/src/agents/image-editor/image-edit-intent-bar.content.ts",
+      "sourceSha256": "78eb5dc588a0f8b6e30bb8396912802e72bb62f393e4be9460ebf98f49311d2d"
+    },
+    {
+      "source": "packages/ai/src/agents/image-editor/image-mask-editor-dialog.content.ts",
+      "sourceSha256": "5c535d21a43d15b58147641f19d71eceb4f2aa272ff7cb4583e19a0a9dd586d0"
+    },
+    {
+      "source": "packages/ai/src/agents/image-editor/user-message-image-intents.content.ts",
+      "sourceSha256": "7b5868bb78db4c8489de181c7b35ead7ca77e930b5881cef7fc0ce958015bf2e"
     },
     {
       "source": "packages/ai/src/agents/input-suggestion-menu.content.ts",
@@ -4003,7 +4159,7 @@
     },
     {
       "source": "packages/ai/src/agents/plan-approval-block.content.ts",
-      "sourceSha256": "2f78ab42c5d1390115fa5725f92742340d184e98bfb8bbfa84179c7178490804"
+      "sourceSha256": "0839ebc8c01fd9e58d710a55fcaf28b814004aab473d8d143545b9fe2be64834"
     },
     {
       "source": "packages/ai/src/agents/process-group.content.ts",
@@ -4047,11 +4203,11 @@
     },
     {
       "source": "packages/ai/src/agents/task-progress-panel.content.ts",
-      "sourceSha256": "a4d6164a2ce40f63a32539b3fee9ce25ee9a30783f48e5ea13d592609e3ce312"
+      "sourceSha256": "09b920769639a5b79690c5f3c578520786fa2e370b3538a69cf14155ef6f1077"
     },
     {
       "source": "packages/ai/src/agents/text-to-image-preview.content.ts",
-      "sourceSha256": "0e86a5ae5a46146c84c5eff7f9a28cad878341295f762a0002484266f168bc6a"
+      "sourceSha256": "b3cb38fee5132b2b6b29b48e65a28023d20a0b3aa8981cd5abd468f98b264ad2"
     },
     {
       "source": "packages/ai/src/agents/token-usage-details.content.ts",
@@ -4083,7 +4239,7 @@
     },
     {
       "source": "packages/ai/src/agents/user-message-attachments.content.ts",
-      "sourceSha256": "a558172bfa0cc47223b6448de169ee800d903afc082e21114422d6294807f8c6"
+      "sourceSha256": "00c8efa9a5ecc34f750f4d622122b488a9f521c2152ffa1545444d1e4b4099be"
     },
     {
       "source": "packages/ai/src/agents/user-message-references.content.ts",
@@ -4139,11 +4295,15 @@
     },
     {
       "source": "packages/ai/src/components/ai-extract-file-config.content.ts",
-      "sourceSha256": "dda7fbd3b3314e1da86480cd3bbcbe6e001e447b56b80791f5d97f40dc59f36e"
+      "sourceSha256": "8dec202e658bdea1c94511969e87c88c4db31e10442010ca399668f8a3e25534"
     },
     {
       "source": "packages/ai/src/components/ai-generated-label.content.ts",
       "sourceSha256": "59875940b1766ea90bc697325db2f98589440f80e619a9979b44803ba5e16a00"
+    },
+    {
+      "source": "packages/ai/src/components/ai-speech-to-text-config.content.ts",
+      "sourceSha256": "e3538910eab0e6c67b2e69d83e231dc35140b195304a186a4c46717e17066ad7"
     },
     {
       "source": "packages/ai/src/components/ask.content.ts",
@@ -4154,8 +4314,8 @@
       "sourceSha256": "cd5c5fc3b6a854c8f2929ad4b5048c6661e65a359d514c74218791796fdd7d20"
     },
     {
-      "source": "packages/ai/src/components/bound-datasource.content.ts",
-      "sourceSha256": "4cf20e447eca411382cfdb5f5c919dbb799a16dfd14b137477f0f272ec4ba5c4"
+      "source": "packages/ai/src/components/builtin-tools-section.content.ts",
+      "sourceSha256": "2dc4d790efd61289c0da80702d8028de0ff702e1212c65d658fc0a187b8f9512"
     },
     {
       "source": "packages/ai/src/components/chain-of-thought.content.ts",
@@ -4170,10 +4330,6 @@
       "sourceSha256": "3d299e16ddafe6097cff61bea67a64f1ff7663db580b599335c99acb97753f3f"
     },
     {
-      "source": "packages/ai/src/components/database-tool-config.content.ts",
-      "sourceSha256": "3627a4f4b7947542568203b872fa3ca6818993727b434d2b1c6e573baaff0a9a"
-    },
-    {
       "source": "packages/ai/src/components/inline-citation.content.ts",
       "sourceSha256": "cd833b34499bf80945411002be5f576be6b45f2024a53ae29f0d80e981b78f54"
     },
@@ -4183,7 +4339,7 @@
     },
     {
       "source": "packages/ai/src/components/internal-tools-section.content.ts",
-      "sourceSha256": "2f768e7f6fa0eabdceaa11232b55eb919dc885f2f8c45360f4e2014ffb251cda"
+      "sourceSha256": "eab7c8662a1cea6aae180fd1c5cfdc75cdc984c919cbf4a11988aa45729c8991"
     },
     {
       "source": "packages/ai/src/components/knowledge-citation-badge.content.ts",
@@ -4238,6 +4394,10 @@
       "sourceSha256": "a67cf6b3db251b0320092929417d009cc3f9a45e2a6cae024b3073bdfcb01de2"
     },
     {
+      "source": "packages/ai/src/components/sumeru-tool-config.content.ts",
+      "sourceSha256": "d0252347d9d2be798b03c25af289848831a7149fc1959a8a52557a5321d888b2"
+    },
+    {
       "source": "packages/ai/src/components/text-to-image-config.content.ts",
       "sourceSha256": "02ccdb08d21e64bdefdd852ac02374a45376c67c7b335adb01aa79e2f27f6d7b"
     },
@@ -4251,7 +4411,7 @@
     },
     {
       "source": "packages/ai/src/components/web-search-config.content.ts",
-      "sourceSha256": "259dfc65dbf6b93972ce3f524457101a304dcd80dc058b94f0eb17b52908e159"
+      "sourceSha256": "845ac05d3793dab7ba8a98e26eb6b567c1e859161f20bdfcdb191747fa8337f0"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/schema.content.ts",
@@ -4278,6 +4438,10 @@
       "sourceSha256": "f1970207e800829beecb7e3e5d83d02aeaf679ccc3d957a6da666f34a2dca68c"
     },
     {
+      "source": "packages/ai/src/lib/internal-tool-metadata.content.ts",
+      "sourceSha256": "492cff1d426112276dd299936fc528162821ab496a3984afaf9a351b3ee48d79"
+    },
+    {
       "source": "packages/api/src/client.content.ts",
       "sourceSha256": "52019a7113b7bef3dc81600342936ad513fd503b62203903c36b15b154190145"
     },
@@ -4291,7 +4455,7 @@
     },
     {
       "source": "packages/file-preview/src/components/excel/excel-preview.content.ts",
-      "sourceSha256": "7f5e5f16ea06c56507a6b50cd9e0cb6afff79b65adefa99c8cde97f9395ca9d6"
+      "sourceSha256": "81ab99342ad334df31b72394058446575632038b19dd60241f38f36f1ffa58e9"
     },
     {
       "source": "packages/file-preview/src/components/preview-error.content.ts",

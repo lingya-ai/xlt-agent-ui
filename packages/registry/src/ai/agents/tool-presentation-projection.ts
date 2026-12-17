@@ -1,5 +1,7 @@
 import {
   AiChatEventTypeEnum,
+  type GeneratedImageItem,
+  type ImageToolsetFrontendCapabilities,
   TOOL_EXTENSION_CATEGORY,
   type SqlChartResultContent,
   type SqlQueryResultContent,
@@ -25,6 +27,8 @@ export type AssistantKeyResult =
       source: AssistantSourceRef;
       toolId: string;
       fileId: number;
+      items?: GeneratedImageItem[];
+      capabilities?: ImageToolsetFrontendCapabilities | null;
     }
   | {
       kind: "sql-table";
@@ -54,6 +58,16 @@ export type ToolAttention = {
   failed: boolean;
 };
 
+/** 同一轮消息中计划审批工具的版本元数据（由投影层集中计算）。 */
+export type ToolPlanApprovalMeta = {
+  /** 当前计划在同消息中的 1-based 版本序号。 */
+  version: number;
+  /** 同一消息中计划审批工具的总数量。 */
+  totalVersions: number;
+  /** 是否为当前消息最新一版（存在待审批时优先指向最新待审批版）。 */
+  isLatest: boolean;
+};
+
 /** 单个工具的集中展示投影。 */
 export type ToolPresentation = {
   key: string;
@@ -67,6 +81,8 @@ export type ToolPresentation = {
   derived: ToolDerivedState;
   keyResults: AssistantKeyResult[];
   attention: ToolAttention;
+  /** 计划审批在单条消息内的版本元数据；非计划审批工具为 undefined。 */
+  planApprovalMeta?: ToolPlanApprovalMeta;
 };
 
 /** 连续工具事件形成的展示投影。 */
@@ -188,6 +204,27 @@ export function buildToolSegmentProjection(
     });
   }
 
+  // 按出现顺序为同消息内的全部计划审批工具标注版本序号与最新态，避免渲染层猜测同轮上下文。
+  const planTools = tools.filter(
+    (tool) => tool.derived.planApproval !== undefined,
+  );
+  if (planTools.length > 0) {
+    const latestAwaitingIndex = planTools.reduce(
+      (lastIndex, tool, index) =>
+        tool.attention.awaitingPlanApproval ? index : lastIndex,
+      -1,
+    );
+    const latestIndex =
+      latestAwaitingIndex >= 0 ? latestAwaitingIndex : planTools.length - 1;
+    planTools.forEach((tool, index) => {
+      tool.planApprovalMeta = {
+        version: index + 1,
+        totalVersions: planTools.length,
+        isLatest: index === latestIndex,
+      };
+    });
+  }
+
   const keyResults = tools
     .flatMap((tool) => tool.keyResults)
     .sort(compareSourceOrder);
@@ -267,6 +304,8 @@ function buildToolKeyResults({
       source,
       toolId,
       fileId: derived.imageFileId,
+      items: derived.imageItems,
+      capabilities: derived.imageCapabilities,
     });
   }
 
@@ -330,7 +369,8 @@ function getToolEventIdentity(
   }
   if (
     event.type === AiChatEventTypeEnum.ToolExecutionSubAgentCall ||
-    event.type === AiChatEventTypeEnum.ToolExecutionAwaitingUserInput
+    event.type === AiChatEventTypeEnum.ToolExecutionAwaitingUserInput ||
+    event.type === AiChatEventTypeEnum.ToolExecutionAwaitingClientAction
   ) {
     return { toolId: event.toolCallId, toolName: event.toolName };
   }

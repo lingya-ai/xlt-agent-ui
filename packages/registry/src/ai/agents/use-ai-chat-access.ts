@@ -1,6 +1,7 @@
 "use client";
 import { useAiChatContext, type AiChatAccessPolicies } from "./context";
 import { useAgentMessages } from "../../i18n/runtime";
+import { ChatSubmitBlockedError } from "../lib/chat-submit-error";
 
 /** 宿主只控制操作展示，实际授权由 OpenAPI 执行。 */
 export function useAiChatAccess() {
@@ -12,7 +13,7 @@ export function useAiChatAccess() {
     policies: accessPolicies, decisionFor,
     requireAccess: (operation: keyof AiChatAccessPolicies) => {
       const policy = accessPolicies?.[operation];
-      if (policy?.allowed === false) throw new Error(policy.reason ?? content.denied.value);
+      if (policy?.allowed === false) throw new ChatSubmitBlockedError(policy.reason ?? content.denied.value);
     },
     canRead: allowed("read"), canSubmit: allowed("submit"), canExecute: allowed("execute"),
     canWrite: allowed("conversationWrite"), canUpload: allowed("attachmentWrite"),

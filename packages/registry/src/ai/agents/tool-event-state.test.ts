@@ -28,7 +28,7 @@ const chart = {
 
 function createToolEvent(
   sequence: number | undefined,
-  summary: string,
+  summary: string | null,
   overrides: Record<string, unknown> = {}
 ) {
   return AiChatToolExecutionBriefEventFromJSON({
@@ -235,6 +235,41 @@ describe("deriveToolStates", () => {
       previewFileId: 100,
       serverNow: new Date("2026-08-03T00:00:00.000Z"),
       approvalTimeoutAt: new Date("2026-08-03T00:30:00.000Z"),
+    })
+  })
+
+  it("计划审批终态事件仅下发决策与修改意见时，保留前序快照并合并反馈", () => {
+    const awaitingEvent = createToolEvent(1, "等待审批", {
+      status: ToolCallStatusEnum.AwaitingApproval,
+      extension: {
+        category: TOOL_EXTENSION_CATEGORY.PLAN_APPROVAL,
+        content: {
+          previewFileId: 100,
+          serverNow: "2026-08-03T00:00:00.000Z",
+          approvalTimeoutAt: "2026-08-03T00:30:00.000Z",
+        },
+      },
+    })
+    const deniedEvent = createToolEvent(2, null, {
+      status: ToolCallStatusEnum.ApprovalDenied,
+      extension: {
+        category: TOOL_EXTENSION_CATEGORY.PLAN_APPROVAL,
+        content: {
+          approved: false,
+          feedback: "请精简阶段二并补充验收标准",
+        },
+      },
+    })
+
+    const derived = deriveToolStates([awaitingEvent, deniedEvent]).get("tool-1")
+
+    expect(derived?.state).toBe(ToolCallStatusEnum.ApprovalDenied)
+    expect(derived?.planApproval).toEqual({
+      previewFileId: 100,
+      serverNow: new Date("2026-08-03T00:00:00.000Z"),
+      approvalTimeoutAt: new Date("2026-08-03T00:30:00.000Z"),
+      decision: "rejected",
+      feedback: "请精简阶段二并补充验收标准",
     })
   })
 

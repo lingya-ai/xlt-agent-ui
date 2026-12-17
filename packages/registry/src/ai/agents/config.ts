@@ -16,6 +16,11 @@ const AiChatConfigContext = createContext<AiChatConfigContextOptions | null>(nul
 /** Context Provider，由 AgentsChat 注入 */
 export const AiChatConfigContextProvider = AiChatConfigContext.Provider
 
+/** 获取可选聊天配置上下文，供可独立渲染的预览或制品组件安全读取能力。 */
+export function useOptionalAiChatConfigContext(): AiChatConfigContextOptions | null {
+  return useContext(AiChatConfigContext)
+}
+
 export function useAiChatConfigContext(): AiChatConfigContextOptions {
   const context = useContext(AiChatConfigContext)
   if (!context) {

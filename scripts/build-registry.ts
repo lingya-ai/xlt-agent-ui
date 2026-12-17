@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, access } from "node:fs/promises";
+import { readFile, writeFile, mkdir, access, stat } from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { registryItemSchema } from "shadcn/schema";
@@ -6,6 +6,7 @@ import { registryItemSchema } from "shadcn/schema";
 const root = process.cwd();
 const source = path.join(root, "packages/registry/src");
 const version = JSON.parse(await readFile("package.json", "utf8")).version as string;
+const sdkProvenance = JSON.parse(await readFile("provenance/sdk.json", "utf8")) as { version: string; contract: string };
 const origin = (process.env.REGISTRY_ORIGIN ?? "http://localhost:4602").replace(/\/$/, "");
 const output = path.join(root, "apps/docs/public/r", version);
 await mkdir(output, { recursive: true });
@@ -34,15 +35,18 @@ const entries: Record<string, { description: string; roots: string[] }> = {
   "agent-schedules": { description: "会话定时日程与 Cron 编辑器", roots: ["ai/agents/agents-chat-conversation-schedules.tsx", "ai/agents/workspace-conversation-schedules.tsx", "ai/hooks/use-chat/use-conversation-schedules.ts"] },
   "agent-voice": { description: "语音输入、录音与转写", roots: ["ai/components/voice-input-button.tsx", "ai/components/voice-recording-bar.tsx", "ai/hooks/use-chat/use-voice-input.ts"] },
   "agent-workspace-history": { description: "工作区文件版本历史与回滚预览", roots: ["ai/agents/workspace-file-history-sheet.tsx", "ai/hooks/use-chat/use-workspace-file-versions.ts"] },
+  "agent-client-tools": { description: "客户端工具注册表、事件调度器、零依赖 JSON Patch 与表单桥接 Hook", roots: ["openapi/client-tools/index.ts"] },
+  "agent-form-demo": { description: "对话式实时填表本地模拟示例", roots: ["examples/form-fill-demo.tsx", "examples/mock-client.ts", "openapi/provider.tsx"] },
 };
 const externalUi = new Set(["ui/components/separator.tsx", "ui/components/skeleton.tsx"]);
 const imports = /(?:from\s*|import\s*\(\s*|import\s*)["']([^"']+)["']/g;
 // Worker 入口通过 new URL(..., import.meta.url) 引用，需单独收集。
 const workerEntries = /new URL\(\s*["']([^"']+)["']\s*,\s*import\.meta\.url\s*\)/g;
 async function exists(file: string) { try { await access(file); return true; } catch { return false; } }
+async function isFile(file: string) { try { return (await stat(file)).isFile(); } catch { return false; } }
 async function resolve(file: string) {
   for (const candidate of [file, `${file}.ts`, `${file}.tsx`, path.join(file, "index.ts"), path.join(file, "index.tsx")]) {
-    if (await exists(candidate)) return candidate;
+    if (await isFile(candidate)) return candidate;
   }
   throw new Error(`无法解析 Registry 文件 ${file}`);
 }
@@ -103,7 +107,7 @@ for (const [name, entry] of Object.entries(entries)) {
     files.push({ path: `packages/registry/src/${relative}`, type: /\.tsx?$/.test(relative) ? "registry:component" : "registry:file", target: `@components/xlt-agent/${relative}`, content });
   }
   for (const entrypoint of entry.roots) await visit(path.join(source, entrypoint));
-  if (["agent-client", "agent-chat", "agent-composer"].includes(name) &&
+  if (["agent-client", "agent-chat", "agent-composer", "agent-client-tools"].includes(name) &&
     [...dependencies].some(dependency => /^(echarts|pdfjs-dist|exceljs|docx-preview|@file-viewer\/pptx)@/.test(dependency))) {
     throw new Error(`${name} 不得隐式引入重型预览和图表依赖`);
   }
@@ -115,7 +119,7 @@ for (const [name, entry] of Object.entries(entries)) {
     $schema: "https://ui.shadcn.com/schema/registry-item.json", name, type: "registry:block", title: name,
     description: entry.description, dependencies: [...dependencies].sort(), registryDependencies: [...registryDependencies].sort(),
     files: [...files.sort((a, b) => a.path.localeCompare(b.path)), ...notices],
-    meta: { version, contract: "openapi/v1", contractVersion: "1.0.0", sdk: "@lingya-ai/agents-sdk", sdkVersion: "1.0.0", source: "provenance/source.json", sdkSource: "provenance/sdk.json" },
+    meta: { version, contract: "openapi/v1", contractVersion: sdkProvenance.contract, sdk: "@lingya-ai/agents-sdk", sdkVersion: sdkProvenance.version, source: "provenance/source.json", sdkSource: "provenance/sdk.json" },
     docs: "安装后导入 AgentProvider 和所需组件；请参阅文档的令牌接入、主题与升级说明。CSS 入口需要由宿主按文档配置。",
   });
   const serialized = JSON.stringify(item, null, 2) + "\n";

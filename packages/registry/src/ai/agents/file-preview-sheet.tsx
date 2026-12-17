@@ -1,17 +1,25 @@
 'use client'
 
 import {useCallback, useEffect, useRef, useState} from 'react'
-import {FileText, Loader2, X} from 'lucide-react'
-import {useAgentMessages} from '../../i18n/runtime'
-import {Button} from '../../ui/components/button'
-import {cn} from '../../ui/lib/utils'
-import {Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle,} from '../../ui/components/sheet'
-import {OptionalFilePreview as FilePreview} from '../../integration/media'
-import type {FileSource, PreviewerDefinition} from '../../file-preview/types'
-import {downloadFile} from '../../file-preview/utils/download-file'
-import {useAiChatContext} from './context'
-import {useWorkspaceFilePreviewUrlCallback} from '../hooks/use-chat/use-workspace-file-preview-url'
-import {useFilePreviewUrlCallback} from '../hooks/use-chat/use-file-preview-url-callback'
+import {FileText, Loader2, Paintbrush, Pencil, Sparkles, X} from 'lucide-react'
+import {useAgentMessages} from "../../i18n/runtime"
+import {Button} from "../../ui/components/button"
+import {cn} from "../../ui/lib/utils"
+import {Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle,} from "../../ui/components/sheet"
+import {OptionalFilePreview as FilePreview} from "../../integration/media"
+import type {FileSource, ImagePreviewOverlay, PreviewerDefinition} from "../../file-preview/types"
+import {downloadFile} from "../../file-preview/utils/download-file"
+import {fetchAsArrayBuffer} from "../../file-preview/utils/fetch-file"
+import type {ImageToolsetFrontendCapabilities} from "../hooks/use-chat/schema"
+import {useOptionalAiChatConfigContext} from "./config"
+import {useAiChatContext} from "./context"
+import {useOptionalAiChatContextEvent} from "./events"
+import {useWorkspaceFilePreviewUrlCallback} from "../hooks/use-chat/use-workspace-file-preview-url"
+import {useFilePreviewUrlCallback} from "../hooks/use-chat/use-file-preview-url-callback"
+import {
+  getWorkspaceFileCacheEntry,
+  setWorkspaceFileCacheEntry,
+} from "./workspace-file-cache"
 
 export interface FilePreviewLoadOptions {
   /** 手动刷新时禁止浏览器从 HTTP 缓存中读取预签名地址和文件内容。 */
@@ -40,8 +48,14 @@ export interface FilePreviewSheetProps {
   widthClassName?: string
   /** 当前预览实例的自定义预览器。 */
   previewers?: readonly PreviewerDefinition[]
+  /** 图片预览叠加蒙版层配置（仅对图片文件生效，不影响下载原图）。 */
+  imageOverlay?: ImagePreviewOverlay
   /** 预览源未变化但需要强制刷新时递增。 */
   loadKey?: string | number
+  /** 工作区原位引用路径（提供时可触发 AI 图片引用微调/局部重绘）。 */
+  sourcePath?: string
+  /** 可选能力快照覆盖（兜底会话中途激活生图工具集的场景）。 */
+  capabilitiesOverride?: ImageToolsetFrontendCapabilities | null
 }
 
 /**
@@ -70,11 +84,57 @@ export function FilePreviewSheet(
     mimeType,
     widthClassName,
     previewers,
+    imageOverlay,
     loadKey,
+    sourcePath,
+    capabilitiesOverride,
   }: FilePreviewSheetProps) {
   const t = useAgentMessages('file-preview-sheet')
   const {conversationId: contextConversationId} = useAiChatContext()
+  const configContext = useOptionalAiChatConfigContext()
+  const events = useOptionalAiChatContextEvent()
   const conversationId = explicitConversationId ?? contextConversationId
+
+  const effectiveCapabilities =
+    configContext?.config.imageToolsetCapabilities ?? capabilitiesOverride ?? null
+  const isImageFile = Boolean(
+    mimeType?.startsWith('image/') ||
+      /\.(png|jpe?g|webp|gif|bmp|tiff?)$/i.test(fileName ?? ''),
+  )
+  const canReferenceEdit = Boolean(
+    isImageFile &&
+      fileId &&
+      events &&
+      effectiveCapabilities?.canReferenceEdit,
+  )
+  const regionStrategy = effectiveCapabilities?.regionEditStrategy ?? 'NONE'
+  const canRegionEdit =
+    canReferenceEdit &&
+    (regionStrategy === 'PIXEL_MASK' || regionStrategy === 'BOX_GUIDED_PROMPT')
+
+  const handleOpenImageEditor = useCallback(() => {
+    if (!fileId || !events) return
+    onOpenChange(false)
+    events.chatInputImageEditIntentEvent.emit({
+      action: 'OPEN_EDITOR',
+      ...(sourcePath ? {sourcePath} : {sourceFileId: fileId}),
+      previewFileId: fileId,
+      fileName: fileName ?? `image-${fileId}.png`,
+      capabilitiesOverride: effectiveCapabilities,
+    })
+  }, [effectiveCapabilities, events, fileId, fileName, onOpenChange, sourcePath])
+
+  const handleAppendReference = useCallback(() => {
+    if (!fileId || !events) return
+    onOpenChange(false)
+    events.chatInputImageEditIntentEvent.emit({
+      action: 'APPEND_REFERENCE',
+      ...(sourcePath ? {sourcePath} : {sourceFileId: fileId}),
+      previewFileId: fileId,
+      fileName: fileName ?? `image-${fileId}.png`,
+      capabilitiesOverride: effectiveCapabilities,
+    })
+  }, [effectiveCapabilities, events, fileId, fileName, onOpenChange, sourcePath])
 
   const hasSource = Boolean(loadFileSource) || Boolean(fileId && conversationId)
   const [toolbarContainer, setToolbarContainer] = useState<HTMLDivElement | null>(null)
@@ -109,6 +169,38 @@ export function FilePreviewSheet(
               </div>
             </div>
             <div className="flex min-w-0 shrink items-center gap-1">
+              {canRegionEdit && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-7 shrink-0 gap-1 px-2 text-xs"
+                  onClick={handleOpenImageEditor}
+                >
+                  {regionStrategy === 'PIXEL_MASK' ? (
+                    <Paintbrush className="size-3.5" />
+                  ) : (
+                    <Pencil className="size-3.5" />
+                  )}
+                  <span>
+                    {regionStrategy === 'PIXEL_MASK'
+                      ? t.regionRepaint
+                      : t.boxGuidedEdit}
+                  </span>
+                </Button>
+              )}
+              {canReferenceEdit && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 shrink-0 gap-1 px-2 text-xs"
+                  onClick={handleAppendReference}
+                >
+                  <Sparkles className="size-3.5" />
+                  <span>{t.referenceEdit}</span>
+                </Button>
+              )}
               <div ref={setToolbarContainerRef} className="min-w-0 overflow-x-auto"/>
               <SheetClose asChild>
                 <Button variant="ghost" size="icon" className="size-10 shrink-0 sm:size-7" aria-label={t.close.value}>
@@ -128,6 +220,7 @@ export function FilePreviewSheet(
               fileName={fileName}
               mimeType={mimeType}
               previewers={previewers}
+              imageOverlay={imageOverlay}
               toolbarContainer={toolbarContainer}
               fullscreenTarget={sheetContent}
               loadKey={loadKey}
@@ -155,6 +248,8 @@ export interface FilePreviewContentProps {
   mimeType?: string
   /** 当前预览实例的自定义预览器。 */
   previewers?: readonly PreviewerDefinition[]
+  /** 图片预览叠加蒙版层配置（仅对图片文件生效）。 */
+  imageOverlay?: ImagePreviewOverlay
   /** 工具栏外部容器。 */
   toolbarContainer?: HTMLElement | null
   /** 全屏时的目标元素。 */
@@ -214,6 +309,7 @@ function FilePreviewLoader({
   fileName,
   mimeType,
   previewers,
+  imageOverlay,
   toolbarContainer,
   fullscreenTarget,
   loadKey,
@@ -296,6 +392,7 @@ function FilePreviewLoader({
         fileName={fileName}
         mimeType={mimeType}
         previewers={previewers}
+        imageOverlay={imageOverlay}
         toolbarContainer={toolbarContainer}
         fullscreenTarget={fullscreenTarget}
         onDownload={handleDownload}

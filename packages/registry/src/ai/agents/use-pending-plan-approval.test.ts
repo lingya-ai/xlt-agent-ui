@@ -5,6 +5,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import {AgentsClient} from "@lingya-ai/agents-sdk/browser";
 import {
   findPendingPlanApprovalMessage,
+  findPendingPlanApprovalTarget,
   usePendingPlanApproval,
 } from "./use-pending-plan-approval";
 import { ConversationMessageStatus } from "../hooks/use-chat/conversation-message";
@@ -32,7 +33,7 @@ const message: ChatItem = {
   assistant: [awaiting],
 };
 
-it("重连向服务端复核旧审批，已过期不隐藏输入", async () => {
+it("重连向服务端复核旧审批，已过期不进入待审批态", async () => {
   const get = vi.fn().mockResolvedValue({ pending: false });
   const httpClient = new AgentsClient({baseUrl:'https://sdk.test',channelId:'public',auth:{type:'token',tokenProvider:()=> 'one-use'}});
   vi.spyOn(httpClient.interactions,'getMessagePlanStatus').mockImplementation(get);
@@ -46,11 +47,11 @@ it("重连向服务端复核旧审批，已过期不隐藏输入", async () => {
   );
   await waitFor(() => expect(get).toHaveBeenCalled());
   expect(get.mock.calls[0]?.slice(0,2)).toEqual(["c1","m1"]);
-  expect(result.current).toBe(false);
+  expect(result.current).toEqual({ pending: false });
   unmount();
 });
 
-it("切换会话不会沿用前一会话的审批状态", async () => {
+it("服务端确认待审批后返回完整目标上下文，切换会话立即重置", async () => {
   const get = vi.fn().mockResolvedValue({ pending: true });
   const httpClient = new AgentsClient({baseUrl:'https://sdk.test',channelId:'public',auth:{type:'token',tokenProvider:()=> 'one-use'}});
   vi.spyOn(httpClient.interactions,'getMessagePlanStatus').mockImplementation(get);
@@ -64,15 +65,28 @@ it("切换会话不会沿用前一会话的审批状态", async () => {
       }),
     { initialProps: { conversationId: "c1" } },
   );
-  await waitFor(() => expect(result.current).toBe(true));
+  await waitFor(() => expect(result.current.pending).toBe(true));
+  expect(result.current).toEqual({
+    pending: true,
+    messageId: "m1",
+    toolId: "approval",
+    serverNow: new Date("2026-10-08T00:00:00Z"),
+    approvalTimeoutAt: new Date("2026-10-08T00:30:00Z"),
+  });
   get.mockImplementation(() => new Promise(() => {}));
   rerender({ conversationId: "c2" });
-  expect(result.current).toBe(false);
+  expect(result.current).toEqual({ pending: false });
   unmount();
 });
 
-it("从活跃轮工具投影提取待审批消息", () => {
+it("从活跃轮工具投影提取待审批消息与目标上下文", () => {
   expect(findPendingPlanApprovalMessage([message])).toBe("m1");
+  expect(findPendingPlanApprovalTarget([message])).toEqual({
+    messageId: "m1",
+    toolId: "approval",
+    serverNow: new Date("2026-10-08T00:00:00Z"),
+    approvalTimeoutAt: new Date("2026-10-08T00:30:00Z"),
+  });
   expect(
     findPendingPlanApprovalMessage([
       { ...message, loading: false, status: ConversationMessageStatus.PENDING },
@@ -84,7 +98,7 @@ it.each([
   ConversationMessageStatus.COMPLETED,
   ConversationMessageStatus.INTERRUPTED,
   ConversationMessageStatus.ERROR,
-])("%s历史消息的旧等待事件不隐藏输入框", (status) => {
+])("%s历史消息的旧等待事件不触发待审批态", (status) => {
   expect(
     findPendingPlanApprovalMessage([{ ...message, loading: false, status }]),
   ).toBeUndefined();
@@ -95,7 +109,7 @@ it.each([
   ToolCallStatusEnum.ApprovalDenied,
   ToolCallStatusEnum.Timeout,
   ToolCallStatusEnum.Interrupted,
-])("%s结束审批后恢复输入", (status) => {
+])("%s结束审批后退出待审批态", (status) => {
   expect(
     findPendingPlanApprovalMessage([
       {

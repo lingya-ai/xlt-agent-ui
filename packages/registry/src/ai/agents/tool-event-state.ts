@@ -1,5 +1,19 @@
-import type {AiChatAwaitingInputBriefEvent, PlanApprovalExtensionContent} from '@lingya-ai/agents-sdk/browser';
-import {AiChatEventTypeEnum, type JsRunScriptContent, type JsRunScriptResultContent, type MathFormulaContent, type MathResultContent, type SqlChartResultContent, type SqlQueryResultContent, TOOL_EXTENSION_CATEGORY, ToolAction, ToolCallStatusEnum} from "../hooks/use-chat/schema";
+import type {AiChatAwaitingClientActionBriefEvent, AiChatAwaitingInputBriefEvent, PlanApprovalExtensionContent} from "@lingya-ai/agents-sdk/browser";
+import {
+  AiChatEventTypeEnum,
+  type ClientToolExecutionContent,
+  type GeneratedImageItem,
+  type ImageToolsetFrontendCapabilities,
+  type JsRunScriptContent,
+  type JsRunScriptResultContent,
+  type MathFormulaContent,
+  type MathResultContent,
+  type SqlChartResultContent,
+  type SqlQueryResultContent,
+  TOOL_EXTENSION_CATEGORY,
+  ToolAction,
+  ToolCallStatusEnum,
+} from "../hooks/use-chat/schema";
 import type {AssistantChatMessage} from "../hooks/use-chat/types"
 import type {SubAgentInfo} from "../hooks/use-chat/use-sub-agent-messages"
 
@@ -12,8 +26,15 @@ export interface ToolDerivedState {
   errorMessage?: string | null
   subAgentInfo?: SubAgentInfo
   awaitingInput?: Pick<AiChatAwaitingInputBriefEvent, 'questionId' | 'question' | 'questionDetails' | 'options' | 'multiple' | 'serverNow' | 'timeoutSeconds'>
+  awaitingClientAction?: Pick<AiChatAwaitingClientActionBriefEvent, 'callId' | 'toolName' | 'arguments' | 'serverNow' | 'timeoutSeconds'>
+  clientToolExecution?: ClientToolExecutionContent
   imageFileId?: number
-  planApproval?: PlanApprovalExtensionContent
+  imageItems?: GeneratedImageItem[]
+  imageCapabilities?: ImageToolsetFrontendCapabilities | null
+  planApproval?: PlanApprovalExtensionContent & {
+    decision?: "approved" | "rejected"
+    feedback?: string
+  }
   askUserSelectedOptions?: string[]
   askUserCustomInput?: string | null
   sqlQuery?: string
@@ -50,14 +71,50 @@ export function deriveToolStates(events: AssistantChatMessage[]): Map<string, To
       if (event.action) next.action = event.action
 
       if (event.extension?.category === TOOL_EXTENSION_CATEGORY.IMAGE_GENERATION) {
-        next.imageFileId = event.extension.content.fileId
+        const content = event.extension.content
+        next.imageFileId = content.fileId
+        next.imageItems =
+          content.items && content.items.length > 0
+            ? content.items
+            : [
+                {
+                  fileId: content.fileId,
+                  path: "",
+                  fileName: `image-${content.fileId}.png`,
+                  mimeType: "image/png",
+                },
+              ]
+        if (content.capabilities !== undefined) {
+          next.imageCapabilities = content.capabilities
+        }
       }
 
       if (event.extension?.category === TOOL_EXTENSION_CATEGORY.PLAN_APPROVAL) {
-        next.planApproval = {
-          previewFileId: event.extension.content.previewFileId,
-          serverNow: event.extension.content.serverNow,
-          approvalTimeoutAt: event.extension.content.approvalTimeoutAt,
+        const content = event.extension.content as PlanApprovalExtensionContent & { decision?: "approved" | "rejected" | "timeout" | "interrupted" | null }
+        const previewFileId =
+          content.previewFileId ?? next.planApproval?.previewFileId
+        const approvalTimeoutAt =
+          content.approvalTimeoutAt ?? next.planApproval?.approvalTimeoutAt
+        const serverNow =
+          content.serverNow || next.planApproval?.serverNow || ""
+        const serverDecision =
+          content.decision === "approved" || content.decision === "rejected"
+            ? content.decision
+            : content.approved === true
+              ? "approved"
+              : content.approved === false
+                ? "rejected"
+                : next.planApproval?.decision
+        const serverFeedback =
+          content.feedback?.trim() || next.planApproval?.feedback
+        if (previewFileId !== undefined && approvalTimeoutAt !== undefined) {
+          next.planApproval = {
+            previewFileId,
+            serverNow,
+            approvalTimeoutAt,
+            ...(serverDecision ? { decision: serverDecision } : {}),
+            ...(serverFeedback ? { feedback: serverFeedback } : {}),
+          }
         }
       }
 
@@ -96,6 +153,10 @@ export function deriveToolStates(events: AssistantChatMessage[]): Map<string, To
 
       if (event.extension?.category === TOOL_EXTENSION_CATEGORY.JS_RUN_SCRIPT_RESULT) {
         next.jsRunScriptResult = event.extension.content
+      }
+
+      if (event.extension?.category === TOOL_EXTENSION_CATEGORY.CLIENT_TOOL_EXECUTION) {
+        next.clientToolExecution = event.extension.content
       }
 
       switch (event.status) {
@@ -172,6 +233,25 @@ export function deriveToolStates(events: AssistantChatMessage[]): Map<string, To
           questionDetails: event.questionDetails,
           options: event.options,
           multiple: event.multiple,
+          serverNow: event.serverNow,
+          timeoutSeconds: event.timeoutSeconds,
+        },
+      })
+      continue
+    }
+
+    if (event.type === AiChatEventTypeEnum.ToolExecutionAwaitingClientAction) {
+      const current = map.get(event.toolCallId) ?? {
+        state: ToolCallStatusEnum.Pending,
+        action: ToolAction.DEFAULT,
+      }
+      map.set(event.toolCallId, {
+        ...current,
+        state: ToolCallStatusEnum.Running,
+        awaitingClientAction: {
+          callId: event.callId,
+          toolName: event.toolName,
+          arguments: event.arguments,
           serverNow: event.serverNow,
           timeoutSeconds: event.timeoutSeconds,
         },

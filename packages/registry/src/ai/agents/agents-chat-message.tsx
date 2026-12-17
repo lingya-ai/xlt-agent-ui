@@ -19,6 +19,7 @@ import {
   PauseIcon,
   XCircleIcon,
 } from "lucide-react";
+import { useEventEmitter } from "ahooks";
 import { useAgentMessages } from "../../i18n/runtime";
 import { PermissionExplanation } from "../../integration/access";
 import { useAiChatAccess } from "./use-ai-chat-access";
@@ -62,6 +63,8 @@ import {
 import type { AssistantChatMessage, ChatItem } from "../hooks/use-chat/types";
 import { useCitationMetadata } from "../hooks/use-chat/use-citation-metadata";
 import type {
+  PlanApprovalHandlerResult,
+  PlanApprovalMessageParams,
   UserInputAnswerMessageParams,
   UserInputAnswerOutput,
 } from "../hooks/use-chat/use-hitl";
@@ -71,6 +74,7 @@ import { useAiChatContext, useOptionalAiChatContext } from "./context";
 import { ExecutionOriginNotice } from "./execution-origin-notice";
 import {
   AiChatContextEventProvider,
+  type ScrollToPlanApprovalEvent,
   useAiChatContextEvent,
   useAiChatContextEventValue,
   useOptionalAiChatContextEvent,
@@ -86,11 +90,14 @@ import {
 } from "./message-disclosure-policy";
 import { AssistantTurnProcess } from "./assistant-turn-process";
 import {
+  DisclosureScope,
   useMessageDisclosureState,
   type MessageDisclosureState,
 } from "./use-message-disclosure-state";
+import type { PlanApprovalStateView } from "./use-plan-approval-state";
 import { TurnExecutionStats } from "./turn-execution-stats";
 import { UserMessageAttachments } from "./user-message-attachments";
+import { UserMessageImageIntents } from "./image-editor/user-message-image-intents";
 import { UserMessageReferences } from "./user-message-references";
 import { VirtualizedMessageList } from "./virtualized-message-list";
 
@@ -123,11 +130,12 @@ export type AgentsChatMessageProps = {
   ) => Promise<UserInputAnswerOutput>;
 
   /** 计划审批回调 */
-  onPlanApproval?: (params: {
-    messageId: string;
-    approved: boolean;
-    feedback?: string;
-  }) => void;
+  onPlanApproval?: (
+    params: PlanApprovalMessageParams,
+  ) => PlanApprovalHandlerResult;
+
+  /** 会话级计划审批提交锁与本地决策回显状态 */
+  planApprovalState?: PlanApprovalStateView;
 
   /** 是否还有更早的消息可加载 */
   hasOlderMessages?: boolean;
@@ -285,6 +293,7 @@ function AgentsChatMessageContent({
   conversationId,
   onUserInputAnswer,
   onPlanApproval,
+  planApprovalState,
   hasOlderMessages,
   isLoadingOlder,
   onLoadOlderMessages,
@@ -374,6 +383,53 @@ function AgentsChatMessageContent({
     clearPreferenceError();
   }, [preferenceError, clearPreferenceError, modeText]);
 
+  const { scrollToPlanApprovalEvent } = useAiChatContextEvent();
+  const fallbackScrollToPlanEvent = useEventEmitter<ScrollToPlanApprovalEvent>();
+  const resolvedScrollToPlanEvent =
+    scrollToPlanApprovalEvent ?? fallbackScrollToPlanEvent;
+  const focusNonceRef = useRef(0);
+  const [focusedPlanTarget, setFocusedPlanTarget] = useState<{
+    messageId: string;
+    toolId?: string;
+    nonce: number;
+  } | null>(null);
+  const [scrollToMessageRequest, setScrollToMessageRequest] = useState<{
+    messageId: string;
+    nonce: number;
+  } | null>(null);
+
+  resolvedScrollToPlanEvent.useSubscription((event) => {
+    if (
+      event.conversationId &&
+      conversationId &&
+      event.conversationId !== conversationId
+    ) {
+      return;
+    }
+    focusNonceRef.current += 1;
+    const nonce = focusNonceRef.current;
+    const rowMode =
+      (messageViewOverrides.scope === messageViewScope &&
+      messageViewOverrides.globalMode === viewMode
+        ? messageViewOverrides.values.get(event.messageId)
+        : undefined) ?? viewMode;
+    if (event.toolId) {
+      disclosure.set(
+        event.messageId,
+        DisclosureScope.Tool,
+        event.toolId,
+        true,
+        rowMode,
+      );
+    }
+    setScrollToMessageRequest({ messageId: event.messageId, nonce });
+    setFocusedPlanTarget({
+      messageId: event.messageId,
+      toolId: event.toolId,
+      nonce,
+    });
+  });
+
   const renderMessage = useCallback(
     (item: ChatItem) => (
       <ChatMessageRow
@@ -382,6 +438,15 @@ function AgentsChatMessageContent({
         conversationRole={conversationRole}
         onUserInputAnswer={onUserInputAnswer}
         onPlanApproval={onPlanApproval}
+        planApprovalState={planApprovalState}
+        focusedPlanTool={
+          focusedPlanTarget && focusedPlanTarget.messageId === item.id
+            ? {
+                toolId: focusedPlanTarget.toolId,
+                nonce: focusedPlanTarget.nonce,
+              }
+            : undefined
+        }
         showWorkingIndicator={showWorkingIndicator}
         viewMode={activeMessageViewOverrides?.get(item.id) ?? viewMode}
         onMessageViewModeChange={handleMessageViewModeChange}
@@ -403,6 +468,8 @@ function AgentsChatMessageContent({
       isExecuting,
       highlightSteerId,
       onPlanApproval,
+      planApprovalState,
+      focusedPlanTarget,
       onUserInputAnswer,
       showWorkingIndicator,
       viewMode,
@@ -442,6 +509,7 @@ function AgentsChatMessageContent({
         onLoadOlderMessages={onLoadOlderMessages}
         showMessageNavigator={showMessageNavigator}
         conversationRole={conversationRole}
+        scrollToMessageRequest={scrollToMessageRequest}
         renderItem={renderMessage}
       />
     </div>
@@ -467,6 +535,8 @@ const ChatMessageRow = memo(function ChatMessageRow({
   conversationRole,
   onUserInputAnswer,
   onPlanApproval,
+  planApprovalState,
+  focusedPlanTool,
   showWorkingIndicator,
   viewMode,
   onMessageViewModeChange,
@@ -486,11 +556,11 @@ const ChatMessageRow = memo(function ChatMessageRow({
   onUserInputAnswer?: (
     params: UserInputAnswerMessageParams,
   ) => Promise<UserInputAnswerOutput>;
-  onPlanApproval?: (params: {
-    messageId: string;
-    approved: boolean;
-    feedback?: string;
-  }) => void;
+  onPlanApproval?: (
+    params: PlanApprovalMessageParams,
+  ) => PlanApprovalHandlerResult;
+  planApprovalState?: PlanApprovalStateView;
+  focusedPlanTool?: { toolId?: string; nonce: number };
   showWorkingIndicator: boolean;
   viewMode: AgentsChatMessageViewMode;
   onMessageViewModeChange: (
@@ -639,8 +709,12 @@ const ChatMessageRow = memo(function ChatMessageRow({
       )}
       {presentation.surface === "user-bubble" && user && (
         <Message from="user" className="items-end">
-          {/* 附件放在正文上方，并随消息整体右对齐。 */}
+          {/* 附件与图片编辑意图放在正文上方，并随消息整体右对齐。 */}
           <UserMessageAttachments attachments={user.attachments ?? []} />
+          <UserMessageImageIntents
+            intents={user.imageEditIntents ?? []}
+            conversationId={conversationId}
+          />
           <UserMessageReferences references={user.referenceConversations ?? []} />
           {(copyableUserText || badgeNode) && (
             <MessageContent>
@@ -748,6 +822,8 @@ const ChatMessageRow = memo(function ChatMessageRow({
             messageId={id}
             onUserInputAnswer={onUserInputAnswer}
             onPlanApproval={onPlanApproval}
+            planApprovalState={planApprovalState}
+            focusedPlanTool={focusedPlanTool}
             viewMode={viewMode}
             statsViewAction={statsViewAction}
             chatItem={item}
@@ -924,6 +1000,7 @@ function UserSteerMessage({
     >
       <Message from="user" className="items-end">
         <UserMessageAttachments attachments={event.attachments ?? []} />
+        <UserMessageImageIntents intents={event.imageEditIntents ?? []} />
         <UserMessageReferences
           references={event.referenceConversations ?? []}
         />
@@ -1026,6 +1103,8 @@ function AssistantMessageBlock({
   messageId,
   onUserInputAnswer,
   onPlanApproval,
+  planApprovalState,
+  focusedPlanTool,
   viewMode,
   statsViewAction,
   footer,
@@ -1043,11 +1122,11 @@ function AssistantMessageBlock({
   onUserInputAnswer?: (
     params: UserInputAnswerMessageParams,
   ) => Promise<UserInputAnswerOutput>;
-  onPlanApproval?: (params: {
-    messageId: string;
-    approved: boolean;
-    feedback?: string;
-  }) => void;
+  onPlanApproval?: (
+    params: PlanApprovalMessageParams,
+  ) => PlanApprovalHandlerResult;
+  planApprovalState?: PlanApprovalStateView;
+  focusedPlanTool?: { toolId?: string; nonce: number };
   viewMode: AgentsChatMessageViewMode;
   statsViewAction?: React.ReactNode;
   footer?: React.ReactNode;
@@ -1126,6 +1205,8 @@ function AssistantMessageBlock({
             messageInterrupted,
             onUserInputAnswer,
             onPlanApproval,
+            planApprovalState,
+            focusedPlanTool,
           }}
           renderStandalone={(event) => (
             <AssistantMessageContent

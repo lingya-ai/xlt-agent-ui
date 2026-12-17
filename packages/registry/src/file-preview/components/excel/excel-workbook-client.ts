@@ -1,4 +1,9 @@
-import type {ExcelSheetData, ExcelSheetMeta} from "./excel-sheet-data"
+import type {
+  ExcelDistinctValuesResult,
+  ExcelSheetQueryState,
+  ExcelSheetViewData,
+} from "./excel-filter-types"
+import type {ExcelSheetMeta, IndexedSheet} from "./excel-sheet-data"
 import type {
   ExcelWorkerRequest,
   ExcelWorkerRequestPayload,
@@ -6,17 +11,24 @@ import type {
 } from "./excel-workbook-protocol"
 
 /**
- * @file Excel 解析客户端
+ * @file Excel 解析与筛选客户端
  *
- * 默认把解析丢给 Web Worker，主线程只接收截断后的文本矩阵；
+ * 默认把解析、索引与全量筛选丢给 Web Worker，主线程只接收截断后的视图数据；
  * Worker 不可用（受限沙箱、CSP、构建未产出）时自动退回主线程动态加载实现。
  */
 
 export interface ExcelWorkbookClient {
   /** 解析工作簿并返回工作表元信息 */
   open(buffer: ArrayBuffer): Promise<ExcelSheetMeta[]>
-  /** 读取某个工作表（已按预览上限截断） */
-  readSheet(sheetIndex: number): Promise<ExcelSheetData>
+  /** 在指定工作表上执行筛选/排序并返回视图数据（最多 MAX_PREVIEW_ROWS 行） */
+  querySheet(sheetIndex: number, query: ExcelSheetQueryState): Promise<ExcelSheetViewData>
+  /** 获取指定列的级联去重候选值 */
+  getDistinctValues(
+    sheetIndex: number,
+    col: number,
+    query: ExcelSheetQueryState,
+    keyword: string,
+  ): Promise<ExcelDistinctValuesResult>
   /** 释放 worker 与已解析的工作簿 */
   dispose(): void
 }
@@ -28,31 +40,67 @@ interface PendingRequest {
 
 /** 单个请求的最长等待时间：worker 异常时避免永久挂起 */
 const REQUEST_TIMEOUT_MS = 120000
+/** 降级模式下同样限制缓存的工作表索引数量 */
+const FALLBACK_CACHE_LIMIT = 2
 
 /** 主线程兜底实现：exceljs 走动态导入，不进主包 */
 class FallbackExcelWorkbookClient implements ExcelWorkbookClient {
   private modulePromise: Promise<typeof import("./excel-sheet-data")> | undefined
   private workbook: import("./excel-sheet-data").LoadedWorkbook | undefined
   private buffer: ArrayBuffer | undefined
+  private readonly sheetIndexCache = new Map<number, IndexedSheet>()
 
   async open(buffer: ArrayBuffer): Promise<ExcelSheetMeta[]> {
     const mod = await this.loadModule()
     if (this.workbook && this.buffer === buffer) return mod.describeWorkbook(this.workbook)
     this.buffer = buffer
+    this.sheetIndexCache.clear()
     this.workbook = await mod.loadExcelWorkbook(buffer)
     return mod.describeWorkbook(this.workbook)
   }
 
-  async readSheet(sheetIndex: number): Promise<ExcelSheetData> {
+  async querySheet(sheetIndex: number, query: ExcelSheetQueryState): Promise<ExcelSheetViewData> {
     const mod = await this.loadModule()
-    if (!this.workbook) throw new Error('工作簿尚未加载')
-    return mod.readSheetData(this.workbook, sheetIndex)
+    const indexed = this.getOrBuildIndex(mod, sheetIndex)
+    return mod.querySheetView(indexed, query)
+  }
+
+  async getDistinctValues(
+    sheetIndex: number,
+    col: number,
+    query: ExcelSheetQueryState,
+    keyword: string,
+  ): Promise<ExcelDistinctValuesResult> {
+    const mod = await this.loadModule()
+    const indexed = this.getOrBuildIndex(mod, sheetIndex)
+    return mod.querySheetDistinctValues(indexed, col, query, keyword)
   }
 
   dispose(): void {
     this.workbook = undefined
     this.modulePromise = undefined
     this.buffer = undefined
+    this.sheetIndexCache.clear()
+  }
+
+  private getOrBuildIndex(
+    mod: typeof import("./excel-sheet-data"),
+    sheetIndex: number,
+  ): IndexedSheet {
+    if (!this.workbook) throw new Error('工作簿尚未加载')
+    const cached = this.sheetIndexCache.get(sheetIndex)
+    if (cached) {
+      this.sheetIndexCache.delete(sheetIndex)
+      this.sheetIndexCache.set(sheetIndex, cached)
+      return cached
+    }
+    const indexed = mod.indexSheetData(this.workbook, sheetIndex)
+    if (this.sheetIndexCache.size >= FALLBACK_CACHE_LIMIT) {
+      const oldestKey = this.sheetIndexCache.keys().next().value
+      if (oldestKey !== undefined) this.sheetIndexCache.delete(oldestKey)
+    }
+    this.sheetIndexCache.set(sheetIndex, indexed)
+    return indexed
   }
 
   private loadModule(): Promise<typeof import("./excel-sheet-data")> {
@@ -91,6 +139,7 @@ class WorkerExcelWorkbookClient implements ExcelWorkbookClient {
 
   async open(buffer: ArrayBuffer): Promise<ExcelSheetMeta[]> {
     this.buffer = buffer
+    if (this.fallback) return this.fallback.open(buffer)
     try {
       const response = await this.request({type: 'open', buffer})
       if (!response.ok) throw new Error(response.error)
@@ -101,17 +150,38 @@ class WorkerExcelWorkbookClient implements ExcelWorkbookClient {
     }
   }
 
-  async readSheet(sheetIndex: number): Promise<ExcelSheetData> {
+  async querySheet(sheetIndex: number, query: ExcelSheetQueryState): Promise<ExcelSheetViewData> {
+    if (this.fallback) return this.fallback.querySheet(sheetIndex, query)
     try {
-      const response = await this.request({type: 'sheet', sheetIndex})
+      const response = await this.request({type: 'query', sheetIndex, query})
       if (!response.ok) throw new Error(response.error)
-      if (response.result.kind !== 'sheet') throw new Error('Excel 解析 Worker 返回了非预期的响应')
+      if (response.result.kind !== 'query') throw new Error('Excel 解析 Worker 返回了非预期的响应')
       return response.result.data
     } catch (caughtError: unknown) {
       const fallback = this.getFallback(caughtError)
       if (!this.buffer) throw new Error('缺少可回放的工作簿内容')
       await fallback.open(this.buffer)
-      return fallback.readSheet(sheetIndex)
+      return fallback.querySheet(sheetIndex, query)
+    }
+  }
+
+  async getDistinctValues(
+    sheetIndex: number,
+    col: number,
+    query: ExcelSheetQueryState,
+    keyword: string,
+  ): Promise<ExcelDistinctValuesResult> {
+    if (this.fallback) return this.fallback.getDistinctValues(sheetIndex, col, query, keyword)
+    try {
+      const response = await this.request({type: 'distinct', sheetIndex, col, query, keyword})
+      if (!response.ok) throw new Error(response.error)
+      if (response.result.kind !== 'distinct') throw new Error('Excel 解析 Worker 返回了非预期的响应')
+      return response.result.data
+    } catch (caughtError: unknown) {
+      const fallback = this.getFallback(caughtError)
+      if (!this.buffer) throw new Error('缺少可回放的工作簿内容')
+      await fallback.open(this.buffer)
+      return fallback.getDistinctValues(sheetIndex, col, query, keyword)
     }
   }
 
@@ -138,9 +208,7 @@ class WorkerExcelWorkbookClient implements ExcelWorkbookClient {
     const worker = this.worker
     if (!worker) return Promise.reject(new Error('Excel 解析 Worker 未就绪'))
     const id = this.nextRequestId++
-    const message: ExcelWorkerRequest = payload.type === 'open'
-      ? {id, type: 'open', buffer: payload.buffer}
-      : {id, type: 'sheet', sheetIndex: payload.sheetIndex}
+    const message: ExcelWorkerRequest = {...payload, id}
 
     return new Promise<ExcelWorkerResponse>((resolve, reject) => {
       const timer = window.setTimeout(() => {

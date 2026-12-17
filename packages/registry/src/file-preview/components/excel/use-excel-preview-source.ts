@@ -1,20 +1,35 @@
-import {useEffect, useRef, useState} from 'react'
+import {useCallback, useEffect, useRef, useState} from 'react'
 import {MAX_NORMALIZE_BYTES} from "./excel-preview-limits"
-import type {ExcelSheetData, ExcelSheetMeta} from "./excel-sheet-data"
+import type {
+  ExcelDistinctValuesResult,
+  ExcelSheetQueryState,
+  ExcelSheetViewData,
+} from "./excel-filter-types"
+import type {ExcelSheetMeta} from "./excel-sheet-data"
 import {createExcelWorkbookClient, type ExcelWorkbookClient} from "./excel-workbook-client"
 import {normalizeExcelComments} from "../../utils/normalize-excel-comments"
 
-interface ExcelPreviewSourceState {
+export interface ExcelPreviewSourceState {
   /** 工作表元信息列表 */
   sheets: ExcelSheetMeta[]
-  /** 当前工作表内容（尚未就绪时为 undefined） */
-  sheet: ExcelSheetData | undefined
-  /** 正在解析（主线程不受影响，仅供界面展示加载态） */
-  loading: boolean
-  error: Error | undefined
+  /** 正在打开工作簿 */
+  opening: boolean
+  /** 打开工作簿失败的错误 */
+  openError: Error | undefined
+  /** 当前工作簿实例序号（切换 source 后递增） */
+  workbookVersion: number
   /** 当前激活的工作表索引 */
   activeSheet: number
   setActiveSheet: (index: number) => void
+  /** 在当前工作簿上查询指定工作表视图数据 */
+  querySheet: (sheetIndex: number, query: ExcelSheetQueryState) => Promise<ExcelSheetViewData>
+  /** 获取指定工作表某列的级联去重候选值 */
+  getDistinctValues: (
+    sheetIndex: number,
+    col: number,
+    query: ExcelSheetQueryState,
+    keyword: string,
+  ) => Promise<ExcelDistinctValuesResult>
 }
 
 function toError(caughtError: unknown): Error {
@@ -22,9 +37,9 @@ function toError(caughtError: unknown): Error {
 }
 
 /**
- * 加载 Excel 工作簿与工作表内容
+ * 加载 Excel 工作簿并暴露受管的 Worker 查询通道
  *
- * 解析全部在 Web Worker 中进行，主线程只接收截断后的文本矩阵；
+ * 解析与全量筛选均在 Web Worker 中进行，主线程只接收截断后的视图数据；
  * 批注归一化依赖 DOMParser，只能留在主线程，且仅对小文件执行。
  *
  * @param source 工作簿二进制内容
@@ -33,18 +48,17 @@ function toError(caughtError: unknown): Error {
 export function useExcelPreviewSource(source: ArrayBuffer, enabled: boolean): ExcelPreviewSourceState {
   const clientRef = useRef<ExcelWorkbookClient | undefined>(undefined)
   const [sheets, setSheets] = useState<ExcelSheetMeta[]>([])
-  const [sheetCache, setSheetCache] = useState<Record<number, ExcelSheetData>>({})
   const [activeSheet, setActiveSheet] = useState(0)
-  const [loading, setLoading] = useState(enabled)
-  const [error, setError] = useState<Error>()
+  const [opening, setOpening] = useState(enabled)
+  const [openError, setOpenError] = useState<Error>()
+  const [workbookVersion, setWorkbookVersion] = useState(0)
 
-  // 打开工作簿：只解析一次，后续按工作表按需读取
+  // 打开工作簿：只解析一次，后续按工作表按需索引和筛选
   useEffect(() => {
     setSheets([])
-    setSheetCache({})
     setActiveSheet(0)
-    setError(undefined)
-    setLoading(enabled)
+    setOpenError(undefined)
+    setOpening(enabled)
     if (!enabled) return
 
     const client = createExcelWorkbookClient()
@@ -61,11 +75,12 @@ export function useExcelPreviewSource(source: ArrayBuffer, enabled: boolean): Ex
         const metas = await client.open(buffer)
         if (cancelled) return
         setSheets(metas)
-        setLoading(false)
+        setWorkbookVersion((version) => version + 1)
+        setOpening(false)
       } catch (caughtError: unknown) {
         if (cancelled) return
-        setError(toError(caughtError))
-        setLoading(false)
+        setOpenError(toError(caughtError))
+        setOpening(false)
       }
     })()
 
@@ -76,39 +91,37 @@ export function useExcelPreviewSource(source: ArrayBuffer, enabled: boolean): Ex
     }
   }, [enabled, source])
 
-  // 读取当前激活的工作表
-  useEffect(() => {
-    const client = clientRef.current
-    if (!enabled || !client || sheets.length === 0) return
-    if (sheetCache[activeSheet]) return
+  const querySheet = useCallback(
+    async (sheetIndex: number, query: ExcelSheetQueryState): Promise<ExcelSheetViewData> => {
+      const client = clientRef.current
+      if (!client) throw new Error('工作簿客户端未就绪')
+      return client.querySheet(sheetIndex, query)
+    },
+    [],
+  )
 
-    let cancelled = false
-    setLoading(true)
-
-    void (async () => {
-      try {
-        const data = await client.readSheet(activeSheet)
-        if (cancelled) return
-        setSheetCache((current) => ({...current, [activeSheet]: data}))
-        setLoading(false)
-      } catch (caughtError: unknown) {
-        if (cancelled) return
-        setError(toError(caughtError))
-        setLoading(false)
-      }
-    })()
-
-    return () => {
-      cancelled = true
-    }
-  }, [activeSheet, enabled, sheetCache, sheets])
+  const getDistinctValues = useCallback(
+    async (
+      sheetIndex: number,
+      col: number,
+      query: ExcelSheetQueryState,
+      keyword: string,
+    ): Promise<ExcelDistinctValuesResult> => {
+      const client = clientRef.current
+      if (!client) throw new Error('工作簿客户端未就绪')
+      return client.getDistinctValues(sheetIndex, col, query, keyword)
+    },
+    [],
+  )
 
   return {
     sheets,
-    sheet: sheetCache[activeSheet],
-    loading,
-    error,
+    opening,
+    openError,
+    workbookVersion,
     activeSheet,
     setActiveSheet,
+    querySheet,
+    getDistinctValues,
   }
 }

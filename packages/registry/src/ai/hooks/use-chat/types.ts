@@ -1,4 +1,4 @@
-import type {AiChatEvent} from './schema';
+import type {AiChatEvent, ImageEditIntent} from './schema';
 import type {AiChatInput, ConversationUserMessage, ConversationMessage} from '@lingya-ai/agents-sdk/browser';
 import type {AgentsClient} from "@lingya-ai/agents-sdk/browser";
 import type {ConversationReference} from './conversation-reference';
@@ -57,6 +57,8 @@ export type UserChatMessage = Pick<ConversationUserMessage, 'text' | 'attachment
   Partial<Pick<ConversationUserMessage, 'executionType'>> & {
     /** 本条用户消息显式引用的历史会话；只表达意图，不授予读取权限。 */
     referenceConversations?: ConversationReference[] | null;
+    /** 本条用户消息携带的结构化图片编辑意图。 */
+    imageEditIntents?: ImageEditIntent[] | null;
   };
 export type AssistantChatMessage = AiChatEvent;
 
@@ -183,4 +185,14 @@ export type UseChatOptions = {
     inputs: Inputs;
     promptVariables: PromptVariable[];
   };
+
+  /**
+   * 历史 PENDING 消息断线重连或同步接管时的默认流回调兜底。
+   *
+   * 仅当某条消息未通过 `handleSend` 绑定主动提交回调时生效，严禁与主动提交回调双重触发。
+   */
+  defaultStreamCallbacks?: Pick<
+    SendCallback,
+    "onConversationStart" | "onConsumeEvent" | "onConversationComplete"
+  >;
 };

@@ -80,7 +80,7 @@ export type AskProps = ComponentProps<typeof Alert> & {
   /** 是否允许多选。 */
   multiple: boolean;
   /** 服务端生成等待事件时的 UTC 时间；简要事件可能缺失。 */
-  serverNow: Date | string;
+  serverNow?: Date | string | null;
   /** 超时秒数。 */
   timeoutSeconds: number;
   /** 用户提交选择后的回调。 */

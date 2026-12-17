@@ -223,6 +223,7 @@ export function getConversationReplayDelay(
     case AiChatEventTypeEnum.ToolExecution:
     case AiChatEventTypeEnum.ToolExecutionSubAgentCall:
     case AiChatEventTypeEnum.ToolExecutionAwaitingUserInput:
+    case AiChatEventTypeEnum.ToolExecutionAwaitingClientAction:
       baseDelay = 420;
       break;
     case AiChatEventTypeEnum.End:

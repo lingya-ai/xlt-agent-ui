@@ -21,7 +21,7 @@ export const MAX_PREVIEW_BYTES = 5 * 1024 * 1024
  */
 export const MAX_NORMALIZE_BYTES = 2 * 1024 * 1024
 
-/** 单个工作表最多解析的行数，避免为超长表格构建百万级单元格数据。 */
+/** 单个工作表最多返回给主线程渲染的行数，避免为超长表格构建百万级 DOM 数据。 */
 export const MAX_PREVIEW_ROWS = 2000
 
 /** 单个工作表最多解析的列数。 */
@@ -29,3 +29,15 @@ export const MAX_PREVIEW_COLS = 100
 
 /** 每页渲染的行数：控制单次提交给 React 的单元格数量（每页行数 × 列数）。 */
 export const ROWS_PER_PAGE = 200
+
+/** Worker 侧全量筛选允许扫描的最大行数，防止极端稀疏空行表阻塞解析线程。 */
+export const MAX_FILTER_SCAN_ROWS = 100_000
+
+/** 单列“按值筛选”最多返回的去重候选值数量，防止高基数列撑爆下拉列表 DOM。 */
+export const MAX_DISTINCT_VALUES = 500
+
+/** 筛选搜索输入的防抖时间（毫秒）。 */
+export const FILTER_DEBOUNCE_MS = 250
+
+/** 表头行手动选择的最大行号（1 基）。 */
+export const MAX_HEADER_ROW_OPTION = 10

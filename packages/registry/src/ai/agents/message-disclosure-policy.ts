@@ -147,6 +147,7 @@ export function deriveAssistantWorkingState(
       case AiChatEventTypeEnum.ToolExecution:
       case AiChatEventTypeEnum.ToolExecutionSubAgentCall:
       case AiChatEventTypeEnum.ToolExecutionAwaitingUserInput:
+      case AiChatEventTypeEnum.ToolExecutionAwaitingClientAction:
         lastProgress = "executing-tools";
         break;
       case AiChatEventTypeEnum.Think:

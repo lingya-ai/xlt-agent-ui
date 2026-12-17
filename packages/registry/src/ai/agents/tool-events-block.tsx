@@ -6,10 +6,13 @@ import { Tool, ToolContent, ToolHeader, ToolOutput } from "../components/tool";
 import { ToolAction, ToolCallStatusEnum } from "../hooks/use-chat/schema";
 import { buildToolDisplayModel } from "./tool-display-model";
 import type {
+  PlanApprovalHandlerResult,
+  PlanApprovalMessageParams,
   UserInputAnswerMessageParams,
   UserInputAnswerOutput,
 } from "../hooks/use-chat/use-hitl";
 import { PlanApprovalBlock } from "./plan-approval-block";
+import type { PlanApprovalStateView } from "./use-plan-approval-state";
 import { SqlChartResult } from "./sql-chart-result";
 import { SqlQueryResult } from "./sql-query-result";
 import { SubAgentBlock } from "./sub-agent-block";
@@ -50,11 +53,13 @@ export type ToolEventsBlockProps = {
     params: UserInputAnswerMessageParams,
   ) => Promise<UserInputAnswerOutput>;
   /** 计划审批回调。 */
-  onPlanApproval?: (params: {
-    messageId: string;
-    approved: boolean;
-    feedback?: string;
-  }) => void;
+  onPlanApproval?: (
+    params: PlanApprovalMessageParams,
+  ) => PlanApprovalHandlerResult;
+  /** 会话级计划审批提交锁与本地决策回显状态。 */
+  planApprovalState?: PlanApprovalStateView;
+  /** 从底部审批贴片触发的一次性计划定位聚焦目标。 */
+  focusedPlanTool?: { toolId?: string; nonce: number };
   /** 虚拟卸载后恢复单个工具详情的开合选择。 */
   getToolOpen?: (toolId: string) => boolean | undefined;
   onToolOpenChange?: (toolId: string, open: boolean) => void;
@@ -74,6 +79,8 @@ export function ToolEventsBlock({
   messageInterrupted = false,
   onUserInputAnswer,
   onPlanApproval,
+  planApprovalState,
+  focusedPlanTool,
   getToolOpen,
   onToolOpenChange,
   getSubAgentMessagesOpen,
@@ -160,6 +167,77 @@ export function ToolEventsBlock({
         const showPlanApproval = Boolean(
           derived.planApproval && Boolean(messageId),
         );
+        // 计划审批使用专有审阅卡片：不再外包通用 Tool 壳，也不渲染“工具执行未获批准”等权限报错条。
+        if (showPlanApproval && derived.planApproval && messageId) {
+          const defaultPlanOpen =
+            derived.state === ToolCallStatusEnum.AwaitingApproval ||
+            (tool.planApprovalMeta?.isLatest ?? true);
+          const resolvedDefaultOpen = fullProcess || defaultPlanOpen;
+          const resolvedPlanOpen = getToolOpen
+            ? (getToolOpen(tool.toolId) ?? resolvedDefaultOpen)
+            : fullProcess
+              ? true
+              : defaultPlanOpen;
+          const focusNonce =
+            focusedPlanTool &&
+            (!focusedPlanTool.toolId || focusedPlanTool.toolId === tool.toolId)
+              ? focusedPlanTool.nonce
+              : undefined;
+          const persistedLocalDecision = planApprovalState?.getDecision(
+            messageId,
+            tool.toolId,
+          );
+          const serverDecision =
+            derived.planApproval.decision || derived.planApproval.feedback
+              ? {
+                  decision:
+                    derived.planApproval.decision ??
+                    (derived.state === ToolCallStatusEnum.ApprovalDenied ||
+                    derived.state === ToolCallStatusEnum.Blocked
+                      ? ("rejected" as const)
+                      : ("approved" as const)),
+                  feedback:
+                    derived.planApproval.feedback ??
+                    persistedLocalDecision?.feedback,
+                }
+              : undefined;
+          const resolvedPlanDecision = serverDecision ?? persistedLocalDecision;
+
+          return (
+            <PlanApprovalBlock
+              key={tool.key}
+              previewFileId={derived.planApproval.previewFileId}
+              messageId={messageId}
+              toolId={tool.toolId}
+              title={title}
+              versionMeta={tool.planApprovalMeta}
+              serverNow={derived.planApproval.serverNow}
+              approvalTimeoutAt={derived.planApproval.approvalTimeoutAt}
+              status={derived.state}
+              submitting={planApprovalState?.isSubmitting(messageId)}
+              localDecision={resolvedPlanDecision}
+              open={resolvedPlanOpen}
+              defaultOpen={resolvedDefaultOpen}
+              onOpenChange={
+                onToolOpenChange
+                  ? (open) => onToolOpenChange(tool.toolId, open)
+                  : undefined
+              }
+              focusNonce={focusNonce}
+              onApprove={
+                onPlanApproval
+                  ? (approved, feedback) =>
+                      onPlanApproval({
+                        messageId,
+                        toolId: tool.toolId,
+                        approved,
+                        feedback,
+                      })
+                  : undefined
+              }
+            />
+          );
+        }
         const hasToolContent = Boolean(
           derived.imageFileId !== undefined ||
             derived.sqlQueryResult ||
@@ -297,7 +375,11 @@ export function ToolEventsBlock({
             <ToolHeader {...headerProps} />
             <ToolContent>
               {derived.imageFileId !== undefined && (
-                <TextToImagePreview fileId={derived.imageFileId} />
+                <TextToImagePreview
+                  fileId={derived.imageFileId}
+                  items={derived.imageItems}
+                  capabilities={derived.imageCapabilities}
+                />
               )}
               {derived.sqlQueryResult && (
                 <SqlQueryResult
@@ -410,21 +492,6 @@ export function ToolEventsBlock({
                             ...answer,
                             messageId,
                           })
-                      : undefined
-                  }
-                />
-              )}
-              {derived.planApproval && messageId && (
-                <PlanApprovalBlock
-                  previewFileId={derived.planApproval.previewFileId}
-                  messageId={messageId}
-                  serverNow={derived.planApproval.serverNow}
-                  approvalTimeoutAt={derived.planApproval.approvalTimeoutAt}
-                  status={derived.state}
-                  onApprove={
-                    onPlanApproval
-                      ? (approved, feedback) =>
-                          onPlanApproval({ messageId, approved, feedback })
                       : undefined
                   }
                 />

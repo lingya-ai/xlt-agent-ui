@@ -16,7 +16,7 @@ import {fileMd5} from "../../lib/file-md5"
  * @param httpClient - 已配置好 basePath 的 HTTP 客户端
  * @returns `(file: File) => Promise<number>`（文件 ID）
  */
-export function useUploadChatAttachment(httpClient: AgentsClient, requireAccess?: () => void): (file: File) => Promise<number> {
+export function useUploadChatAttachment(httpClient: AgentsClient, requireAccess?: () => void, _module = 'ai-chat-attachments'): (file: File) => Promise<number> {
   const signal = useAiChatRequestSignal(httpClient);
   return useCallback(async (file: File): Promise<number> => {
     requireAccess?.();

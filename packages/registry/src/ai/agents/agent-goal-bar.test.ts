@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React, { createElement } from "react";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { AgentGoalBar } from "./agent-goal-bar";
 import { AgentGoalPhase } from "../hooks/use-chat/agent-goal-schema";
@@ -37,19 +37,44 @@ function controller(): AgentGoalController {
 }
 
 
-it("状态在摘要前，右侧只保留编辑与执行按钮，摘要不再打开详情", () => {
+it("目标标签在摘要前，尾部依次是编辑、执行与清除，摘要不再打开详情", () => {
   const goal = controller();
   const view = render(createElement(AgentGoalBar, { controller: goal }));
   const bar = view.container.querySelector("[data-goal-bar]");
   expect(bar?.classList.contains("h-8")).toBe(true);
   const summary = screen.getByText(goal.goal?.objective ?? "");
   expect(summary.getAttribute("title")).toBe(goal.goal?.objective);
-  expect(bar?.firstElementChild?.textContent).toBe("armed");
-  expect(screen.getAllByRole("button")).toHaveLength(2);
+  expect(bar?.firstElementChild?.textContent).toBe("label");
+  expect(
+    Array.from(bar?.lastElementChild?.querySelectorAll("button") ?? []).map((button) =>
+      button.getAttribute("aria-label"),
+    ),
+  ).toEqual(["edit", "pause", "title"]);
+  expect(screen.getAllByRole("button")).toHaveLength(3);
   expect(screen.queryByRole("button", { name: "details" })).toBeNull();
   fireEvent.click(summary);
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(goal.api.getGoalHistory).not.toHaveBeenCalled();
+});
+
+it("贴片尾部的清除按钮先弹确认，确认后才清除目标", async () => {
+  const goal = controller();
+  const view = render(createElement(AgentGoalBar, { controller: goal }));
+  const bar = view.container.querySelector("[data-goal-bar]");
+  if (!bar) throw new Error("目标贴片未挂载");
+  fireEvent.click(within(bar as HTMLElement).getByRole("button", { name: /^title$/ }));
+  expect(screen.getByRole("alertdialog")).toBeTruthy();
+  expect(goal.clear).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "confirm" }));
+  await waitFor(() => expect(goal.clear).toHaveBeenCalledTimes(1));
+});
+
+it("其他控制请求进行中仍能打开编辑查看草稿", () => {
+  const goal = controller();
+  render(createElement(AgentGoalBar, { controller: { ...goal, loading: true } }));
+  fireEvent.click(screen.getByRole("button", { name: "edit" }));
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(goal.goal?.objective);
 });
 
 it("暂停和恢复独立执行，不打开编辑框；请求中禁止重复操作", async () => {

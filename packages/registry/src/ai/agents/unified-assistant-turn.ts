@@ -202,7 +202,8 @@ export function buildUnifiedAssistantTurn(
       event.type === AiChatEventTypeEnum.ToolExecution
         ? event.toolId
         : event.type === AiChatEventTypeEnum.ToolExecutionSubAgentCall ||
-            event.type === AiChatEventTypeEnum.ToolExecutionAwaitingUserInput
+            event.type === AiChatEventTypeEnum.ToolExecutionAwaitingUserInput ||
+            event.type === AiChatEventTypeEnum.ToolExecutionAwaitingClientAction
           ? event.toolCallId
           : undefined;
     if (toolId !== undefined) {

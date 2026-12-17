@@ -33,9 +33,10 @@ import { MessageLoadCoordinator } from "./message-load-coordinator";
 import { resolveMessageDispatchAction } from "./message-dispatch-state";
 import { useAgentAsyncTasks } from "./use-agent-async-tasks";
 import type { AgentAsyncTask } from "./use-agent-async-tasks";
-import {useAiChatRequestSignal} from "../../agents/context";
+import {useAiChatRequestSignal, useOptionalAiChatContext} from "../../agents/context";
 import { useApiRequest } from "../../../api/hooks/use-api-request";
 import { useChatStreamTransportPreference } from "./chat-stream-transport";
+import { ChatSubmitBlockedError } from "../../lib/chat-submit-error";
 import {
   pickMessageStatistics,
   type MessageStatistics,
@@ -90,8 +91,10 @@ export type UseChatReturn = {
   handleRestart: () => Promise<void>;
   /** 停止当前对话 */
   handleStop: () => Promise<void>;
-  /** 取消一条尚未开始执行的排队消息。 */
-  cancelQueuedMessage: (messageId: string) => Promise<void>;
+  /** 取消一条尚未开始执行的排队消息；成功时返回服务端权威消息元数据。 */
+  cancelQueuedMessage: (
+    messageId: string,
+  ) => Promise<ConversationMessageOutput | undefined>;
   /** 加载更早的历史消息 */
   loadOlderMessages: () => Promise<void>;
   /** 按需加载指定消息的事件内容 */
@@ -161,7 +164,10 @@ export const useChat = ({
   conversationId: defaultConversationId,
   promptVariablesConfig,
   streamTransport: configuredStreamTransport,
+  defaultStreamCallbacks,
 }: UseChatOptions): UseChatReturn => {
+  const defaultStreamCallbacksRef = useRef(defaultStreamCallbacks);
+  defaultStreamCallbacksRef.current = defaultStreamCallbacks;
   const t = useAgentMessages("use-chat");
   const signal=useAiChatRequestSignal(httpClient);
   const { transport: preferredStreamTransport } =
@@ -171,6 +177,9 @@ export const useChat = ({
   // 当前是否在初始化状态
   const isInitRef = useRef(false);
   const [isInit, setIsInit] = useState<boolean>(false);
+  const optionalAiChatContext = useOptionalAiChatContext();
+  const resolveClientInteractionRef = useRef(optionalAiChatContext?.resolveClientInteraction);
+  resolveClientInteractionRef.current = optionalAiChatContext?.resolveClientInteraction;
 
   // 聊天列表与 SSE 流（由 useChatSseStream 管理）
   const {
@@ -298,29 +307,12 @@ export const useChat = ({
     [chatListRef, updateChatList],
   );
 
-  /** 将消息交给 SSE；同一 messageId 已有 owner 时不会重复订阅。 */
-  const startMessageStream = useCallback(
-    (cid: string, messageId: string, generation: number) => {
-      if (generation !== conversationGenerationRef.current) return;
-
-      const coordinator = messageLoadCoordinatorRef.current;
-      if (!coordinator.startStreaming(messageId)) return;
-      activeMessageIdRef.current = messageId;
-
-      const started = resubscribeStream({
-        conversationId: cid,
-        messageId,
-        onConversationComplete: () => {
-          if (generation === conversationGenerationRef.current) {
-            coordinator.finishStreaming(messageId);
-            if (activeMessageIdRef.current === messageId)
-              activeMessageIdRef.current = null;
-          }
-        },
-      });
-      if (!started) coordinator.finishStreaming(messageId);
-    },
-    [resubscribeStream],
+  // 若 messages/sync 先于 handleSend 建流，这里承接后续到达的业务回调，避免丢失工具/完成通知。
+  const attachedStreamCallbacksRef = useRef(
+    new Map<
+      string,
+      Pick<SendCallback, "onConsumeEvent" | "onConversationComplete">
+    >(),
   );
 
   // 本地提交的排队消息需要保留回调和流参数，直到后端真正把它提升为 PENDING。
@@ -340,6 +332,59 @@ export const useChat = ({
       await callback?.(cid, messageId);
     },
     [],
+  );
+
+  /** 将消息交给 SSE；同一 messageId 已有 owner 时不会重复订阅。 */
+  const startMessageStream = useCallback(
+    (cid: string, messageId: string, generation: number) => {
+      if (generation !== conversationGenerationRef.current) return;
+
+      const coordinator = messageLoadCoordinatorRef.current;
+      if (!coordinator.startStreaming(messageId)) return;
+      activeMessageIdRef.current = messageId;
+
+      const started = resubscribeStream({
+        conversationId: cid,
+        messageId,
+        onConsumeEvent: async (...args) => {
+          const attached = attachedStreamCallbacksRef.current.get(messageId);
+          if (attached?.onConsumeEvent) {
+            await attached.onConsumeEvent(...args);
+          } else {
+            await defaultStreamCallbacksRef.current?.onConsumeEvent?.(...args);
+          }
+        },
+        onConversationComplete: async (...args) => {
+          const attached = attachedStreamCallbacksRef.current.get(messageId);
+          attachedStreamCallbacksRef.current.delete(messageId);
+          if (generation === conversationGenerationRef.current) {
+            coordinator.finishStreaming(messageId);
+            if (activeMessageIdRef.current === messageId)
+              activeMessageIdRef.current = null;
+          }
+          if (attached?.onConversationComplete) {
+            await attached.onConversationComplete(...args);
+          } else {
+            await defaultStreamCallbacksRef.current?.onConversationComplete?.(
+              ...args,
+            );
+          }
+        },
+      });
+      if (!started) {
+        attachedStreamCallbacksRef.current.delete(messageId);
+        coordinator.finishStreaming(messageId);
+        return;
+      }
+      if (!attachedStreamCallbacksRef.current.has(messageId)) {
+        const fallbackStart =
+          defaultStreamCallbacksRef.current?.onConversationStart;
+        if (fallbackStart) {
+          void notifyConversationStartOnce(cid, messageId, fallbackStart);
+        }
+      }
+    },
+    [notifyConversationStartOnce, resubscribeStream],
   );
 
   /** 将服务端单消息状态合并到当前列表，不覆盖已经消费的助手事件。 */
@@ -548,6 +593,7 @@ export const useChat = ({
     messageLoadCoordinatorRef.current.reset();
     activeMessageIdRef.current = null;
     setAsyncTaskSyncAnchor(null);
+    attachedStreamCallbacksRef.current.clear();
     queuedTasksRef.current.clear();
     promotingMessageIdsRef.current.clear();
     startedMessageIdsRef.current.clear();
@@ -769,7 +815,7 @@ export const useChat = ({
   const handleUpdateChatList = useCallback(
     (newChatList: ChatItem[]) => {
       if (isInitRef.current) {
-        throw new Error(`当前对话正在初始化历史记录，请稍后！`);
+        throw new ChatSubmitBlockedError(`当前对话正在初始化历史记录，请稍后！`);
       }
       updateChatList(newChatList);
     },
@@ -796,7 +842,7 @@ export const useChat = ({
   const handleStop = useCallback(
     async (force?: boolean | undefined) => {
       if (isInitRef.current) {
-        throw new Error(`当前对话正在初始化历史记录，请稍后！`);
+        throw new ChatSubmitBlockedError(`当前对话正在初始化历史记录，请稍后！`);
       }
 
       if (!isRespondingRef.current && !hasPendingMessage()) return;
@@ -857,16 +903,19 @@ export const useChat = ({
     ],
   );
 
-  /** 取消一条服务端仍处于 QUEUED 的消息。 */
+  /** 取消一条服务端仍处于 QUEUED 的消息，返回服务端权威消息供编辑回填复用。 */
   const cancelQueuedMessage = useCallback(
-    async (messageId: string) => {
+    async (
+      messageId: string,
+    ): Promise<ConversationMessageOutput | undefined> => {
       const cid = conversationIdRef.current;
-      if (!cid) return;
+      if (!cid) return undefined;
       try {
         const message = await httpClient.messages.cancelQueuedMessage(cid, messageId, {signal});
         queuedTasksRef.current.delete(messageId);
         promotingMessageIdsRef.current.delete(messageId);
         applyMessageStatus(message);
+        return message;
       } catch (error) {
         // 取消和后端认领并发时，先刷新权威状态再向调用方保留原错误。
         await queuedMessageRequest.runAsync().catch(() => undefined);
@@ -886,6 +935,7 @@ export const useChat = ({
 
     conversationGenerationRef.current += 1;
     messageLoadCoordinatorRef.current.reset();
+    attachedStreamCallbacksRef.current.clear();
     conversationIdRef.current = undefined;
     setConversationId(undefined);
     setAsyncTaskSyncAnchor(null);
@@ -911,7 +961,7 @@ export const useChat = ({
       options: SendOptions = {},
     ) => {
       if (isInitRef.current) {
-        throw new Error(`当前对话正在初始化历史记录，请稍后！`);
+        throw new ChatSubmitBlockedError(`当前对话正在初始化历史记录，请稍后！`);
       }
 
       if (
@@ -925,7 +975,21 @@ export const useChat = ({
 
       const existingCid = options.conversationId ?? conversationIdRef.current;
       const {conversationId: _requestedConversationId, ...fields} = data ?? {};
-      const input = {...fields, query: query ?? ""};
+      const resolvedClientInteraction =
+        resolveClientInteractionRef.current?.({
+          planMode: fields.planMode ?? undefined,
+          goalMode: fields.goalMode ?? undefined,
+        });
+      const input = {
+        ...(resolvedClientInteraction?.clientTools?.length
+          ? { clientTools: resolvedClientInteraction.clientTools }
+          : {}),
+        ...(resolvedClientInteraction?.clientContext
+          ? { clientContext: resolvedClientInteraction.clientContext }
+          : {}),
+        ...fields,
+        query: query ?? "",
+      };
       const submission = existingCid
         ? await httpClient.chat.continueChat(existingCid, input, {signal})
         : await httpClient.chat.createChat(input, {signal});
@@ -945,9 +1009,26 @@ export const useChat = ({
       );
 
       const coordinator = messageLoadCoordinatorRef.current;
-      if (messageStatus === ConversationMessageStatus.PENDING) {
+      const existingIndex = chatListRef.current.findIndex(
+        (item) => item.id === messageId,
+      );
+      const existingItem =
+        existingIndex >= 0 ? chatListRef.current[existingIndex] : undefined;
+      const startPendingStream = () => {
+        if (!coordinator.startStreaming(messageId)) {
+          // 同步轮询已先为该 messageId 建立实时流，承接回调并补发一次开始通知即可。
+          attachedStreamCallbacksRef.current.set(messageId, {
+            onConsumeEvent,
+            onConversationComplete,
+          });
+          void notifyConversationStartOnce(
+            conversationId,
+            messageId,
+            onConversationStart,
+          );
+          return;
+        }
         activeMessageIdRef.current = messageId;
-        coordinator.startStreaming(messageId);
         void runStream({
           conversationId,
           messageId,
@@ -967,37 +1048,79 @@ export const useChat = ({
           .finally(() => {
             coordinator.finishStreaming(messageId);
           });
+      };
+
+      if (messageStatus === ConversationMessageStatus.PENDING) {
+        if (
+          existingItem?.status &&
+          resolveMessageDispatchAction(existingItem.status) !== "STREAM"
+        ) {
+          // 同步轮询已经拿到终态，不能回退为 PENDING 或再追加重复占位。
+          void notifyConversationStartOnce(
+            conversationId,
+            messageId,
+            onConversationStart,
+          );
+        } else {
+          startPendingStream();
+        }
       } else {
         const action = resolveMessageDispatchAction(messageStatus);
-        updateChatList([
-          ...chatListRef.current,
-          {
-            id: messageId,
-            loading: false,
-            loaded: action !== "LOAD_EVENTS",
-            user: query ? { text: query } : undefined,
-            assistant: [],
-            status: messageStatus,
-          },
-        ]);
-        if (action === "POLL") {
-          queuedTasksRef.current.set(messageId, {
-            conversationId,
-            callbacks: {
-              onConversationStart,
-              onConversationComplete,
-              onConsumeEvent,
+        const submittedAttachmentCount = data?.files?.length ?? 0;
+        if (!existingItem) {
+          updateChatList([
+            ...chatListRef.current,
+            {
+              id: messageId,
+              loading: false,
+              loaded: action !== "LOAD_EVENTS",
+              user: query ? { text: query } : undefined,
+              submittedAttachmentCount:
+                submittedAttachmentCount > 0
+                  ? submittedAttachmentCount
+                  : undefined,
+              assistant: [],
+              status: messageStatus,
             },
-          });
-        } else if (action === "LOAD_EVENTS") {
-          const generation = conversationGenerationRef.current;
-          void httpClient.messages.getConversationMessage(conversationId, messageId, {signal})
-            .then((message) =>
-              batchLoadEvents(conversationId, [message], generation),
-            )
-            .catch((error) => {
-              console.error("加载已结束消息事件失败", error);
+          ]);
+        } else if (existingItem.status === ConversationMessageStatus.QUEUED) {
+          const nextList = [...chatListRef.current];
+          nextList[existingIndex] = {
+            ...existingItem,
+            submittedAttachmentCount:
+              existingItem.submittedAttachmentCount ??
+              (submittedAttachmentCount > 0
+                ? submittedAttachmentCount
+                : undefined),
+          };
+          updateChatList(nextList);
+        }
+
+        const effectiveStatus = existingItem?.status ?? messageStatus;
+        const effectiveAction = resolveMessageDispatchAction(effectiveStatus);
+
+        if (effectiveStatus === ConversationMessageStatus.PENDING) {
+          startPendingStream();
+        } else {
+          if (effectiveAction === "POLL") {
+            queuedTasksRef.current.set(messageId, {
+              conversationId,
+              callbacks: {
+                onConversationStart,
+                onConversationComplete,
+                onConsumeEvent,
+              },
             });
+          } else if (effectiveAction === "LOAD_EVENTS" && !existingItem?.loaded) {
+            const generation = conversationGenerationRef.current;
+            void httpClient.messages.getConversationMessage(conversationId, messageId, {signal})
+              .then((message) =>
+                batchLoadEvents(conversationId, [message], generation),
+              )
+              .catch((error) => {
+                console.error("加载已结束消息事件失败", error);
+              });
+          }
         }
       }
       return submission;

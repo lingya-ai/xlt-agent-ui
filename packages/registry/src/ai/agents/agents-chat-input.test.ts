@@ -44,6 +44,7 @@ const state = vi.hoisted(() => ({
   loaded: false,
   canUpload: true,
   canExecute: true,
+  canWrite: true,
   refresh: vi.fn<() => Promise<void>>(),
   openWorkspace: vi.fn(),
   requestSplit: vi.fn<() => boolean>(),
@@ -59,7 +60,10 @@ vi.mock("../../i18n/runtime", () => ({
             ...createElement("span", null, String(key)),
             value: String(key),
           };
-          return key === "compactContextDescription" ? () => node : node;
+          return key === "compactContextDescription" ||
+            key === "planApprovalDockRemaining"
+            ? () => node
+            : node;
         },
       },
     ),
@@ -83,13 +87,21 @@ vi.mock("./events", () => ({
 vi.mock("./use-ai-chat-access", () => ({
   useAiChatAccess: () => ({
     canExecute: state.canExecute,
-    canWrite: true,
+    canWrite: state.canWrite,
     canSubmit: true,
     canUpload: state.canUpload,
     requireAccess: vi.fn(),
     decisionFor: () => undefined,
   }),
 }));
+/** 新对话失败会走 Toast；用替身断言而不是让 sonner 在 jsdom 里挂载真实容器。 */
+const toastMock = vi.hoisted(() => ({
+  success: vi.fn(),
+  error: vi.fn(),
+  warning: vi.fn(),
+  info: vi.fn(),
+}));
+vi.mock("../../ui/components/sonner", () => ({ toast: toastMock }));
 vi.mock("../hooks/use-chat/use-upload-chat-attachment", () => ({
   useUploadChatAttachment: () => state.upload,
 }));
@@ -198,7 +210,14 @@ it("主动选择计划随消息提交，失败保留草稿和选择", async () =
   expect(screen.queryByRole("button", { name: "planMode" })).toBeNull();
   launch();
   expect(screen.getByText("modeForNextMessage")).toBeTruthy();
-  fireEvent.click(screen.getByRole("option", { name: "planMode" }));
+  fireEvent.click(
+    screen.getByRole("option", { name: "planMode planModeDescription" }),
+  );
+  // 激活计划模式后，placeholder 切换且底部芯片带明确主色高亮。
+  expect(draft().getAttribute("placeholder")).toBe("planModePlaceholder");
+  expect(
+    screen.getByRole("button", { name: "disablePlanMode" }).className,
+  ).toContain("text-primary");
   expect(screen.queryByRole("listbox")).toBeNull();
   expect(submit).not.toHaveBeenCalled();
   changeDraft("分析方案");
@@ -211,7 +230,9 @@ it("主动选择计划随消息提交，失败保留草稿和选择", async () =
   await waitFor(() => expect(draft().value).toBe("分析方案"));
   launch();
   expect(
-    screen.getByRole("option", { name: "planMode selected" }),
+    screen.getByRole("option", {
+      name: "planMode planModeDescription selected",
+    }),
   ).toBeTruthy();
 });
 
@@ -244,7 +265,7 @@ it("回复生成中仍可选择下一条排队消息的模式", async () => {
   );
   launch();
   const modeOption = screen.getByRole("option", {
-    name: "planMode",
+    name: "planMode planModeDescription",
   });
   expect(modeOption.getAttribute("aria-disabled")).toBe("false");
   fireEvent.click(modeOption);
@@ -266,7 +287,9 @@ it("三种模式互斥，计划与目标可直接切换并重复点击关闭", a
     }),
   );
   launch();
-  fireEvent.click(screen.getByRole("option", { name: "planMode" }));
+  fireEvent.click(
+    screen.getByRole("option", { name: "planMode planModeDescription" }),
+  );
   changeDraft("先出计划");
   fireEvent.click(screen.getByRole("button", { name: "submit" }));
   await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
@@ -278,7 +301,9 @@ it("三种模式互斥，计划与目标可直接切换并重复点击关闭", a
   launch();
   fireEvent.click(screen.getByRole("option", { name: "goalMode" }));
   expect(
-    screen.queryByRole("option", { name: "planMode selected" }),
+    screen.queryByRole("option", {
+      name: "planMode planModeDescription selected",
+    }),
   ).toBeNull();
   changeDraft("直接做");
   fireEvent.click(screen.getByRole("button", { name: "submit" }));
@@ -305,7 +330,9 @@ it("斜杠菜单通过键盘切换模式，仅移除命令并保留消息正文"
   );
   changeDraft("保留正文 /plan");
   expect(
-    screen.getByRole("option", { name: "planMode selected" }),
+    screen.getByRole("option", {
+      name: /^planMode\b.*selected$/,
+    }),
   ).toBeTruthy();
   fireEvent.keyDown(draft(), { key: "Enter" });
   expect(draft().value).toBe("保留正文");
@@ -313,7 +340,9 @@ it("斜杠菜单通过键盘切换模式，仅移除命令并保留消息正文"
   expect(submit).not.toHaveBeenCalled();
   expect(screen.queryByRole("button", { name: "disablePlanMode" })).toBeNull();
   launch();
-  expect(screen.getByRole("option", { name: "planMode" })).toBeTruthy();
+  expect(
+    screen.getByRole("option", { name: "planMode planModeDescription" }),
+  ).toBeTruthy();
   fireEvent.keyDown(screen.getByRole("combobox", { name: "search" }), {
     key: "Escape",
   });
@@ -448,30 +477,132 @@ it("目标能力不可用时目标模式项禁用", () => {
   ).toBe("true");
   expect(
     screen
-      .getByRole("option", { name: "planMode" })
+      .getByRole("option", { name: "planMode planModeDescription" })
       .getAttribute("aria-disabled"),
   ).toBe("false");
 });
 
-it("审批期间隐藏输入和模式选择，停止入口保留，恢复后草稿仍在", () => {
+it("等待计划审批时保留输入框与工作区，展示审批贴片，隔离常规草稿并直达退回修改", async () => {
   const stop = vi.fn();
+  const onSubmit = vi.fn();
+  const onPlanApproval = vi.fn().mockResolvedValue({ success: true });
+  const onLocatePlanApproval = vi.fn();
   const props = {
-    onSubmit: vi.fn(),
+    onSubmit,
+    onPlanApproval,
+    onLocatePlanApproval,
     enableSpeech: false,
     isResponding: true,
     onStop: stop,
   };
   const view = render(createElement(AgentsChatInput, props));
-  changeDraft("未发送草稿");
+  changeDraft("未发送常规草稿");
+
+  const pendingPlanApproval = {
+    pending: true,
+    messageId: "m-plan",
+    toolId: "tool-plan-v2",
+    serverNow: "2026-12-17T05:00:00Z",
+    approvalTimeoutAt: "2099-12-17T05:30:00Z",
+  };
   view.rerender(
-    createElement(AgentsChatInput, { ...props, awaitingPlanApproval: true }),
+    createElement(AgentsChatInput, {
+      ...props,
+      awaitingPlanApproval: true,
+      pendingPlanApproval,
+    }),
   );
-  expect(screen.queryByRole("textbox")).toBeNull();
-  expect(screen.queryByRole("button", { name: "openMenu" })).toBeNull();
+
+  // 工作区与法定显式标识持续可见；顶部展示审批贴片；输入框切换为独立修改意见态。
+  expect(screen.getByRole("button", { name: "workspace" })).toBeTruthy();
+  expect(screen.getByText("notice")).toBeTruthy();
+  expect(screen.getByText("planApprovalDockTitle")).toBeTruthy();
+  expect(draft().value).toBe("");
+  expect(draft().getAttribute("placeholder")).toBe(
+    "planApprovalFeedbackPlaceholder",
+  );
+
+  // 定位按钮与停止按钮可用
+  fireEvent.click(
+    screen.getByRole("button", { name: "planApprovalDockLocate" }),
+  );
+  expect(onLocatePlanApproval).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole("button", { name: "stopGeneration" }));
   expect(stop).toHaveBeenCalledTimes(1);
-  view.rerender(createElement(AgentsChatInput, props));
-  expect(draft().value).toBe("未发送草稿");
+
+  // 在审批态输入修改意见并提交：走 onPlanApproval（带 toolId），绝不触发 onSubmit
+  changeDraft("请精简成一步");
+  fireEvent.click(
+    screen.getByRole("button", { name: "planApprovalSendFeedback" }),
+  );
+  await waitFor(() => {
+    expect(onPlanApproval).toHaveBeenCalledWith({
+      messageId: "m-plan",
+      toolId: "tool-plan-v2",
+      approved: false,
+      feedback: "请精简成一步",
+    });
+  });
+  expect(onSubmit).not.toHaveBeenCalled();
+
+  // 退出审批态后，原有未发送常规草稿原样恢复
+  view.rerender(
+    createElement(AgentsChatInput, {
+      ...props,
+      awaitingPlanApproval: false,
+      pendingPlanApproval: { pending: false },
+    }),
+  );
+  expect(draft().value).toBe("未发送常规草稿");
+});
+
+it("审批贴片点击批准透传 messageId 与 toolId，提交中锁定时禁用批准按钮", async () => {
+  const onPlanApproval = vi.fn().mockResolvedValue({ success: true });
+  const pendingPlanApproval = {
+    pending: true,
+    messageId: "m-plan",
+    toolId: "tool-plan-v2",
+    serverNow: "2026-12-17T05:00:00Z",
+    approvalTimeoutAt: "2099-12-17T05:30:00Z",
+  };
+  const view = render(
+    createElement(AgentsChatInput, {
+      onSubmit: vi.fn(),
+      onPlanApproval,
+      enableSpeech: false,
+      awaitingPlanApproval: true,
+      pendingPlanApproval,
+    }),
+  );
+
+  fireEvent.click(
+    screen.getByRole("button", { name: "planApprovalDockApprove" }),
+  );
+  await waitFor(() => {
+    expect(onPlanApproval).toHaveBeenCalledWith({
+      messageId: "m-plan",
+      toolId: "tool-plan-v2",
+      approved: true,
+    });
+  });
+
+  view.rerender(
+    createElement(AgentsChatInput, {
+      onSubmit: vi.fn(),
+      onPlanApproval,
+      enableSpeech: false,
+      awaitingPlanApproval: true,
+      pendingPlanApproval,
+      planApprovalSubmitting: true,
+    }),
+  );
+  expect(
+    (
+      screen.getByRole("button", {
+        name: "planApprovalDockSubmitting",
+      }) as HTMLButtonElement
+    ).disabled,
+  ).toBe(true);
 });
 
 it.each([400, 200])(

@@ -14,8 +14,8 @@ function InputGroup({className, ...props}: React.ComponentProps<"div">) {
       data-slot="input-group"
       role="group"
       className={cn(
-        "group/input-group focus-within:ring-2 focus-within:ring-ring border-input dark:bg-input/30 relative flex w-full items-center rounded-md border shadow-xs transition-[color,box-shadow] outline-none",
-        "h-9 min-w-0 ",
+        "group/input-group focus-within:ring-2 focus-within:ring-ring border-input bg-surface dark:bg-surface-raised relative flex w-full items-center rounded-lg border shadow-xs transition-[color,box-shadow] outline-none",
+        "h-9 min-w-0 has-[>textarea]:h-auto",
 
         // Variants based on alignment.
         "",
