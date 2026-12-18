@@ -38,18 +38,18 @@
 本项目同时支持两类接入形态：
 
 - **标准灵通 AI UI**：开箱即用的对话与工作台组件（`AgentChat`、`AgentChatWorkbench`、会话目录、流式消息与工具过程、计划审批、目标模式、定时日程、语音输入、子代理、异步任务、文件预览、SQL 图表与知识引用等）。
-- **AG-UI 协同交互（Agent-User Interaction）**：自 `0.4.0` 起基于小灵通 OpenAPI 1.2.0 的客户端工具（`clientTools`）、宿主上下文快照（`clientContext`）与 `tool-execution-awaiting-client-action` 反向调用机制，原生提供 AG-UI 风格的共享状态、前端工具调用、RFC 6902 JSON Patch 增量更新与对话式填表桥接（`agent-client-tools` / `agent-form-demo`），让 Agent 可以感知并安全操控外部业务页面。该能力直接复用 OpenAPI 渠道与一次性令牌认证体系，无需额外部署第三方 AG-UI 网关，详见文档站 `/docs/ag-ui` 与 `/components/client-tools`。
+- **AG-UI 协同交互（Agent-User Interaction）**：基于小灵通 OpenAPI 1.2.0 的客户端工具（`clientTools`）、宿主上下文快照（`clientContext`）与 `tool-execution-awaiting-client-action` 反向调用机制，原生提供 AG-UI 风格的共享状态、前端工具调用、Merge Patch + 语义化 `collectionOps` 单点增量微调、值比对无损单步撤销与受控状态/表单桥接（`agent-client-tools` / `agent-form-demo`），让 Agent 可以感知并安全操控外部业务页面。该能力直接复用 OpenAPI 渠道与一次性令牌认证体系，无需额外部署第三方 AG-UI 网关，详见文档站 `/docs/ag-ui` 与 `/components/client-tools`。
 
 | 能力形态 | 适用场景 | 核心条目与 API |
 | --- | --- | --- |
 | **标准灵通 AI UI** | 独立智能体对话窗、全功能工作台、历史回放与目标控制 | `agent-chat`、`agent-chat-workbench`、`agent-history`、`agent-goal`、`agent-files`、`agent-sql` 等 |
-| **AG-UI 协同交互** | 将 Agent 嵌入已有业务系统，实时读取页面上下文、反向调用前端工具、对话式填写受控表单并支持确认与撤销 | `agent-client-tools`（`useAgentClientContext`、`useAgentClientTool`、`useAgentFormBridge`、`applyJsonPatch`）、`agent-form-demo` |
+| **AG-UI 协同交互** | 将 Agent 嵌入已有业务系统，实时读取页面上下文、反向调用前端工具、原子微调受控表单/大集合/筛选面板并支持无损撤销 | `agent-client-tools`（L1 `applyMergePatch` / `applyCollectionOps` / `applyUndoStep` / `evaluateNavigationGuard`、L2 `useAgentStateBridge`、L3 `useAgentFormBridge`）、`agent-form-demo` |
 
-文档站通过 GitHub Pages 部署，地址为 https://lingya-ai.github.io/xlt-agent-ui/。当前 Registry 版本为 `0.4.0`。本项目采用 [MIT 许可证](./LICENSE)；真实渠道联调需要测试地址与凭据，模拟演示不代表真实验收。
+文档站通过 GitHub Pages 部署，地址为 https://lingya-ai.github.io/xlt-agent-ui/。当前 Registry 版本为 `0.5.0`。本项目采用 [MIT 许可证](./LICENSE)；真实渠道联调需要测试地址与凭据，模拟演示不代表真实验收。
 
 ## 本地运行
 
-需要 Node.js 22+ 与 pnpm 10.30.2。SDK 固定使用 npm `@lingya-ai/agents-sdk@1.2.0`，直接执行 `pnpm install --frozen-lockfile`，无需本地 SDK 压缩包。升级变化见 docs/migration-0.4.0.md。
+需要 Node.js 22+ 与 pnpm 10.30.2。SDK 固定使用 npm `@lingya-ai/agents-sdk@1.2.0`，直接执行 `pnpm install --frozen-lockfile`，无需本地 SDK 压缩包。升级变化见 docs/migration-0.5.0.md。
 
 ```sh
 pnpm install
@@ -63,17 +63,17 @@ pnpm registry:serve
 pnpm dev
 ```
 
-文档站默认 `http://localhost:4600`，Registry 为 `http://localhost:4602/r/0.4.0/registry.json`，Vite 示例通过 `pnpm --filter @xlt/vite-example dev` 在 4601 端口启动。
+文档站默认 `http://localhost:4600`，Registry 为 `http://localhost:4602/r/0.5.0/registry.json`，Vite 示例通过 `pnpm --filter @xlt/vite-example dev` 在 4601 端口启动。
 
 文档入口为 `/docs`，核心组件目录为 `/components`，完整交互演示为 `/examples`。站点支持本地全文搜索（Ctrl/Cmd K）、明暗主题与移动导航；品牌资源复制自小灵通前端，独立构建不依赖兄弟仓库。
 
 在已初始化 shadcn 的 React 19 + Tailwind 4 宿主中安装：
 
 ```sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.4.0/agent-chat.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.0/agent-chat.json
 ```
 
-完整组合为 `agent-chat-workbench.json`；0.4.0 新增客户端工具与对话式表单协同条目 `agent-client-tools` 与 `agent-form-demo`，并同步上游最新 UI 交互（计划审批底部贴片、排队消息回填编辑、多图选区蒙版编辑等）。协议、会话、消息、输入框、审批、目标、子任务、工作区、预览、引用、SQL 等独立条目见文档站安装页。条目使用完整源码依赖闭包，基础 UI 通过固定版本的 Registry 依赖引入。
+完整组合为 `agent-chat-workbench.json`；`0.5.0` 将 AG-UI 客户端工具升级为三层正交架构（L1 纯函数原语 `state-patch` / `collection-ops` / `undo-stack` / `ui-contract`、L2 `useAgentStateBridge`、L3 `useAgentFormBridge` 默认 `ui_form_*` 前缀），支持标量 Merge Patch + 集合 `collectionOps` 原子微调与值比对单步无损撤销。协议、会话、消息、输入框、审批、目标、子任务、工作区、预览、引用、SQL 等独立条目见文档站安装页。条目使用完整源码依赖闭包，基础 UI 通过固定版本的 Registry 依赖引入。
 
 ## 接入与主题
 
@@ -91,6 +91,7 @@ pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.4.0/agent-chat.json
 - `scripts`：归集、路径转换、契约检查、源码安装及浏览器验证
 - `provenance`：前后端来源提交、文件哈希、接口快照、依赖许可证
 - `docs/contracts.md`：81 个 HTTP 操作与 WebSocket 的覆盖表
+- `docs/migration-0.5.0.md`：AG-UI 三层重构、`useAgentStateBridge`、`collectionOps`、`ui_form_*` 默认前缀与 0.5.0 升级说明
 - `docs/migration-0.4.0.md`：SDK 1.2.0、客户端工具/表单协同与 0.4.0 变更说明
 - `docs/migration-0.3.0.md`：上游同步、SDK 1.1.0 与 0.3.0 破坏性变更
 - `docs/verification.md`：本地验收结果、证据路径与待完成项

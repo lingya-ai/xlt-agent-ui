@@ -10,6 +10,61 @@ export {
   type JsonPatchResult,
 } from "./json-patch";
 export {
+  UI_TOOL_ERROR_CODES,
+  buildUiToolDescription,
+  evaluateNavigationGuard,
+  type BuildUiToolDescriptionOptions,
+  type NavigationGuardInput,
+  type NavigationGuardResult,
+  type UiToolErrorCode,
+} from "./ui-contract";
+export {
+  applyCollectionOps,
+  assertExclusiveCollectionInput,
+  createCollectionOpsSchema,
+  queryCollectionItems,
+  type AmbiguousCandidate,
+  type ApplyCollectionOpsOptions,
+  type ApplyCollectionOpsResult,
+  type CollectionChangeEntry,
+  type CollectionChangeRecord,
+  type CollectionFieldConfig,
+  type CollectionOp,
+  type CollectionOpError,
+  type CollectionQueryOptions,
+  type CollectionQueryResult,
+} from "./collection-ops";
+export {
+  applyMergePatch,
+  collectLeafPaths,
+  deepClone,
+  deepEqual,
+  deleteByFieldPath,
+  diffStateChanges,
+  flattenDirtyFields,
+  getByFieldPath,
+  guardPayloadBudget,
+  isPlainObject,
+  matchesFieldRule,
+  measureUtf8Bytes,
+  omitExcludedFields,
+  projectStateForContext,
+  setByFieldPath,
+  validateFieldPermissions,
+  type ApplyMergePatchOptions,
+  type ApplyMergePatchResult,
+  type FieldChangeRecord,
+  type FieldPermissionRules,
+} from "./state-patch";
+export {
+  StateUndoStack,
+  applyUndoStep,
+  type ApplyUndoStepOptions,
+  type StateChangeRecord,
+  type UndoStepRecord,
+  type UndoStepResult,
+} from "./undo-stack";
+export {
   CLIENT_TOOL_NAME_REGEX,
   ClientToolRegistry,
   type ClientToolExecutionMeta,
@@ -24,6 +79,12 @@ export {
   type AwaitingClientActionDispatchContext,
   type ClientToolDispatcherOptions,
 } from "./client-tool-dispatcher";
+export {
+  useAgentStateBridge,
+  type StatePatchConfirmPreview,
+  type UseAgentStateBridgeOptions,
+  type UseAgentStateBridgeResult,
+} from "./state-bridge";
 export {
   ClientToolProvider,
   useAgentClientContext,

@@ -7,7 +7,7 @@ import { useAgentFormBridge } from "../packages/registry/src/openapi/client-tool
 import { useChat } from "../packages/registry/src/ai/hooks/use-chat/use-chat";
 
 describe("OpenAPI 客户端工具端到端对话填表闭环", () => {
-  it("发消息携带 clientTools+clientContext -> 收 awaiting-client-action -> 本地填表 -> 回传 result(200) -> 收到 end", async () => {
+  it("发消息携带 ui_form_* clientTools+clientContext -> 收 awaiting-client-action(fields+collectionOps) -> 本地填表 -> 回传 result(200) -> 收到 end", async () => {
     const captured: {
       createBody?: Record<string, unknown>;
       resultBody?: Record<string, unknown>;
@@ -49,7 +49,7 @@ describe("OpenAPI 客户端工具端到端对话填表闭环", () => {
             send({
               type: "tool-execution",
               toolId: "tc-e2e-1",
-              toolName: "form_patch_fields",
+              toolName: "ui_form_patch_fields",
               status: "Running",
               action: "WRITE",
               summary: "正在填写报销单",
@@ -58,13 +58,16 @@ describe("OpenAPI 客户端工具端到端对话填表闭环", () => {
               type: "tool-execution-awaiting-client-action",
               callId: "call-e2e-1",
               toolCallId: "tc-e2e-1",
-              toolName: "form_patch_fields",
+              toolName: "ui_form_patch_fields",
               arguments: {
                 baseRevision: "rev-1",
-                ops: [
-                  { op: "replace", path: "/title", value: "北京出差报销" },
-                  { op: "replace", path: "/amount", value: 2350 },
-                ],
+                fields: {
+                  title: "北京出差报销",
+                  amount: 2350,
+                },
+                collectionOps: {
+                  items: [{ op: "update", matchLabel: "住宿", patch: { urgent: true } }],
+                },
               },
               timeoutSeconds: 60,
             });
@@ -72,7 +75,7 @@ describe("OpenAPI 客户端工具端到端对话填表闭环", () => {
             send({
               type: "tool-execution",
               toolId: "tc-e2e-1",
-              toolName: "form_patch_fields",
+              toolName: "ui_form_patch_fields",
               status: "Success",
               action: "WRITE",
               summary: "已填写完成",
@@ -81,13 +84,13 @@ describe("OpenAPI 客户端工具端到端对话填表闭环", () => {
                 specialRender: false,
                 content: {
                   callId: "call-e2e-1",
-                  toolName: "form_patch_fields",
+                  toolName: "ui_form_patch_fields",
                   outcome: "SUCCESS",
-                  summary: "已更新标题和金额",
+                  summary: "已更新标题、金额与住宿明细",
                 },
               },
             });
-            send({ type: "message", message: "已帮您填好北京出差报销 2350 元。" });
+            send({ type: "message", message: "已帮您填好北京出差报销 2350 元并将住宿标为加急。" });
             send({
               type: "end",
               executionTimeMillis: 320,
@@ -154,17 +157,35 @@ describe("OpenAPI 客户端工具端到端对话填表闭环", () => {
       },
     });
 
+    interface E2eForm {
+      title: string;
+      amount: number;
+      items: Array<{ id: string; label: string; urgent: boolean }>;
+    }
+
     const refs: {
       send?: ReturnType<typeof useChat>["handleSend"];
-      formValues: () => { title: string; amount: number };
-      bridge?: ReturnType<typeof useAgentFormBridge>;
+      formValues: () => E2eForm;
+      bridge?: ReturnType<typeof useAgentFormBridge<E2eForm>>;
     } = {
-      formValues: () => ({ title: "", amount: 0 }),
+      formValues: () => ({ title: "", amount: 0, items: [] }),
     };
 
     function Harness() {
-      const form = useForm({ defaultValues: { title: "未填写", amount: 0 } });
-      const bridge = useAgentFormBridge({ form, formName: "expense" });
+      const form = useForm<E2eForm>({
+        defaultValues: {
+          title: "未填写",
+          amount: 0,
+          items: [{ id: "hotel-1", label: "北京住宿", urgent: false }],
+        },
+      });
+      const bridge = useAgentFormBridge({
+        form,
+        formName: "expense",
+        collectionFields: {
+          items: { keyField: "id", labelFields: ["label"] },
+        },
+      });
       const chat = useChat({ httpClient: client });
       refs.send = chat.handleSend;
       refs.formValues = () => form.getValues();
@@ -179,7 +200,7 @@ describe("OpenAPI 客户端工具端到端对话填表闭环", () => {
     );
 
     await act(async () => {
-      await refs.send!({ query: "帮我填北京出差报销 2350 元" });
+      await refs.send!({ query: "帮我填北京出差报销 2350 元并把住宿改为加急" });
     });
 
     await waitFor(
@@ -191,14 +212,15 @@ describe("OpenAPI 客户端工具端到端对话填表闭环", () => {
     );
 
     expect(refs.formValues().title).toBe("北京出差报销");
+    expect(refs.formValues().items[0]?.urgent).toBe(true);
     expect(refs.bridge?.revision).toBe("rev-2");
-    expect(refs.bridge?.aiModifiedFields).toEqual(["title", "amount"]);
+    expect(refs.bridge?.aiModifiedFields).toEqual(["title", "amount", "items"]);
 
-    // 验证 createChat 请求自动携带了 clientTools 与 clientContext
+    // 验证 createChat 请求自动携带了 ui_form_* clientTools 与 clientContext
     expect(Array.isArray(captured.createBody?.clientTools)).toBe(true);
     expect((captured.createBody?.clientTools as Array<{ name: string }>).map((t) => t.name).sort()).toEqual([
-      "form_get_state",
-      "form_patch_fields",
+      "ui_form_get_state",
+      "ui_form_patch_fields",
     ]);
     expect((captured.createBody?.clientContext as { revision: string })?.revision).toBe("rev-1");
 
@@ -209,7 +231,7 @@ describe("OpenAPI 客户端工具端到端对话填表闭环", () => {
       messageId: "msg-e2e",
       status: "SUCCESS",
       output: {
-        applied: ["/title", "/amount"],
+        applied: ["title", "amount", "items"],
         currentRevision: "rev-2",
       },
     });

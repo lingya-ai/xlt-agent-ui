@@ -13,7 +13,9 @@ describe("文档内容和导航", () => {
   it("核心组件与导航地址唯一，安装使用固定版本", () => {
     expect(componentDocs).toHaveLength(10);
     expect(new Set(navigation.map(page => page.href)).size).toBe(navigation.length);
+    expect(version).toBe("0.5.0");
     expect(registryCommand("agent-chat")).toContain(`/r/${version}/agent-chat.json`);
+    expect(registryCommand("agent-client-tools")).toContain(`/r/${version}/agent-client-tools.json`);
     expect(componentDocs.every(page => page.code.includes(`import {${page.symbol}}`))).toBe(true);
   });
   it("支持正文检索、多词匹配及空结果", () => {
@@ -21,6 +23,8 @@ describe("文档内容和导航", () => {
     expect(searchPages("短期 token")[0]?.href).toContain("/docs/authentication");
     expect(searchPages("AG-UI").some(page => page.href.startsWith("/docs/ag-ui"))).toBe(true);
     expect(searchPages("AG-UI").some(page => page.href.startsWith("/components/client-tools"))).toBe(true);
+    expect(searchPages("useAgentStateBridge").some(page => page.href.startsWith("/docs/ag-ui"))).toBe(true);
+    expect(searchPages("collectionOps").some(page => page.href.startsWith("/components/client-tools"))).toBe(true);
     expect(searchPages("聊天")[0]?.href).toContain("/components/chat");
     expect(searchPages("WebSocket token").some(page => page.href.startsWith("/docs/authentication"))).toBe(true);
     expect(searchPages("zzz-no-document")).toEqual([]);

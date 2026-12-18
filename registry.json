@@ -35,7 +35,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "upstream": "shadcn/ui",
         "license": "MIT"
       },
@@ -71,7 +71,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "upstream": "shadcn/ui",
         "license": "MIT"
       },
@@ -137,8 +137,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.4.0/base-separator.json",
-        "http://localhost:4602/r/0.4.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.0/base-separator.json",
+        "http://localhost:4602/r/0.5.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -1762,6 +1762,11 @@
           "target": "@components/xlt-agent/openapi/client-tools/client-tool-registry.ts"
         },
         {
+          "path": "packages/registry/src/openapi/client-tools/collection-ops.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/collection-ops.ts"
+        },
+        {
           "path": "packages/registry/src/openapi/client-tools/hooks.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/hooks.tsx"
@@ -1775,6 +1780,26 @@
           "path": "packages/registry/src/openapi/client-tools/json-patch.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/json-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/state-bridge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/state-bridge.tsx"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/state-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/state-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/ui-contract.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/ui-contract.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/undo-stack.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/openapi/provider.tsx",
@@ -2013,7 +2038,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2064,7 +2089,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2117,7 +2142,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2165,7 +2190,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2490,6 +2515,11 @@
           "target": "@components/xlt-agent/openapi/client-tools/client-tool-registry.ts"
         },
         {
+          "path": "packages/registry/src/openapi/client-tools/collection-ops.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/collection-ops.ts"
+        },
+        {
           "path": "packages/registry/src/openapi/client-tools/hooks.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/hooks.tsx"
@@ -2503,6 +2533,26 @@
           "path": "packages/registry/src/openapi/client-tools/json-patch.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/json-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/state-bridge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/state-bridge.tsx"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/state-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/state-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/ui-contract.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/ui-contract.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/undo-stack.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/openapi/provider.tsx",
@@ -2556,7 +2606,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2609,8 +2659,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.4.0/base-separator.json",
-        "http://localhost:4602/r/0.4.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.0/base-separator.json",
+        "http://localhost:4602/r/0.5.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -3590,7 +3640,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -3636,7 +3686,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.4.0/base-separator.json"
+        "http://localhost:4602/r/0.5.0/base-separator.json"
       ],
       "files": [
         {
@@ -4466,7 +4516,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -4500,7 +4550,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.4.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -4840,7 +4890,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -4881,7 +4931,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.4.0/base-separator.json"
+        "http://localhost:4602/r/0.5.0/base-separator.json"
       ],
       "files": [
         {
@@ -5306,7 +5356,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -5342,8 +5392,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.4.0/base-separator.json",
-        "http://localhost:4602/r/0.4.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.0/base-separator.json",
+        "http://localhost:4602/r/0.5.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -5622,6 +5672,11 @@
           "target": "@components/xlt-agent/openapi/client-tools/client-tool-registry.ts"
         },
         {
+          "path": "packages/registry/src/openapi/client-tools/collection-ops.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/collection-ops.ts"
+        },
+        {
           "path": "packages/registry/src/openapi/client-tools/hooks.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/hooks.tsx"
@@ -5635,6 +5690,26 @@
           "path": "packages/registry/src/openapi/client-tools/json-patch.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/json-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/state-bridge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/state-bridge.tsx"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/state-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/state-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/ui-contract.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/ui-contract.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/undo-stack.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/openapi/provider.tsx",
@@ -5738,7 +5813,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -5773,8 +5848,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.4.0/base-separator.json",
-        "http://localhost:4602/r/0.4.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.0/base-separator.json",
+        "http://localhost:4602/r/0.5.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -6094,7 +6169,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -6316,7 +6391,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -6369,8 +6444,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.4.0/base-separator.json",
-        "http://localhost:4602/r/0.4.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.0/base-separator.json",
+        "http://localhost:4602/r/0.5.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -7375,7 +7450,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -7431,8 +7506,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.4.0/base-separator.json",
-        "http://localhost:4602/r/0.4.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.0/base-separator.json",
+        "http://localhost:4602/r/0.5.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -8517,7 +8592,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -9010,7 +9085,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -9039,7 +9114,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.4.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -9184,7 +9259,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -9215,7 +9290,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.4.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -9625,7 +9700,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -9688,8 +9763,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.4.0/base-separator.json",
-        "http://localhost:4602/r/0.4.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.0/base-separator.json",
+        "http://localhost:4602/r/0.5.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -10938,6 +11013,11 @@
           "target": "@components/xlt-agent/openapi/client-tools/client-tool-registry.ts"
         },
         {
+          "path": "packages/registry/src/openapi/client-tools/collection-ops.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/collection-ops.ts"
+        },
+        {
           "path": "packages/registry/src/openapi/client-tools/hooks.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/hooks.tsx"
@@ -10951,6 +11031,26 @@
           "path": "packages/registry/src/openapi/client-tools/json-patch.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/json-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/state-bridge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/state-bridge.tsx"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/state-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/state-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/ui-contract.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/ui-contract.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/undo-stack.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/openapi/client.ts",
@@ -11194,7 +11294,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -11265,8 +11365,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.4.0/base-separator.json",
-        "http://localhost:4602/r/0.4.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.0/base-separator.json",
+        "http://localhost:4602/r/0.5.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -12865,6 +12965,11 @@
           "target": "@components/xlt-agent/openapi/client-tools/client-tool-registry.ts"
         },
         {
+          "path": "packages/registry/src/openapi/client-tools/collection-ops.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/collection-ops.ts"
+        },
+        {
           "path": "packages/registry/src/openapi/client-tools/hooks.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/hooks.tsx"
@@ -12878,6 +12983,26 @@
           "path": "packages/registry/src/openapi/client-tools/json-patch.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/json-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/state-bridge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/state-bridge.tsx"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/state-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/state-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/ui-contract.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/ui-contract.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/undo-stack.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/openapi/provider.tsx",
@@ -13121,7 +13246,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -13179,8 +13304,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.4.0/base-separator.json",
-        "http://localhost:4602/r/0.4.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.0/base-separator.json",
+        "http://localhost:4602/r/0.5.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -14154,6 +14279,11 @@
           "target": "@components/xlt-agent/openapi/client-tools/client-tool-registry.ts"
         },
         {
+          "path": "packages/registry/src/openapi/client-tools/collection-ops.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/collection-ops.ts"
+        },
+        {
           "path": "packages/registry/src/openapi/client-tools/hooks.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/hooks.tsx"
@@ -14167,6 +14297,26 @@
           "path": "packages/registry/src/openapi/client-tools/json-patch.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/json-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/state-bridge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/state-bridge.tsx"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/state-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/state-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/ui-contract.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/ui-contract.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/undo-stack.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/openapi/provider.tsx",
@@ -14360,7 +14510,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -14399,8 +14549,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.4.0/base-separator.json",
-        "http://localhost:4602/r/0.4.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.0/base-separator.json",
+        "http://localhost:4602/r/0.5.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -14855,7 +15005,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -15035,7 +15185,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -15323,7 +15473,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -15357,6 +15507,11 @@
           "target": "@components/xlt-agent/openapi/client-tools/client-tool-registry.ts"
         },
         {
+          "path": "packages/registry/src/openapi/client-tools/collection-ops.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/collection-ops.ts"
+        },
+        {
           "path": "packages/registry/src/openapi/client-tools/hooks.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/hooks.tsx"
@@ -15370,6 +15525,26 @@
           "path": "packages/registry/src/openapi/client-tools/json-patch.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/json-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/state-bridge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/state-bridge.tsx"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/state-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/state-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/ui-contract.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/ui-contract.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/undo-stack.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/styles/agent.css",
@@ -15403,7 +15578,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -15466,8 +15641,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.4.0/base-separator.json",
-        "http://localhost:4602/r/0.4.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.0/base-separator.json",
+        "http://localhost:4602/r/0.5.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -16731,6 +16906,11 @@
           "target": "@components/xlt-agent/openapi/client-tools/client-tool-registry.ts"
         },
         {
+          "path": "packages/registry/src/openapi/client-tools/collection-ops.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/collection-ops.ts"
+        },
+        {
           "path": "packages/registry/src/openapi/client-tools/hooks.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/hooks.tsx"
@@ -16744,6 +16924,26 @@
           "path": "packages/registry/src/openapi/client-tools/json-patch.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/json-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/state-bridge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/state-bridge.tsx"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/state-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/state-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/ui-contract.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/ui-contract.ts"
+        },
+        {
+          "path": "packages/registry/src/openapi/client-tools/undo-stack.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/openapi/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/openapi/provider.tsx",
@@ -16982,7 +17182,7 @@
         }
       ],
       "meta": {
-        "version": "0.4.0",
+        "version": "0.5.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
