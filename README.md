@@ -38,7 +38,7 @@
 本项目同时支持两类接入形态：
 
 - **标准灵通 AI UI**：开箱即用的对话与工作台组件（`AgentChat`、`AgentChatWorkbench`、会话目录、流式消息与工具过程、计划审批、目标模式、定时日程、语音输入、子代理、异步任务、文件预览、SQL 图表与知识引用等）。
-- **AG-UI 协同交互（Agent-User Interaction）**：基于小灵通 OpenAPI 1.2.0 的客户端工具（`clientTools`）、宿主上下文快照（`clientContext`）与 `tool-execution-awaiting-client-action` 反向调用机制，原生提供 AG-UI 风格的共享状态、前端工具调用、Merge Patch + 语义化 `collectionOps` 单点增量微调、值比对无损单步撤销与受控状态/表单桥接（`agent-client-tools` / `agent-form-demo`），让 Agent 可以感知并安全操控外部业务页面。该能力直接复用 OpenAPI 渠道与一次性令牌认证体系，无需额外部署第三方 AG-UI 网关，详见文档站 `/docs/ag-ui` 与 `/components/client-tools`。
+- **AG-UI 协同交互（Agent-User Interaction）**：基于小灵通 OpenAPI 1.2.0 的客户端工具（`clientTools`）、宿主上下文快照（`clientContext`）与 `tool-execution-awaiting-client-action` 反向调用机制，原生提供 AG-UI 风格的共享状态、前端工具调用、Merge Patch + 语义化 `collectionOps` 单点增量微调、值比对无损单步撤销与受控状态/表单桥接（`agent-client-tools` / `agent-form-demo`），让 Agent 可以感知并安全操控外部业务页面。该能力直接复用 OpenAPI 渠道与一次性令牌认证体系，无需额外部署第三方 AG-UI 网关，完整协议、三层架构、错误码与安全说明见 [docs/ag-ui.md](./docs/ag-ui.md) 及文档站 `/docs/ag-ui`、`/components/client-tools`。
 
 | 能力形态 | 适用场景 | 核心条目与 API |
 | --- | --- | --- |
@@ -90,6 +90,7 @@ pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-chat.json
 - `apps/vite-example`：独立 Vite 接入示例
 - `scripts`：归集、路径转换、契约检查、源码安装及浏览器验证
 - `provenance`：前后端来源提交、文件哈希、接口快照、依赖许可证
+- `docs/ag-ui.md`：AG-UI 协同交互完整能力说明（协议时序、三层正交架构、`collectionOps`、并发隔离、无损撤销、导航守卫与错误码）
 - `docs/contracts.md`：81 个 HTTP 操作与 WebSocket 的覆盖表
 - `docs/migration-0.5.0.md`：AG-UI 三层重构、`useAgentStateBridge`、`collectionOps`、`ui_form_*` 默认前缀与 0.5.0 升级说明
 - `docs/migration-0.4.0.md`：SDK 1.2.0、客户端工具/表单协同与 0.4.0 变更说明

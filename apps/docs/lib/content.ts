@@ -8,7 +8,12 @@ export function registryCommand(item: string) {
 export const basePath = process.env.NEXT_PUBLIC_DOCS_BASE_PATH ?? "";
 export function assetPath(path: string) { return `${basePath}${path}`; }
 export type Heading = {id: string; title: string};
-export type ContentBlock = {kind: "text" | "code"; value: string; language?: string};
+export type ContentBlock =
+  | {kind: "text"; value: string}
+  | {kind: "code"; value: string; language?: string}
+  | {kind: "heading"; value: string}
+  | {kind: "list"; items: string[]; value: string}
+  | {kind: "table"; headers: string[]; rows: string[][]; value: string};
 export type Chapter = Heading & {blocks: ContentBlock[]};
 export type PageEntry = {href: string; title: string; description: string; group: string; chapters: Chapter[]};
 
@@ -17,7 +22,16 @@ const summaries: Record<string, [string, string, string[]]> = {
   installation: ["开始使用", "按需安装源码条目，控制依赖与集成范围。", ["源码分发方式", "可选能力与组合", "安装与升级"]],
   authentication: ["接入指南", "在服务端签名，在浏览器中获取新的单次使用令牌。", ["服务端签名", "令牌与流式传输", "跨域和安全约束"]],
   goal: ["接入指南", "理解目标创建、版本控制和完整生命周期。", ["目标能力", "控制与冲突处理", "组件与历史"]],
-  "ag-ui": ["接入指南", "在标准灵通 AI UI 之外，通过客户端工具与宿主共享状态实现 AG-UI 协同交互。", ["双模式定位与协议边界", "安装与核心 Hook", "安全约束与恢复机制"]],
+  "ag-ui": ["接入指南", "详尽了解 AG-UI 协同交互协议、三层正交架构、大集合增量操作、并发隔离、无损撤销与安全恢复机制。", [
+    "双模式定位与协议链路",
+    "三层正交架构与安装",
+    "自定义工具与共享上下文",
+    "L2 通用状态桥接",
+    "L3 表单适配与 collectionOps",
+    "并发隔离、人机确认与撤销",
+    "L1 原语、导航守卫与错误码",
+    "安全约束、模式互斥与恢复",
+  ]],
   components: ["接入指南", "核对组件能力、安装条目与后端路由。", ["组件与协议边界", "恢复与授权", "契约覆盖"]],
   theme: ["接入指南", "使用宿主语义令牌，适配明暗主题和浏览器。", ["语义主题", "布局与高度", "Chromium 102 兼容"]],
   i18n: ["接入指南", "切换中英文并按需覆盖组件文案。", ["语言与文案覆盖", "字典与插值"]],
@@ -26,14 +40,55 @@ const summaries: Record<string, [string, string, string[]]> = {
 };
 const chapterStarts: Record<string, number[]> = {
   "quick-start": [0, 1, 6], authentication: [0, 4, 6], installation: [0, 2, 5],
-  goal: [0, 2, 4], "ag-ui": [0, 2, 6], components: [0, 4, 6], theme: [0, 2, 3], i18n: [0, 2],
+  goal: [0, 2, 4], "ag-ui": [0, 7, 14, 20, 28, 37, 46, 53], components: [0, 4, 6], theme: [0, 2, 3], i18n: [0, 2],
   versions: [0, 1, 3], maintenance: [0, 1, 3],
 };
+
+function splitTableRow(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  const cells: string[] = [];
+  let current = "";
+  let inCode = false;
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const ch = trimmed[i]!;
+    if (ch === "\\" && trimmed[i + 1] === "|") {
+      current += "|";
+      i += 1;
+      continue;
+    }
+    if (ch === "`") {
+      inCode = !inCode;
+      current += ch;
+      continue;
+    }
+    if (ch === "|" && !inCode) {
+      cells.push(current.trim());
+      current = "";
+      continue;
+    }
+    current += ch;
+  }
+  cells.push(current.trim());
+  return cells;
+}
 
 export function parseBlocks(body: string): ContentBlock[] {
   return body.split(/(```[\s\S]*?```)/g).flatMap<ContentBlock>(part => {
     if (part.startsWith("```")) return [{kind: "code" as const, language: part.match(/^```([^\n]*)/)?.[1]?.trim() ?? "text", value: part.replace(/^```[^\n]*\n/, "").replace(/```$/, "").trimEnd()}];
-    return part.split(/\n\s*\n/).filter(value => value.trim()).map(value => ({kind: "text" as const, value: value.trim()}));
+    return part.split(/\n\s*\n/).filter(value => value.trim()).map((raw): ContentBlock => {
+      const value = raw.trim();
+      if (value.startsWith("### ")) return {kind: "heading", value: value.slice(4).trim()};
+      const lines = value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      if (lines.length > 0 && lines.every(line => line.startsWith("- "))) {
+        return {kind: "list", items: lines.map(line => line.slice(2).trim()), value};
+      }
+      if (lines.length >= 2 && lines[0]!.startsWith("|") && /^\|[\s:-]+(?:\|[\s:-]+)*\|?$/.test(lines[1]!)) {
+        const headers = splitTableRow(lines[0]!);
+        const rows = lines.slice(2).map(splitTableRow);
+        return {kind: "table", headers, rows, value};
+      }
+      return {kind: "text", value};
+    });
   });
 }
 
@@ -60,7 +115,21 @@ const definitions = [
   {slug: "schedules", title: "定时日程", symbol: "AgentsChatConversationSchedules", item: "agent-schedules", path: "ai/agents/agents-chat-conversation-schedules", description: "查看并管理当前会话的定时日程、暂停与触发记录。", props: [["无 props", "—", "从 AgentProvider 读取会话与渠道配置。"]], note: "需要在 AgentProvider 内渲染。日程控制面由 SDK 的 conversations 分组提供，写操作携带 expectedRevision；到点触发会以内部指令回到会话。"},
   {slug: "voice", title: "语音输入", symbol: "VoiceInputButton", item: "agent-voice", path: "ai/components/voice-input-button", description: "发送位的语音入口，进入录音态后由输入框完成录音与转写。", props: [["label", "string", "必填，无障碍标签与悬浮提示。"], ["disabled", "boolean", "能力未就绪或当前不可执行。"], ["onClick", "() => void", "必填，进入录音态。"]], note: "转写走 SDK 的 transcribeSpeech；需要宿主提供麦克风权限与附件上传能力。完整语音交互见 agent-composer 的 enableSpeech。"},
   {slug: "workspace-history", title: "文件版本历史", symbol: "WorkspaceFileHistorySheet", item: "agent-workspace-history", path: "ai/agents/workspace-file-history-sheet", description: "按路径查看工作区文件的历史版本并打开预览。", props: [["open", "boolean", "必填，抽屉开关。"], ["onOpenChange", "(open: boolean) => void", "必填，开关回调。"], ["conversationId", "string", "所属会话，缺省时不发起请求。"], ["relativePath", "string", "工作区相对路径，缺省时不发起请求。"], ["fileName", "string", "展示用文件名。"], ["onOpenVersion", "(version) => void", "必填，打开某个历史版本。"]] , note: "分页查询走 SDK 的 workspace.listWorkspaceFileVersions。删除版本没有 fileId，不会触发 onOpenVersion。"},
-  {slug: "client-tools", title: "AG-UI 客户端工具与填表", symbol: "useAgentFormBridge", item: "agent-client-tools", path: "openapi/client-tools", description: "AG-UI 协同交互核心条目：提供 L1 纯函数原语、L2 useAgentStateBridge 与 L3 useAgentFormBridge，支持 Merge Patch、集合 collectionOps 与无损撤销。", props: [["form", "UseFormReturn<T>", "必填，react-hook-form 实例（非表单受控状态可直接改用 useAgentStateBridge）。"], ["formName", "string", "必填，表单标识。"], ["toolPrefix", "string", "可选，工具名前缀，0.5.0 起默认 \"ui_form\"（注册 ui_form_get_state 与 ui_form_patch_fields；传 \"form\" 兼容 0.4.0）。"], ["collectionFields", "Record<string, CollectionFieldConfig>", "可选，大集合字段配置，启用单点 collectionOps、超限摘要投影与内存态分页检索。"], ["zodSchema", "ZodTypeAny", "可选，应用修改前的校验 Schema，错误自动回传给模型纠偏。"], ["excludeFields", "string[]", "敏感字段黑名单，禁止进入上下文快照、候选与写入。"], ["readOnlyFields", "string[]", "只读字段列表，对 AI 可见但禁止修改。"], ["confirmBeforeApply", "(preview) => boolean | Promise<boolean>", "可选写入前确认回调，返回 false 时上报 REJECTED。"]], note: "需放置在 AgentProvider 内。默认注册 ui_form_get_state 与 ui_form_patch_fields，支持标量 Merge Patch 与集合 collectionOps 单次原子修改，以及值比对驱动的单步无损撤销（undoLastAiPatch 跳过用户二次手改）。断线重连和页面刷新回放会自动先查询 /client-tool/{callId}/status 校验 pending=true；计划模式下自动屏蔽写类客户端工具。"},
+  {slug: "client-tools", title: "AG-UI 客户端工具与填表", symbol: "useAgentFormBridge", item: "agent-client-tools", path: "openapi/client-tools", description: "AG-UI 协同交互核心条目：提供 L1 纯函数原语、L2 useAgentStateBridge、L3 useAgentFormBridge 与底层自定义工具 Hook，支持标量 Merge Patch、大集合 collectionOps、并发隔离与无损单步撤销。", props: [
+    ["form", "UseFormReturn<T>", "必填，react-hook-form 实例（非表单受控状态可直接改用 L2 useAgentStateBridge）。"],
+    ["formName", "string", "必填，表单业务标识，写入上下文摘要与 composite 修订号前缀。"],
+    ["toolPrefix", "string", "可选，工具名前缀，0.5.0 起默认 \"ui_form\"（注册 ui_form_get_state 与 ui_form_patch_fields；传 \"form\" 兼容 0.4.0）。"],
+    ["summary", "string", "可选，表单语义说明，写入上下文摘要与工具描述帮助模型理解业务边界。"],
+    ["fieldSchema", "Record<string, unknown>", "可选，字段级 JSON Schema（若含 properties 将挂入 fields.properties 辅助模型准确传参）。"],
+    ["collectionFields", "Record<string, CollectionFieldConfig>", "可选，大集合字段配置（keyField、labelFields、allowFuzzyRemove、maxInlineItems、summaryFields 等），启用单点 collectionOps、超限摘要投影与内存态分页检索。"],
+    ["zodSchema", "ZodTypeAny", "可选，写入前整表 Zod 校验，错误自动以 validationErrors 回传模型纠偏。"],
+    ["excludeFields", "string[]", "敏感字段黑名单（支持嵌套路径与 items.*.secret 通配），禁止进入上下文、检索候选与写入。"],
+    ["readOnlyFields", "string[]", "只读字段列表，对 AI 可见但禁止修改，mergeMode=\"replace\" 时自动保留原值。"],
+    ["allowedFields", "string[]", "可选写入白名单；设置后仅允许修改列表命中的字段路径。"],
+    ["initialState", "Partial<T>", "可选，mergeMode=\"replace\" 时的重置基线（缺省自动取 form.formState.defaultValues）。"],
+    ["enabled", "boolean", "是否启用上下文与工具注册，默认 true。"],
+    ["confirmBeforeApply", "(preview) => boolean | Promise<boolean>", "可选写入前人工确认回调（preview 含 fields、unsetFields、collectionOps、mergeMode、ops、reason、meta），返回 false 时立即上报 REJECTED。"],
+  ], note: "需放置在 AgentProvider 内。返回 { revision, aiModifiedFields, clearAiHighlights, canUndo, undoLastAiPatch, forceUndoLastAiPatch, history }。默认注册只读 ui_form_get_state 与写入 ui_form_patch_fields，支持标量 Merge Patch 与大集合 collectionOps 单次原子修改，以及值比对驱动的单步无损撤销（undoLastAiPatch 跳过用户二次手改）。断线重连和页面刷新回放会自动先查询 GET /client-tool/{callId}/status 校验 pending=true；planMode 自动屏蔽写类工具，goalMode 与 STEER 自动省略客户端工具。完整协议与三层架构说明见 /docs/ag-ui。"},
 ];
 export const componentDocs: ComponentDoc[] = definitions.map(def => {
   const common = `"use client";\nimport {${def.symbol}} from "@/components/xlt-agent/${def.path}";\n`;
