@@ -178,6 +178,9 @@ export type UseChatOptions = {
   /** 固定聊天回复传输协议；未提供时读取浏览器本地偏好。 */
   streamTransport?: ChatStreamTransport;
 
+  /** 是否启用 SSE 流健康探测（`/chat/stream-probe`）；默认 true。 */
+  enableStreamProbe?: boolean;
+
   /**
    * 提示词变量配置
    */

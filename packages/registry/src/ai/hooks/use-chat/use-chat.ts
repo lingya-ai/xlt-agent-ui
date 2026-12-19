@@ -164,6 +164,7 @@ export const useChat = ({
   conversationId: defaultConversationId,
   promptVariablesConfig,
   streamTransport: configuredStreamTransport,
+  enableStreamProbe = true,
   defaultStreamCallbacks,
 }: UseChatOptions): UseChatReturn => {
   const defaultStreamCallbacksRef = useRef(defaultStreamCallbacks);
@@ -201,6 +202,7 @@ export const useChat = ({
   } = useChatMessages({
     httpClient,
     streamTransport,
+    enableStreamProbe,
   });
   const streamStatus = resolveChatStreamStatus({
     recoveryState: findLatestChatStreamRecoveryState(chatList),
@@ -985,20 +987,41 @@ export const useChat = ({
       const query = !!data?.query ? getIntroduction(data.query) : undefined;
 
       const existingCid = options.conversationId ?? conversationIdRef.current;
-      const {conversationId: _requestedConversationId, ...fields} = data ?? {};
+      const {conversationId: _requestedConversationId, ...rawFields} = data ?? {};
+      const isSteerRequest = (rawFields as { placement?: unknown }).placement === "STEER";
+      const isGoalMode = rawFields.goalMode === true;
+      const isPlanMode = rawFields.planMode === true;
       const resolvedClientInteraction =
-        resolveClientInteractionRef.current?.({
-          planMode: fields.planMode ?? undefined,
-          goalMode: fields.goalMode ?? undefined,
-        });
+        !isSteerRequest && !isGoalMode
+          ? resolveClientInteractionRef.current?.({
+              planMode: isPlanMode,
+              goalMode: isGoalMode,
+            })
+          : undefined;
+      const resolvedTools = resolvedClientInteraction?.clientTools?.filter(
+        (tool) => (!isPlanMode ? true : tool.readOnly === true),
+      );
+      const {
+        clientTools: explicitClientTools,
+        clientContext: explicitClientContext,
+        ...restFields
+      } = rawFields;
+      const filteredExplicitTools =
+        !isSteerRequest && !isGoalMode
+          ? explicitClientTools?.filter((tool) => (!isPlanMode ? true : tool.readOnly === true))
+          : undefined;
+      const effectiveClientTools =
+        filteredExplicitTools && filteredExplicitTools.length > 0
+          ? filteredExplicitTools
+          : resolvedTools;
+      const effectiveClientContext =
+        !isSteerRequest && !isGoalMode
+          ? explicitClientContext ?? resolvedClientInteraction?.clientContext ?? undefined
+          : undefined;
       const input = {
-        ...(resolvedClientInteraction?.clientTools?.length
-          ? { clientTools: resolvedClientInteraction.clientTools }
-          : {}),
-        ...(resolvedClientInteraction?.clientContext
-          ? { clientContext: resolvedClientInteraction.clientContext }
-          : {}),
-        ...fields,
+        ...restFields,
+        ...(effectiveClientTools?.length ? { clientTools: effectiveClientTools } : {}),
+        ...(effectiveClientContext ? { clientContext: effectiveClientContext } : {}),
         query: query ?? "",
       };
       const submission = existingCid

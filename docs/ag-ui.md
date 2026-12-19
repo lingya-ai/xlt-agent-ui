@@ -2,7 +2,7 @@
 
 除标准的灵通 AI 对话与工作台 UI（`AgentChat`、`AgentChatWorkbench`、会话目录、目标模式、审批、定时日程、语音、文件预览与 SQL 图表）外，XLT Agent UI 原生支持 **AG-UI（Agent-User Interaction）** 协同交互模式。它让 Agent 不再局限于独立聊天窗，而是可以实时读取外部业务页面的内存态，并在受控边界内反向调用前端工具，安全地操控受控表单、大列表集合、筛选工作台、抽屉或业务路由。
 
-本文档对应源码位于 [`packages/registry/src/openapi/client-tools/`](../packages/registry/src/openapi/client-tools/index.ts)，在线文档入口为 `/docs/ag-ui`，组件参数与交互演示入口为 `/components/client-tools`。
+本文档对应核心实现位于 [`packages/registry/src/ai/client-tools/`](../packages/registry/src/ai/client-tools/state-bridge.tsx) 与 [`packages/registry/src/ai/lib/json-patch.ts`](../packages/registry/src/ai/lib/json-patch.ts)（通过 [`packages/registry/src/openapi/client-tools/index.ts`](../packages/registry/src/openapi/client-tools/index.ts) 保持统一公开导出），在线文档入口为 `/docs/ag-ui`，组件参数与交互演示入口为 `/components/client-tools`。
 
 ---
 
@@ -64,9 +64,9 @@ sequenceDiagram
 `agent-client-tools` 受重型依赖门禁守护，不会隐式引入 PDF、Office 或 ECharts：
 
 ```sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-client-tools.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.6.0/agent-client-tools.json
 # 可选：安装本地模拟的 AG-UI 对话式填表与筛选演示
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-form-demo.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.6.0/agent-form-demo.json
 ```
 
 `AgentProvider` 已内置挂载 `ClientToolProvider`、`ClientToolRegistry` 与 `ClientToolDispatcher`，并暴露两个可选属性用于跨子树共享或审计监控：
@@ -81,13 +81,14 @@ pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-form-demo.json
 ### `useAgentClientContext`
 
 - **签名**：`useAgentClientContext({ id?, enabled = true, getContext })`
-- **稳定引用**：`getContext` 通过 ref 保持最新，不会因为状态刷新导致频繁反注册/重注册，StrictMode 下采用内部令牌防误删。
-- **元数据规范化**：`type` 匹配 `/^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/`（≤ 32 字符，非法时回落 `"host"`），`revision` ≤ 64 字符，`summary` ≤ 1000 字符。
+- **稳定引用与优雅降级**：`getContext` 通过 ref 保持最新，不会因为状态刷新导致频繁反注册/重注册，StrictMode 下采用内部令牌防误删；底层使用 `useOptionalClientToolRegistry()`，在未包裹 `AgentProvider` / `ClientToolProvider` 时静默跳过不抛错。
+- **元数据规范化与 28 KiB 预算**：`type` 匹配 `/^[a-zA-Z0-9._-]{1,32}$/`（≤ 32 字符，非法时回落 `"host"`），`revision` ≤ 64 字符，`summary` ≤ 1000 字符，并对 `state` 统一执行 `guardPayloadBudget`（28 KiB UTF-8）兜底。
 - **多上下文 `composite` 聚合**：同一页面同时挂载多个上下文时，自动聚合为 `type: "composite"`，`revision` 拼接为 `ctxId1:rev-2|ctxId2:rev-5`，并在 `state` 中保留全部子状态。
 
 ### `useAgentClientTool`
 
-- **签名**：`useAgentClientTool({ name, description, inputSchema, readOnly = false, timeoutSeconds = 60, enabled = true, handler })`
+- **签名**：`useAgentClientTool({ name, description, inputSchema, readOnly = false, timeoutSeconds = 60, enabled = true, authorize?, handler })`
+- **实时权限判定（`authorize`）**：支持返回 `boolean` 或 `{ allowed: boolean; reason?: string }`。`ClientToolRegistry` 在组装 `clientTools` 时自动剔除无权工具（最小暴露），`ClientToolDispatcher` 在调度执行前二次复核（防 TOCTOU，撤权时直接上报 `REJECTED` + `code: "permission_denied"`）。
 - **命名与 Schema 约束**：`name` 必须满足 `CLIENT_TOOL_NAME_REGEX`（`/^[a-zA-Z][a-zA-Z0-9_-]{0,55}$/`，字母开头，长度 1~56），与后端 `ClientToolNaming` 严格一致；推荐使用 `ui_` 前缀。`description` 长度为 `1–1024` 字符；`inputSchema` 根节点必须为 `type: "object"`、单工具序列化 `<= 16 KiB` 且 JSON 容器（Object/Array）嵌套深度 `<= 24` 层（基本类型叶子不计为嵌套层）；`timeoutSeconds` 范围为 `5–300` 秒（默认 `60` 秒）。
 - **回调参数**：`handler(args, meta)` 中 `meta` 提供 `callId`、`toolCallId`、`conversationId`、`messageId` 与 `signal`。
 - **返回值**：`{ status?: "SUCCESS" | "ERROR" | "REJECTED", output?: Record<string, unknown> | null, errorMessage?: string | null, updatedContext?: ClientContextInput | null }`；未传 `updatedContext` 时调度器自动重新采集当前注册表快照。
@@ -108,6 +109,7 @@ pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-form-demo.json
 ### 核心参数与返回值
 
 - **状态源对接**：`stateName`、`contextType = "state"`、`toolPrefix = "ui_state"`、`state?`（受控值）、`getState`、`applyState(nextState, meta)`、`subscribe?`（如 Zustand `store.subscribe`）。
+- **读写分离与实时鉴权**：支持 `readOnly = false`、`authorize?`、`authorizeRead?` 与 `authorizeWrite?`；只读模式或无写权时不注册写工具 `${toolPrefix}_patch_fields`，已注册时绑定实时 `authorize` 防 TOCTOU。
 - **合并基线**：`initialState?` / `getInitialState?`、`defaultMergeMode = "merge"`。`mergeMode: "replace"` 基于初始状态重设可写字段，自动保留 `readOnlyFields` 与 `excludeFields` 的当前值。
 - **返回值**：`{ revision, aiModifiedFields, clearAiHighlights, canUndo, undoLastAiPatch, forceUndoLastAiPatch, history }`。
 - **关键不变量**：`patchHandler` 直接基于本次预演通过的 `working` 对象构造 `updatedContext`，彻底规避 React `useState` 异步重渲染导致的陈旧回读死循环。
@@ -187,17 +189,19 @@ pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-form-demo.json
 | `exclusive_params` | 同一集合字段同时在 `fields` / `ops` 与 `collectionOps` 中传入 | `currentRevision` | 改用单一方式（推荐仅使用 `collectionOps`）重试。 |
 | `forbidden_field` | 写入 `excludeFields`、`readOnlyFields`、白名单外字段或原型污染键 | `forbiddenFields`、`currentRevision` | 移除受保护字段，仅提交允许修改的字段。 |
 | `payload_too_large` | 状态或工具输出超过 28 KiB 字节预算 | 截断元数据与提示 | 改用 `*_get_state` 指定 `fields` 或集合分页检索。 |
+| `permission_denied` | `ClientToolDispatcher` 调度前复核 `authorize()` 失败（防 TOCTOU 越权） | `rejected: true`、`toolName`、`reason`（`status: "REJECTED"`） | 向用户说明权限不足或已被撤销，终止重复写调用。 |
 
 ---
 
 ## 8. 协议安全约束、模式互斥与断线恢复
 
-### `ClientToolDispatcher` 四条不变量
+### `ClientToolDispatcher` 五条不变量
 
 1. **`callId` 幂等去重**：维护执行中集合与最多 500 条已结算记录，同页签内同一 `callId` 绝不重复执行；网络中断或取消时不标记 settled，支持重连后恢复。
 2. **重连/回放前置确认**：`isReplayOrReconnect === true` 时必先请求 `GET /client-tool/{callId}/status` 确认 `pending === true`；过期事件直接标记 `SKIPPED_STALE` 并跳过本地执行，绝不覆盖用户最新输入。
-3. **异常必回传**：工具未注册、组件已卸载、`handler` 抛错或用户拒绝一律回传 `ERROR` / `REJECTED`，立即唤醒服务端避免空等 60s 超时。
-4. **一次性令牌安全**：状态查询与结果回传每次均通过 `AgentsClient` 签发新的单次 `X-OpenAPI-Token`，不缓存或复用令牌。
+3. **调度前二次权限复核（防 TOCTOU）**：执行 `handler` 前再次复核 `registered.authorize()`；若会话期间权限被撤销或鉴权抛错，拒绝本地执行并立即回传 `REJECTED` + `code: "permission_denied"`。
+4. **异常必回传**：工具未注册、组件已卸载、鉴权拒绝、`handler` 抛错或用户拒绝一律回传 `ERROR` / `REJECTED`，立即唤醒服务端避免空等 60s 超时。
+5. **一次性令牌安全与传输解耦**：支持显式注入 `fetchStatus` / `submitResult` 回调或默认走 `client.interactions.*`，每次请求均签发新的单次 `X-OpenAPI-Token`，不缓存或复用令牌；对一次性令牌签发频次敏感的宿主可在 `AgentProvider` 传入 `options={{ enableStreamProbe: false }}` 关闭 `/chat/stream-probe` 探针。
 
 ### 对话模式自动过滤
 

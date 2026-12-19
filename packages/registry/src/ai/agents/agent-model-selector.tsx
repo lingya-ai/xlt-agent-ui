@@ -16,7 +16,11 @@ import {
 import {Popover, PopoverContent, PopoverTrigger} from '../../ui/components/popover'
 
 
-import {getDefaultModelSelectionKey} from "../hooks/use-chat/use-agents-config"
+import {
+  getDefaultModelSelectionKey,
+  type ChatModelConfigWithThinking,
+} from "../hooks/use-chat/use-agents-config"
+import type {ThinkingCapabilityConfig} from "../lib/thinking"
 import {useAiChatConfigContext} from "./config"
 
 // ============ Types ============
@@ -33,6 +37,8 @@ export interface CascaderOption {
   maker?: string
   /** 是否支持思考模式（用于回传给父组件） */
   thinkingMode?: boolean
+  /** 思考能力与等级配置 */
+  thinkingConfig?: Partial<ThinkingCapabilityConfig> | null
 }
 
 /** 级联选择器分组 */
@@ -53,6 +59,8 @@ export interface SelectedModel {
   model: string
   /** 是否支持思考模式 */
   thinkingMode: boolean
+  /** 思考能力与等级配置 */
+  thinkingConfig?: Partial<ThinkingCapabilityConfig> | null
 }
 
 /** 受控两步级联模型选择器属性 */
@@ -311,13 +319,17 @@ export function AgentModelSelector({
     config.modelConfig.modelKeyGroups.map((group) => ({
       id: group.keyGroupId,
       label: group.keyGroupName,
-      options: group.models.map((m) => ({
-        value: m.modelName,
-        label: m.modelLabel || m.modelName,
-        description: m.modelDescription,
-        maker: m.maker,
-        thinkingMode: m.thinkingMode,
-      })),
+      options: group.models.map((rawModel) => {
+        const m = rawModel as ChatModelConfigWithThinking
+        return {
+          value: m.modelName,
+          label: m.modelLabel || m.modelName,
+          description: m.modelDescription,
+          maker: m.maker,
+          thinkingMode: m.thinkingMode,
+          thinkingConfig: m.thinkingConfig ?? null,
+        }
+      }),
     })),
     [config],
   )
@@ -370,6 +382,7 @@ export function AgentModelSelector({
       keyGroupId: Number(targetGroup.id),
       model: targetOption.value,
       thinkingMode: Boolean(targetOption.thinkingMode),
+      thinkingConfig: targetOption.thinkingConfig ?? null,
     })
     initializedDefaultModelRef.current = defaultModelSelectionKey
   }, [defaultModelConfig, defaultModelSelectionKey, groups, onModelChange])
@@ -382,6 +395,7 @@ export function AgentModelSelector({
         keyGroupId: Number(groupId),
         model: option.value,
         thinkingMode: Boolean(option.thinkingMode),
+        thinkingConfig: option.thinkingConfig ?? null,
       })
     },
     [onModelChange],

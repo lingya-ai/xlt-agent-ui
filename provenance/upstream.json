@@ -72,7 +72,7 @@
         "i18n"
       ],
       "sourceSha256": "c4d0470f4f4b9801d33108a050d68c01a847155d06267b0c422f5ea902aec357",
-      "targetSha256": "cd50bcf3adb4151e6885742d18a83d620c125c51dfe6542e40f7d82c6f3f6a35"
+      "targetSha256": "7f315ff3a0df71dd2080171ada74ca1f36a3824c95fb2e26716d7d6f93146c01"
     },
     {
       "source": "packages/ai/src/agents/agents-chat-async-tasks.test.ts",
@@ -113,7 +113,7 @@
         "access-shim"
       ],
       "sourceSha256": "95fdb6f576a280918b49cf90c268d7e025bee04b39f46245eda5e0ba06c8172b",
-      "targetSha256": "2702c4d54a8b2693aafddee6c6f9d4bf650b60bd9b753d33b5adc71b43a524dd"
+      "targetSha256": "ab606cfe6bc7944be0004c28168e78860927d85078987786e4ddc7bf12cac103"
     },
     {
       "source": "packages/ai/src/agents/agents-chat-message.test.ts",
@@ -171,7 +171,7 @@
         "i18n"
       ],
       "sourceSha256": "b329104c85477604122718e000c07e20a88a103e2d150f3c09116df8a07272da",
-      "targetSha256": "0ddcda52fce9c9f2a0487cc1cbb9e0f07b29dd647e7b2ef5a4d302b0cd5c5dc1"
+      "targetSha256": "ddd2e21a30cef7e2d29558d9b2927877c92b4c2d4dff7f8d5c47d67771a20403"
     },
     {
       "source": "packages/ai/src/agents/agents-conversation-replay-controls.tsx",
@@ -292,7 +292,7 @@
         "access-shim"
       ],
       "sourceSha256": "f85b5ca4b06f2502bb9b837e55de775959f84122f11b642d4f4b419f92d6e55e",
-      "targetSha256": "9a91d64aef7dd08095baba3f5433bfba5b78c8b0df25835f31148a24fea4c3ba"
+      "targetSha256": "d0f7fc98148be35c23b47d8d21170e60d65299f3df7b0aae500a0132d5b6bb0a"
     },
     {
       "source": "packages/ai/src/agents/conversation-archive-controls.tsx",
@@ -450,7 +450,7 @@
         "agents-client"
       ],
       "sourceSha256": "829d02863c6773a84b9104e193ef17f33dba1ede4bf7df308d84ee889aa9c6f8",
-      "targetSha256": "a9edefa06e17c37a215d6bfca2b4ab1b295aacf571eb6e73e9564c89f3c0c355"
+      "targetSha256": "85940d7dc58a60f4ccd867d6a5e9e1073c1f1d8cf8e1698775bea23355442d8a"
     },
     {
       "source": "packages/ai/src/agents/message-navigator.test.ts",
@@ -1659,7 +1659,7 @@
         "agents-client"
       ],
       "sourceSha256": "852b18e1050cec50a3f98cf279b5bb9ab78c1f6c89e513ed587692baa2af1954",
-      "targetSha256": "e61bd0f7cca6ebb4aa807fb4b9eb4e96232ecd3269bf061663c6995f851e05c1"
+      "targetSha256": "82cbfc3c41186dbcc003d1ebf602032ac228fb2f405e931c7200cfdadb662ecc"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/use-agent-async-tasks.test.ts",
@@ -1720,7 +1720,7 @@
         "agents-client"
       ],
       "sourceSha256": "6908c831b3ac1a3180e0d006509bebfd5e232e79757bb123c5a93540e32ee448",
-      "targetSha256": "a8e83ca50eb4e3b25a9eacf188df168d85afedd8e848b96ce113de0e2e37a98e"
+      "targetSha256": "b272de72937d507f6dcfb9adfa2cd80e5da8cc00ec409ec35c1482e6ff6e2818"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/use-chat-events-batch.ts",
@@ -1750,7 +1750,7 @@
         "agents-client"
       ],
       "sourceSha256": "fa17945b0bb0e49667c68288591bddc91721dda478fdc3f162ab0de19301d609",
-      "targetSha256": "add890a853ae0c9e73aa7d38c98fcc91be6c544e7e9039a6c5892a28c6d8a62b"
+      "targetSha256": "ff326467d5e95cfa651946ab2b9d70921983e5ea5c613141b9f79063c857fd19"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/use-chat-readiness.test.ts",
@@ -1786,7 +1786,7 @@
         "i18n"
       ],
       "sourceSha256": "03642830166d39b449fa02102839395ee87d77c56d9f77225b189717b865e7d0",
-      "targetSha256": "964db564326659a41ce3beba964c51cadb78cd1be41dc9eeaac035b10fa55395"
+      "targetSha256": "87757f8dd9cbdb95bbeab0586d1354cc62315d75a1d3b7dd130d367589492f72"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/use-check-prompt-variables.ts",
@@ -1990,7 +1990,7 @@
         "agents-client"
       ],
       "sourceSha256": "0056effb55919698b30eb60d2d73e1b37cdb7cdbc306988a10632cc1728ad236",
-      "targetSha256": "42f89e098d5c40247cc2981ba2ec88ca761aac25e1e9744be54ad33c2cab012b"
+      "targetSha256": "6f16eefc5a1cecb4f06fa6f3e4cf28e9ff1022d7f65a39b3aa0ad1bd413192d4"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/use-file-content-callback.ts",

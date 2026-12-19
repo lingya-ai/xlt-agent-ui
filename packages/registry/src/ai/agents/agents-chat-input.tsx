@@ -118,6 +118,11 @@ export type {
   AgentsChatInputSuggestionGroup,
   AgentsChatInputSuggestions,
 } from "./input-suggestion-types";
+import {
+  resolveThinkingSelectionForModel,
+  type ThinkingLevel,
+} from "../lib/thinking";
+import { ThinkingLevelControl } from "./thinking-level-control";
 import { AgentModelSelector, type SelectedModel } from "./agent-model-selector";
 import { AgentsChatAsyncTasks } from "./agents-chat-async-tasks";
 import { AgentsChatConversationSchedules } from "./agents-chat-conversation-schedules";
@@ -176,6 +181,8 @@ export type AgentsChatConfig = {
   model?: SelectedModel | undefined;
   /** 是否开启深度思考（仅对支持 thinkingMode 的模型生效） */
   thinking: boolean;
+  /** 思考等级（多档模型时生效，关闭或纯开关模型为 null） */
+  thinkingLevel?: ThinkingLevel | null;
   /** 随本条用户消息提交的模式。 */
   planMode?: boolean;
   /** 随本条用户消息创建目标。 */
@@ -215,6 +222,8 @@ export type AgentsChatInputProps = {
   serverPlanMode?: boolean;
   /** 最近会话模型的思考模式，由 SDK ConversationConfig 提供 */
   initialThinking?: boolean;
+  /** 最近会话或 Agent 默认的思考等级 */
+  initialThinkingLevel?: ThinkingLevel | null;
   /** 服务端确认当前消息仍在等待计划审批（布尔兼容入口）。 */
   awaitingPlanApproval?: boolean;
   /** 服务端确认的待审批计划结构化上下文（用于底部常驻贴片与直达修改意见）。 */
@@ -320,6 +329,7 @@ export const AgentsChatInput = ({
   submissionBlocked = false,
   onSubmit,
   initialThinking = false,
+  initialThinkingLevel = null,
   serverPlanMode,
   awaitingPlanApproval = false,
   pendingPlanApproval,
@@ -387,8 +397,12 @@ export const AgentsChatInput = ({
     config.modelConfig.defaultModel,
   );
   const defaultThinking = initialThinking;
-  // 是否开启深度思考
+  const defaultThinkingLevel = initialThinkingLevel ?? null;
+  // 是否开启深度思考与思考等级
   const [thinking, setThinking] = useState<boolean>(defaultThinking);
+  const [thinkingLevel, setThinkingLevel] = useState<ThinkingLevel | null>(
+    defaultThinkingLevel,
+  );
   // 输入框文本内容
   const [text, setText] = useState<string>("");
   const goalAvailable = Boolean(
@@ -407,14 +421,21 @@ export const AgentsChatInput = ({
 
   useEffect(() => {
     setThinking(defaultThinking);
-  }, [defaultModelSelectionKey, defaultThinking]);
+    setThinkingLevel(defaultThinkingLevel);
+  }, [defaultModelSelectionKey, defaultThinking, defaultThinkingLevel]);
 
-  // 切换到不支持思考模式的模型时，自动重置 thinking 开关，避免遗留状态
+  // 切换模型时，按目标模型思考能力自动钳位/重置 (thinking, thinkingLevel)
   useEffect(() => {
-    if (selectedModel && !selectedModel.thinkingMode) {
-      setThinking(false);
+    if (!selectedModel) return;
+    const next = resolveThinkingSelectionForModel(selectedModel, {
+      thinking,
+      thinkingLevel,
+    });
+    if (next.thinking !== thinking) setThinking(next.thinking);
+    if (next.thinkingLevel !== thinkingLevel) {
+      setThinkingLevel(next.thinkingLevel);
     }
-  }, [selectedModel]);
+  }, [selectedModel, thinking, thinkingLevel]);
 
   // 附件上传状态：attachmentId → UploadResult
   const uploadResultsRef = useRef<Map<string, UploadResult>>(new Map());
@@ -494,9 +515,10 @@ export const AgentsChatInput = ({
     onConfigChange?.({
       model: selectedModel,
       thinking,
+      thinkingLevel,
       planMode,
     });
-  }, [onConfigChange, planMode, selectedModel, thinking]);
+  }, [onConfigChange, planMode, selectedModel, thinking, thinkingLevel]);
 
   // 输入框草稿缓存：切换会话或刷新后恢复未发送内容，发送成功后失效。
   const { clearDraft, flushDraft } = useChatInputDraft({
@@ -1245,6 +1267,7 @@ export const AgentsChatInput = ({
         {
           model: selectedModel,
           thinking,
+          thinkingLevel,
           planMode,
           goalMode: goalMode && goalAvailable,
         },
@@ -1836,17 +1859,17 @@ export const AgentsChatInput = ({
                         </PromptInputButton>
                       )}
                       {showThinkingToggle && selectedModel?.thinkingMode && (
-                        <PromptInputButton
-                          aria-label={t.thinking.value}
-                          aria-pressed={thinking}
-                          onClick={() => setThinking((prev) => !prev)}
-                          size={showToolLabels ? "sm" : "icon-sm"}
-                          title={t.thinking.value}
-                          variant={thinking ? "default" : "ghost"}
-                        >
-                          <BrainIcon aria-hidden="true" />
-                          {showToolLabels && <span>{t.thinking}</span>}
-                        </PromptInputButton>
+                        <ThinkingLevelControl
+                          thinkingMode={selectedModel.thinkingMode}
+                          thinkingConfig={selectedModel.thinkingConfig}
+                          thinking={thinking}
+                          thinkingLevel={thinkingLevel}
+                          onChange={(next) => {
+                            setThinking(next.thinking);
+                            setThinkingLevel(next.thinkingLevel);
+                          }}
+                          showLabel={showToolLabels}
+                        />
                       )}
                       {mode !== ChatInputMode.NORMAL && (
                         <>

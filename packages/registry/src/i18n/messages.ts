@@ -6669,5 +6669,73 @@ export const messages = {
         "en": "Refresh subagents"
       }
     }
+  },
+  "thinking-level-control": {
+    "thinking": {
+      "locales": {
+        "zh": "深度思考",
+        "en": "Thinking"
+      }
+    },
+    "alwaysOn": {
+      "locales": {
+        "zh": "深度思考（常开）",
+        "en": "Thinking (Always On)"
+      }
+    },
+    "alwaysOnHint": {
+      "locales": {
+        "zh": "当前模型始终开启深度思考",
+        "en": "This model always uses deep thinking"
+      }
+    },
+    "off": {
+      "locales": {
+        "zh": "关闭",
+        "en": "Off"
+      }
+    },
+    "popoverTitle": {
+      "locales": {
+        "zh": "思考等级",
+        "en": "Thinking Level"
+      }
+    },
+    "levelMinimal": {
+      "locales": {
+        "zh": "极简",
+        "en": "Minimal"
+      }
+    },
+    "levelLow": {
+      "locales": {
+        "zh": "低",
+        "en": "Low"
+      }
+    },
+    "levelMedium": {
+      "locales": {
+        "zh": "中",
+        "en": "Medium"
+      }
+    },
+    "levelHigh": {
+      "locales": {
+        "zh": "高",
+        "en": "High"
+      }
+    },
+    "levelXhigh": {
+      "locales": {
+        "zh": "极高",
+        "en": "XHigh"
+      }
+    },
+    "levelMax": {
+      "locales": {
+        "zh": "极限",
+        "en": "Max"
+      }
+    }
   }
 } as const;

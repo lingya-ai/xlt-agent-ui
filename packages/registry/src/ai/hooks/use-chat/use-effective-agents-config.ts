@@ -7,7 +7,12 @@ import {clearCache, useRequest} from "../../../api/hooks/use-request/index"
 import {useChatClientCacheKey} from "./use-chat-client-cache-key";
 
 import type {ModelConfig} from "./schema"
-import {resolveAgentsConfig, useAgentsConfig} from "./use-agents-config"
+import {
+  resolveAgentsConfig,
+  useAgentsConfig,
+  type DefaultModelWithThinking,
+} from "./use-agents-config"
+import type {ThinkingLevel} from "../../lib/thinking"
 import {
   type ConversationConfig,
   useConversationConfig,
@@ -20,7 +25,9 @@ type ConversationConfigResult = {
   config: ConversationConfig | null
 }
 
-type VisibleChatModelSpec = Pick<ModelConfig, "keyGroupId" | "model" | "thinking">
+type VisibleChatModelSpec = Pick<ModelConfig, "keyGroupId" | "model" | "thinking"> & {
+  thinkingLevel?: ThinkingLevel | null
+}
 
 /**
  * 组合当前 Agent 配置和历史会话配置，并隔离会话切换时的旧请求结果。
@@ -132,9 +139,15 @@ export function useEffectiveAgentsConfig({
     if (enabled && conversationId) runConversationConfig(conversationId)
   }, [conversationId, enabled, runConversationConfig])
 
+  const resolvedDefaultModel = effectiveConfig?.modelConfig.defaultModel as
+    | DefaultModelWithThinking
+    | null
+    | undefined
+
   return {
     config: effectiveConfig,
-    thinking: Boolean(matchedConversationConfig?.config?.lastChatModelSpec?.thinking && effectiveConfig?.modelConfig.defaultModel?.keyGroupId === matchedConversationConfig.config.lastChatModelSpec.keyGroupId && effectiveConfig.modelConfig.defaultModel.model === matchedConversationConfig.config.lastChatModelSpec.model),
+    thinking: Boolean(resolvedDefaultModel?.thinking),
+    thinkingLevel: resolvedDefaultModel?.thinkingLevel ?? null,
     loading: enabled && (agentsConfigLoading || conversationConfigPending),
     error: agentsConfigError,
     refreshConfig,

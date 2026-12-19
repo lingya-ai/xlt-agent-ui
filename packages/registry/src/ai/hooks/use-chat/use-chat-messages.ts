@@ -56,6 +56,8 @@ export type UseChatSseStreamOptions = {
   httpClient: AgentsClient;
   /** 当前逻辑流使用的传输协议。 */
   streamTransport?: ChatStreamTransport;
+  /** 是否启用 SSE 流健康探测（`/chat/stream-probe`）；默认 true。 */
+  enableStreamProbe?: boolean;
 };
 
 /**
@@ -212,6 +214,7 @@ function isReconnectableStreamError(error: ApiError): boolean {
 export function useChatMessages({
   httpClient,
   streamTransport = "sse",
+  enableStreamProbe = true,
 }: UseChatSseStreamOptions): UseChatSseStreamReturn {
   const providerSignal = useAiChatRequestSignal(httpClient);
   const optionalAiChatContext = useOptionalAiChatContext();
@@ -239,7 +242,7 @@ export function useChatMessages({
     isOnline,
     handleDiagnostic: handleStreamHealthDiagnostic,
     runStreamProbe,
-  } = useChatStreamHealth(httpClient, streamTransport === "sse");
+  } = useChatStreamHealth(httpClient, enableStreamProbe && streamTransport === "sse");
 
   /** 更新聊天列表状态与引用。 */
   const updateChatList = useCallback((nextList: ChatItem[]) => {
@@ -640,6 +643,9 @@ export function useChatMessages({
 
           // 外部回调可能等待网络或切换会话，恢复后再次校验流所有权。
           if (!active || generation !== attemptGeneration || !currentRenderBatcher) return;
+          // 在边界事件把 replaying 置为 false 前先捕获重放/重连状态，避免边界处漏查 /status。
+          const isReplayOrReconnect =
+            replaying || attemptGeneration > 1 || rebuildOnFirstOpen;
           currentRenderBatcher.consume(event);
           highestConsumedEventCount = Math.max(
             highestConsumedEventCount,
@@ -657,8 +663,6 @@ export function useChatMessages({
 
           if (!("rawJson" in event) && event.type === AiChatEventTypeEnum.ToolExecutionAwaitingClientAction) {
             // Redis Stream 每次新连接均从 0-0 重放；重连或页面刷新恢复时必须先查 /status 校验 pending=true
-            const isReplayOrReconnect =
-              replaying || attemptGeneration > 1 || rebuildOnFirstOpen;
             void Promise.resolve(
               onAwaitingClientActionRef.current?.(event, {
                 conversationId,

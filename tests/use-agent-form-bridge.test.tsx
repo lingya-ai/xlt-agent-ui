@@ -353,4 +353,28 @@ describe("useAgentFormBridge (L3 RHF 薄适配器)", () => {
     expect(computeJsonContainerDepth(patchTool.inputSchema, 1)).toBeLessThanOrEqual(24);
     expect(measureUtf8Bytes(interaction.clientContext)).toBeLessThanOrEqual(64 * 1024);
   });
+
+  it("支持 readOnly 与 authorizeWrite 强制读写分离：无写权时不注册 ui_form_patch_fields", () => {
+    const registry = new ClientToolRegistry();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <ClientToolProvider registry={registry}>{children}</ClientToolProvider>
+    );
+
+    renderHook(
+      () => {
+        const form = useForm<ExpenseForm>({
+          defaultValues: { title: "审批单", amount: 100, approver: "王经理" },
+        });
+        return useAgentFormBridge({
+          form,
+          formName: "expense_readonly",
+          authorizeWrite: () => ({ allowed: false, reason: "仅查看角色" }),
+        });
+      },
+      { wrapper },
+    );
+
+    expect(registry.getTool("ui_form_get_state")).toBeDefined();
+    expect(registry.getTool("ui_form_patch_fields")).toBeUndefined();
+  });
 });

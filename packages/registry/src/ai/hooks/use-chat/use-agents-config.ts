@@ -1,11 +1,25 @@
 import { useCallback } from "react";
 import type {AgentsClient} from "@lingya-ai/agents-sdk/browser";
 import {useAiChatRequestSignal} from "../../agents/context";
+import {
+  resolveThinkingSelectionForModel,
+  type ThinkingCapabilityConfig,
+  type ThinkingLevel,
+} from "../../lib/thinking";
 
 import type { ConversationConfig } from "./use-conversation-config";
 
-import type {AgentsConfig, DefaultModel} from "@lingya-ai/agents-sdk/browser";
+import type {AgentsConfig, DefaultModel, ChatModelConfig} from "@lingya-ai/agents-sdk/browser";
 export type {AgentsConfig, DefaultModel, ModelKeyGroup, ChatModelConfig as AiChatModelConfig, ModelConfig as AgentsModelConfig, AttachmentExtension as AttachmentExt, AgentsSpeechConfig, ConversationScheduleConfig} from "@lingya-ai/agents-sdk/browser";
+
+export type DefaultModelWithThinking = DefaultModel & {
+  thinking?: boolean | null;
+  thinkingLevel?: ThinkingLevel | null;
+};
+
+export type ChatModelConfigWithThinking = ChatModelConfig & {
+  thinkingConfig?: Partial<ThinkingCapabilityConfig> | null;
+};
 
 /**
  * 将会话最近使用的模型与当前 Agent 可用模型合并为前端实际配置。
@@ -56,26 +70,50 @@ export function resolveAgentsConfig(
     };
   }
 
+  const thinkingSource = conversationModel
+    ? (conversationConfig?.lastChatModelSpec as DefaultModelWithThinking | null | undefined)
+    : !conversationConfig?.lastChatModelSpec && agentDefaultModel
+      ? (agentsConfig.modelConfig.defaultModel as DefaultModelWithThinking | null | undefined)
+      : null;
+
+  const selectedModel = selected.model as ChatModelConfigWithThinking;
+  const resolvedThinking = resolveThinkingSelectionForModel(
+    selectedModel,
+    thinkingSource,
+  );
+
+  const nextDefaultModel: DefaultModelWithThinking = {
+    keyGroupId: selected.group.keyGroupId,
+    model: selected.model.modelName,
+    ...(resolvedThinking.thinking ? { thinking: true } : {}),
+    ...(resolvedThinking.thinkingLevel != null
+      ? { thinkingLevel: resolvedThinking.thinkingLevel }
+      : {}),
+  };
+
   return {
     ...agentsConfig,
     imageToolsetCapabilities: effectiveImageCapabilities,
     modelConfig: {
       ...agentsConfig.modelConfig,
-      defaultModel: {
-        keyGroupId: selected.group.keyGroupId,
-        model: selected.model.modelName,
-      },
+      defaultModel: nextDefaultModel,
     },
   };
 }
 
 /** 默认模型身份，用于只在有效默认配置变化时重置输入区状态。 */
 export function getDefaultModelSelectionKey(
-  model: DefaultModel | null | undefined,
+  model: DefaultModelWithThinking | null | undefined,
 ): string {
-  return model
-    ? `${model.keyGroupId}:${model.model}`
-    : "none";
+  if (!model) return "none";
+  const base = `${model.keyGroupId}:${model.model}`;
+  if (model.thinkingLevel) {
+    return `${base}:${model.thinking === true}:${model.thinkingLevel}`;
+  }
+  if (model.thinking === true) {
+    return `${base}:true`;
+  }
+  return base;
 }
 
 // ============ Hook ============

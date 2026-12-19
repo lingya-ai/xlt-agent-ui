@@ -46,7 +46,7 @@
 1. 项目父目录（绝对路径）。
 2. 项目名称。
 3. Registry 地址或本地项目路径。
-4. SDK 版本：当前为 `0.7.1`，以 Registry 实际要求为准。
+4. SDK 版本：当前为 `1.2.0`，以 Registry 实际要求为准。
 5. 本地页面端口，默认 `4612`。
 
 ### D. AK/SK 处理
@@ -80,7 +80,7 @@
 - 读取 SDK 的公开导出、`AgentsClient` 初始化方式、令牌认证、请求路径、SSE 契约。
 - 读取项目适用的 `AGENTS.md`，遵守其中的构建、测试、代码风格和安全约束。
 - 核对版本：
-  - 当前 SDK 为 `@lingya-ai/agents-sdk@0.7.1`。
+  - 当前 SDK 为 `@lingya-ai/agents-sdk@1.2.0`。
   - 确认 Registry 的 `agent-chat-workbench` 包含 `agent-files`、`agent-sql`、`agent-workspace`、`agent-citations` 的源码和依赖。
   - 检查上传 Hook 是否发送 `sizeBytes: file.size`，并按 `uploadMethod` 支持 `PUT` / `POST_FORM`。
   - 如果公开 Registry 快照缺少这些修复，要求 Registry 版本递增后使用新产物，或使用可核验的最新本地构建；不要用 `pnpm patch`、手改 `node_modules` 或 vendored 补丁作为交付。
@@ -105,6 +105,7 @@
 - `agent-chat-workbench`：完整工作台，已包含消息、会话、目标、审批、子任务、工作区、文件预览、SQL 图表、引用等生产 UI。
 - `agent-server`：服务端签名与短期令牌签发。
 - `agent-history`：历史只读与事件回放。
+- `agent-client-tools`（可选）：若客户项目需要 AG-UI 对话式填表、页面状态共享或前端工具反向调用，一并安装该条目（详细接入见 `docs/ag-ui.md` 与文档站 `/docs/ag-ui`）。
 
 用一条 shadcn 命令完成（把 `<Registry 根地址>` 换成实际地址）：
 

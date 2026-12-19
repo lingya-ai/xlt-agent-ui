@@ -122,7 +122,9 @@ export function rewriteSource(source: string, target: string): string {
   });
   return mapEnumMembers(content)
     .replace(/\buseIntlayer\b/g, "useAgentMessages")
-    .replace(/\buseLocale\b/g, "useAgentLocale");
+    .replace(/\buseLocale\b/g, "useAgentLocale")
+    .replace(/`AdvisorRuntimeProvider` 与 `RootAdvisorHost`/g, "`AgentProvider`")
+    .replace(/ClientToolProvider 或 RootAdvisorHost/g, "AgentProvider 或 ClientToolProvider");
 }
 
 /** 把导入统一成跨仓库可比较的规范键，用于判定「是否为纯快照」。 */
@@ -148,6 +150,8 @@ export function canonicalize(content: string, file: string, side: "registry" | "
     })
     .replace(/\buseIntlayer\b|\buseAgentMessages\b/g, "useMessages")
     .replace(/\buseLocale\b|\buseAgentLocale\b/g, "useLocaleToken")
+    .replace(/`AdvisorRuntimeProvider` 与 `RootAdvisorHost`|`AgentProvider`/g, "`HostProvider`")
+    .replace(/ClientToolProvider 或 RootAdvisorHost|AgentProvider 或 ClientToolProvider/g, "HostProvider")
     .replace(/\s+/g, "")
     .replace(/\bAgentGoalPhase\.(ACTIVE|PAUSED|BLOCKED|COMPLETE)\b/g, (_m, member: string) =>
       `AgentGoalPhase.${member.charAt(0)}${member.slice(1).toLowerCase()}`)

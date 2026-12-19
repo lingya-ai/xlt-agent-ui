@@ -5,7 +5,7 @@ export const sections = [
 本地构建 Registry 后启动服务，再在你的项目目录执行：
 
 \`\`\`sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-chat.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.6.0/agent-chat.json
 \`\`\`
 
 客户端与类型直接从 @lingya-ai/agents-sdk/browser 导入；Provider 和组件从安装后的源码叶子路径导入。下例的 components 路径由宿主 components.json 决定。
@@ -80,7 +80,7 @@ agent-messages、agent-composer、agent-conversations、agent-interactions、age
 agent-chat 为完整聊天组合；agent-chat-workbench 包含会话目录与工作区；agent-history 提供只读消息与事件回放；agent-client-tools 提供 AG-UI 客户端工具与宿主上下文协同能力。agent-demo 为可运行的本地模拟示例；agent-goal-demo 提供独立目标演示；agent-form-demo 提供 AG-UI 对话式填表演示。
 
 \`\`\`sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-chat-workbench.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.6.0/agent-chat-workbench.json
 \`\`\`
 
 条目使用完整依赖闭包，相同文件在多个条目中内容一致，路径统一落在 @components/xlt-agent。CLI 根据宿主 components.json 解析目录与 alias。升级覆盖前请审查本地修改。
@@ -129,7 +129,7 @@ XLT Agent UI 除提供标准的灵通 AI 对话与工作台 UI（\`AgentChat\`�
 | 4. 本地执行 | 宿主 \`handler(args, meta)\` | 完成权限校验、并发冲突检测、可选人机确认、状态预演与 Zod 校验，返回 \`status\`、\`output\` 与 \`updatedContext\`。 |
 | 5. 结果回传 | \`POST /client-tool/result\` | 提交 \`SUCCESS\` / \`ERROR\` / \`REJECTED\` 及最新脱敏快照，唤醒服务端继续流式生成。 |
 
-\`0.5.0\` 将 \`agent-client-tools\` 重构为**三层最小正交架构**，宿主可按业务复杂度自由选择接入层级，而不必被特定表单库或路由框架绑定：
+\`0.5.0\` 将 \`agent-client-tools\` 重构为**三层最小正交架构**，\`0.6.0\` 进一步将核心实现收敛至与上游 \`xiaolingtong-fe/packages/ai\` 对齐的 \`ai/client-tools/*\` 与 \`ai/lib/json-patch.ts\`（同时保留 \`openapi/client-tools\` 作为 100% 向后兼容公开导入入口），宿主可按业务复杂度自由选择接入层级，而不必被特定表单库或路由框架绑定：
 
 | 层级 | 核心导出 | 框架依赖 | 适用场景 |
 | --- | --- | --- | --- |
@@ -144,9 +144,9 @@ XLT Agent UI 除提供标准的灵通 AI 对话与工作台 UI（\`AgentChat\`�
 安装轻量条目 \`agent-client-tools\` 即可在已有业务页面中启用全部 AG-UI 能力（受重型依赖门禁守护，不会隐式引入 PDF、Office 或 ECharts）；需要本地可运行的对话填表与筛选示例时可额外安装 \`agent-form-demo\`：
 
 \`\`\`sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-client-tools.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.6.0/agent-client-tools.json
 # 可选：安装本地可运行的 AG-UI 对话填表演示
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-form-demo.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.6.0/agent-form-demo.json
 \`\`\`
 
 \`AgentProvider\` 已默认挂载 \`ClientToolProvider\`、\`ClientToolRegistry\` 与 \`ClientToolDispatcher\`，业务页面只需将相关组件置于同一个 \`AgentProvider\` 子树下即可自动联通；如需跨子树共享注册表或监听执行审计日志，可向 \`AgentProvider\` 显式传入 \`clientToolRegistry\` 与 \`onClientToolExecution\`：
@@ -169,14 +169,14 @@ pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-form-demo.json
 
 ### 上下文声明（\`useAgentClientContext\`）
 
-- **稳定挂载**：\`getContext\` 通过 ref 保持最新引用，页面状态变化不会导致频繁反注册与重注册，StrictMode 下通过内部令牌防误删。
-- **字段规范化**：\`ClientToolRegistry\` 会自动裁剪并校验上下文元数据（\`type\` 匹配 \`/^[a-zA-Z][a-zA-Z0-9_-]{0,31}$/\` 且不超过 32 字符，\`revision\` 不超过 64 字符，\`summary\` 不超过 1000 字符）。
+- **稳定挂载与优雅降级**：\`getContext\` 通过 ref 保持最新引用，页面状态变化不会导致频繁反注册与重注册，StrictMode 下通过内部令牌防误删；底层使用 \`useOptionalClientToolRegistry()\`，组件复用在未挂载 \`AgentProvider\` / \`ClientToolProvider\` 的页面时静默跳过而不抛错。
+- **字段规范化与 28 KiB 预算**：\`ClientToolRegistry\` 会自动裁剪并校验上下文元数据（\`type\` 匹配 \`/^[a-zA-Z0-9._-]{1,32}$/\` 且不超过 32 字符，\`revision\` 不超过 64 字符，\`summary\` 不超过 1000 字符），并对 \`state\` 自动执行 \`guardPayloadBudget\`（28 KiB UTF-8）兜底。
 - **多上下文自动聚合**：同一页面同时挂载多个 \`useAgentClientContext\`（例如同时挂了筛选器、表格选中行与表单）时，注册表自动聚合为 \`type: "composite"\` 快照，并将修订号拼接为 \`ctxId1:rev-2|ctxId2:rev-5\`，确保所有子状态无损送达模型。
 
 ### 自定义工具注册（\`useAgentClientTool\`）
 
 - **命名约束**：\`name\` 必须符合 \`CLIENT_TOOL_NAME_REGEX\`（\`/^[a-zA-Z][a-zA-Z0-9_-]{0,55}$/\`，字母开头、长度 1~56），与后端 \`ClientToolNaming\` 严格对齐；推荐使用 \`ui_\` 前缀区分前端工具与服务端工具。\`description\` 需为 1~1024 字符，\`inputSchema\` 根节点必须为 \`type: "object"\`、单工具序列化不超过 16 KiB 且 JSON 容器嵌套深度不超过 24 层（基本类型叶子不计层）。
-- **读写标记与超时**：只读查询工具务必设置 \`readOnly: true\`，以便在 \`planMode\` 计划模式下仍可被模型调用；\`timeoutSeconds\` 范围为 \`5~300\` 秒，默认 \`60\` 秒。
+- **读写标记、实时鉴权与超时**：只读查询工具务必设置 \`readOnly: true\`，以便在 \`planMode\` 计划模式下仍可被模型调用；可通过 \`authorize?: () => boolean | { allowed: boolean; reason?: string }\` 实现最小暴露过滤与调度前二次复核（防 TOCTOU）；\`timeoutSeconds\` 范围为 \`5~300\` 秒，默认 \`60\` 秒。
 - **执行元信息与返回值**：\`handler(args, meta)\` 接收 \`callId\`、\`toolCallId\`、\`conversationId\`、\`messageId\` 与 \`signal\`，返回 \`{ status?: "SUCCESS" | "ERROR" | "REJECTED", output?, errorMessage?, updatedContext? }\`。省略 \`updatedContext\` 时调度器自动重新采集当前注册表快照。
 
 \`\`\`tsx
@@ -228,6 +228,7 @@ export function OrderWorkbenchTools({
     name: "ui_order_open_detail",
     description: "打开指定订单的前端详情抽屉。",
     readOnly: false,
+    authorize: () => (selectedOrderId ? true : {allowed: false, reason: "请先选中目标订单后再查看详情"}),
     inputSchema: {
       type: "object",
       required: ["orderId"],
@@ -260,6 +261,7 @@ export function OrderWorkbenchTools({
 
 - **\`merge\`（默认）**：仅部分合并 \`fields\` 中传入的字段并保留其余内存值，删除字段通过 \`unsetFields\` 指定点路径。
 - **\`replace\`**：以 \`initialState\`（或 \`getInitialState()\`）为基线重设可写字段，同时自动保留 \`readOnlyFields\` 与 \`excludeFields\` 的当前值，非常适合“清空筛选并重新设置条件”的筛选工作台场景。
+- **读写分离与实时鉴权**：支持 \`readOnly\`、\`authorize\`、\`authorizeRead\` 与 \`authorizeWrite\`；只读或无写权时不注册 \`\${toolPrefix}_patch_fields\`，已注册时自动绑定调度前二次复核防 TOCTOU，且调用方传内联数组 \`readOnlyFields\` / \`excludeFields\` 不会引发重复注册抖动。
 - **变更追踪**：传入受控 \`state\` 或外部 \`subscribe\`（如 Zustand \`store.subscribe\`）后，Hook 会自动通过引用短路优化的 \`diffStateChanges\` 捕获用户手动编辑，无需业务方手工埋点。
 
 \`\`\`tsx
@@ -306,7 +308,7 @@ export function ExpenseFilterWorkbench() {
 
 - **默认前缀与 0.4.0 兼容**：自 \`0.5.0\` 起默认 \`toolPrefix\` 为 \`"ui_form"\`（注册 \`ui_form_get_state\` 与 \`ui_form_patch_fields\`），与全栈 \`ui_*\` 命名统一；如需兼容 \`0.4.0\` 提示词，显式传入 \`toolPrefix: "form"\` 即可。
 - **Proxy 脏字段与错误订阅**：渲染期显式读取 \`form.formState.dirtyFields\`、\`errors\` 与 \`defaultValues\`，确保 RHF v7 持续推送更新，并递归展平 \`dirtyFieldNames\` 与 \`hasUnsavedChanges\` 写入上下文。
-- **精准写入不整表重置**：AI 写入与单步撤销均按变更路径逐字段或按集合调用 \`form.setValue(..., { shouldDirty: true, shouldTouch: false, shouldValidate: true })\`，绝不调用整表 \`form.reset\` 冲掉用户后续手改。
+- **精准写入与读写分离**：AI 写入与单步撤销均按变更路径逐字段或按集合调用 \`form.setValue(..., { shouldDirty: true, shouldTouch: false, shouldValidate: true })\`，绝不调用整表 \`form.reset\` 冲掉用户后续手改；支持 \`readOnly\` 与 \`authorizeWrite\` / \`authorizeRead\` 强制读写隔离。
 
 ### 大集合单点增量操作（\`collectionOps\`）
 
@@ -499,15 +501,17 @@ export function useSafeAgentNavigate({
 | \`exclusive_params\` | 同一集合字段同时在 \`fields\` / \`ops\` 与 \`collectionOps\` 中传入 | \`currentRevision\` | 改用单一方式（推荐仅使用 \`collectionOps\`）重新调用。 |
 | \`forbidden_field\` | 尝试写入 \`excludeFields\`、\`readOnlyFields\`、白名单外字段或原型污染键 | \`forbiddenFields\`、\`currentRevision\` | 移除受保护字段，仅提交允许修改的字段。 |
 | \`payload_too_large\` | 状态或工具结果序列化超过 28 KiB 字节预算（触发裁剪或拒收） | 截断元数据与提示 | 改用 \`*_get_state\` 指定 \`fields\` 或 \`collectionField\` + \`search\` / \`limit\` 按需检索。 |
+| \`permission_denied\` | \`ClientToolDispatcher\` 调度前复核 \`authorize()\` 失败（防 TOCTOU 越权） | \`rejected: true\`、\`toolName\`、\`reason\`（\`status: "REJECTED"\`） | 告知用户当前角色或状态已无执行权限，不重复重试写操作。 |
 
 \`ClientToolDispatcher\` 与 \`ClientToolRegistry\` 内置多道生产级防护，确保复杂网络与多模式切换下的状态一致性与安全性：
 
-### 1. 调度器四条协议不变量
+### 1. 调度器五条协议不变量
 
 - **同页签 \`callId\` 幂等去重**：维护执行中集合（\`inFlightCallIds\`）与最多 500 条已结算记录（\`settledCallIds\`），同一 \`callId\` 绝不重复执行；网络中断或主动取消时不标记为 settled，允许重连后安全恢复。
 - **断线重连与刷新回放前置确认**：当 \`isReplayOrReconnect === true\`（SSE/WS 断线重连、传输切换或刷新页面加载历史事件）时，调度器必先请求 \`GET /client-tool/{callId}/status\` 核验 \`pending === true\`；若服务端已超时或已结算，直接标记 \`SKIPPED_STALE\` 并跳过本地执行，绝不覆盖用户最新输入。
-- **异常必回传立即唤醒服务端**：工具未注册、所属页面组件已卸载、\`handler\` 抛出异常或用户在 \`confirmBeforeApply\` 中点击取消，调度器一律主动回传 \`ERROR\` 或 \`REJECTED\`，避免服务端白等 60 秒超时。
-- **一次性令牌严格隔离**：\`getClientToolStatus\` 与 \`submitClientToolResult\` 每次请求均通过 \`AgentsClient\` 触发 \`tokenProvider\` 签发新的单次 \`X-OpenAPI-Token\`，绝不缓存或复用令牌。
+- **调度前二次权限复核（防 TOCTOU）**：在调用 \`handler\` 前按最新权限快照再次执行 \`registered.authorize()\`；若会话期间用户权限已被撤销或鉴权抛错，调度器绝不执行本地副作用，而是立即回传 \`status: "REJECTED"\` 与 \`code: "permission_denied"\`。
+- **异常必回传立即唤醒服务端**：工具未注册、所属页面组件已卸载、鉴权拒绝、\`handler\` 抛出异常或用户在 \`confirmBeforeApply\` 中点击取消，调度器一律主动回传 \`ERROR\` 或 \`REJECTED\`，避免服务端白等 60 秒超时。
+- **一次性令牌严格隔离与传输解耦**：\`getClientToolStatus\` 与 \`submitClientToolResult\`（或显式注入的 \`fetchStatus\` / \`submitResult\` 回调）每次请求均通过 \`AgentsClient\` 触发 \`tokenProvider\` 签发新的单次 \`X-OpenAPI-Token\`，绝不缓存或复用令牌；对一次性令牌签发成本敏感的页面可在 \`AgentProvider\` 上配置 \`options={{ enableStreamProbe: false }}\` 关闭 SSE 健康探针。
 
 ### 2. 对话模式互斥与自动过滤
 
@@ -588,7 +592,7 @@ import {AgentLocale} from "@/components/xlt-agent/i18n/runtime";
 移植后的 useAgentMessages 返回可直接渲染的文本节点，并以 .value 读取纯字符串。插值条目保留参数签名；覆盖内容使用 {{parameter}} 占位符。无需安装 Intlayer 或注入私有租户空间 Provider。
 `},
   {slug:"versions",title:"版本与升级",body:`
-当前版本 0.5.1，使用 npm SDK 1.2.0 / 契约 1.2.0。安装无需本地 SDK 压缩包。同步来源记录在 provenance/upstream.json，包含上游路径、目标路径与双向 SHA-256；SDK 与契约来源由 scripts/capture-sdk.mjs 从公开契约仓库重建。漂移检测使用 pnpm check:upstream。0.5.1 同步上游 3.1.9 AI 过程区排版、消息列表滚动门控与微任务批量事件加载（并移除已下线的消息视图切换器）；0.5.0 引入 AG-UI 三层正交架构（L1 纯函数原语、L2 useAgentStateBridge、L3 useAgentFormBridge 默认 ui_form_* 前缀），迁移说明见仓库 docs/migration-0.5.0.md。
+当前版本 0.6.0，使用 npm SDK 1.2.0 / 契约 1.2.0。安装无需本地 SDK 压缩包。同步来源记录在 provenance/upstream.json，包含上游路径、目标路径与双向 SHA-256；SDK 与契约来源由 scripts/capture-sdk.mjs 从公开契约仓库重建。漂移检测使用 pnpm check:upstream。0.6.0 将 AG-UI 核心引擎收敛至与上游 xiaolingtong-fe 对齐的 ai/client-tools 与 ai/lib/json-patch（保留 openapi/client-tools 全量向后兼容导出壳），新增最小暴露与防 TOCTOU 实时鉴权（authorize / authorizeRead / authorizeWrite / readOnly）、无 Provider 优雅降级及传输回调注入，迁移说明见仓库 docs/migration-0.6.0.md；0.5.1 同步上游 3.1.9 AI 过程区排版与滚动门控；0.5.0 引入 AG-UI 三层正交架构。
 
 发布地址使用 /r/<version>/<item>.json。发布后不得覆盖同版本内容。构建器校验已有快照，文件变化时要求版本递增；REGISTRY_DEV=1 仅用于尚未发布的本地候选版本重建。
 
@@ -598,7 +602,7 @@ import {AgentLocale} from "@/components/xlt-agent/i18n/runtime";
 
 先检查迁移说明与后端兼容性，再对比本地源码修改、安装新条目、执行类型与应用构建、用真实渠道验证关键操作。新项目独立维护，不建立自动同步，也不会反向修改内部 packages/ai。
 
-0.5.1 安装路径为 /r/0.5.1/（历史 0.5.0、0.4.0 与 0.3.0 快照保持冻结不变）。真实渠道验收和源码许可确认仍需在对应环境单独完成；没有凭据时只能记录未完成，不能用模拟测试代替。
+0.6.0 安装路径为 /r/0.6.0/（历史 0.5.1、0.5.0、0.4.0 与 0.3.0 快照保持冻结不变）。真实渠道验收和源码许可确认仍需在对应环境单独完成；没有凭据时只能记录未完成，不能用模拟测试代替。
 `},
   {slug:"maintenance",title:"来源、许可与维护",body:`
 provenance/source.json 保存迁移来源、提交与源文件哈希；provenance/contracts.json 保存每个后端路由的位置；provenance/backend 保存用于契约核对的 Controller 快照。

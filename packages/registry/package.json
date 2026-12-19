@@ -1,6 +1,6 @@
 {
   "name": "@xlt/registry",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -423,7 +423,19 @@
     "./file-preview/components/excel/use-excel-filter": "./src/file-preview/components/excel/use-excel-filter.ts",
     "./file-preview/utils/image-mask-overlay": "./src/file-preview/utils/image-mask-overlay.ts",
     "./ai/agents/chat-queue-edit": "./src/ai/agents/chat-queue-edit.ts",
-    "./ai/agents/message-scroll-gate": "./src/ai/agents/message-scroll-gate.ts"
+    "./ai/agents/message-scroll-gate": "./src/ai/agents/message-scroll-gate.ts",
+    "./ai/client-tools/client-tool-dispatcher": "./src/ai/client-tools/client-tool-dispatcher.ts",
+    "./ai/client-tools/client-tool-registry": "./src/ai/client-tools/client-tool-registry.ts",
+    "./ai/client-tools/collection-ops": "./src/ai/client-tools/collection-ops.ts",
+    "./ai/client-tools/hooks": "./src/ai/client-tools/hooks.tsx",
+    "./ai/client-tools/state-bridge": "./src/ai/client-tools/state-bridge.tsx",
+    "./ai/client-tools/state-patch": "./src/ai/client-tools/state-patch.ts",
+    "./ai/client-tools/types": "./src/ai/client-tools/types.ts",
+    "./ai/client-tools/ui-contract": "./src/ai/client-tools/ui-contract.ts",
+    "./ai/client-tools/undo-stack": "./src/ai/client-tools/undo-stack.ts",
+    "./ai/lib/json-patch": "./src/ai/lib/json-patch.ts",
+    "./ai/agents/thinking-level-control": "./src/ai/agents/thinking-level-control.tsx",
+    "./ai/lib/thinking": "./src/ai/lib/thinking.ts"
   },
   "peerDependencies": {
     "react": "^19.0.0",

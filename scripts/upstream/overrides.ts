@@ -12,6 +12,8 @@ export const FORCE_MERGE = [
   "packages/registry/src/ai/agents/tool-event-state.ts",
   "packages/registry/src/ai/agents/tool-presentation-projection.ts",
   "packages/registry/src/ai/agents/unified-assistant-turn.ts",
+  "packages/registry/src/ai/client-tools/types.ts",
+  "packages/registry/src/ai/client-tools/client-tool-dispatcher.ts",
   "packages/registry/src/ai/hooks/use-chat/history-replay.ts",
   "packages/registry/src/ai/hooks/use-chat/schema.ts",
   "packages/registry/src/ai/hooks/use-chat/use-chat.ts",
@@ -36,3 +38,15 @@ export const INTENTIONAL_DROP = [
   "packages/ai/src/agents/conversation-name-dialog.tsx",
   "packages/ai/src/agents/conversation-name-dialog.test.ts",
 ];
+
+/**
+ * 上游存在、但属于内部 SaaS 产品专属外壳的目录前缀（不纳入对外 OpenAPI Registry）。
+ */
+export const INTENTIONAL_DROP_PREFIXES = [
+  "packages/ai/src/advisor/",
+];
+
+export function isIntentionalDrop(source: string): boolean {
+  return INTENTIONAL_DROP.includes(source)
+    || INTENTIONAL_DROP_PREFIXES.some(prefix => source.startsWith(prefix));
+}

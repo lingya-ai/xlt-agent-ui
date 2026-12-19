@@ -104,4 +104,54 @@ describe("ClientToolRegistry", () => {
     expect((composite?.summary ?? "").length).toBeLessThanOrEqual(1000);
     expect(composite?.state).toBeTruthy();
   });
+
+  it("支持 authorize 最小暴露过滤（含异常 fail-closed）与上下文 28 KiB 预算守卫", () => {
+    const registry = new ClientToolRegistry();
+    let canWrite = true;
+    registry.registerTool({
+      name: "ui_safe_read",
+      description: "只读工具",
+      inputSchema: { type: "object" },
+      readOnly: true,
+      authorize: () => ({ allowed: true }),
+      handler: () => ({ status: "SUCCESS" }),
+    });
+    registry.registerTool({
+      name: "ui_guarded_write",
+      description: "受权写工具",
+      inputSchema: { type: "object" },
+      readOnly: false,
+      authorize: () => canWrite,
+      handler: () => ({ status: "SUCCESS" }),
+    });
+    registry.registerTool({
+      name: "ui_broken_auth",
+      description: "鉴权抛错工具",
+      inputSchema: { type: "object" },
+      authorize: () => {
+        throw new Error("auth failed");
+      },
+      handler: () => ({ status: "SUCCESS" }),
+    });
+
+    expect(registry.listToolDefinitions().map((t) => t.name).sort()).toEqual([
+      "ui_guarded_write",
+      "ui_safe_read",
+    ]);
+
+    canWrite = false;
+    expect(registry.listToolDefinitions().map((t) => t.name)).toEqual(["ui_safe_read"]);
+
+    registry.registerContext({
+      id: "oversized",
+      getContext: () => ({
+        type: "page",
+        revision: "rev-1",
+        state: { hugeText: "x".repeat(40 * 1024) },
+      }),
+    });
+    const ctx = registry.resolveContext();
+    expect(ctx?.state).toHaveProperty("truncated", true);
+    expect(ctx?.state).toHaveProperty("budgetExceeded", true);
+  });
 });

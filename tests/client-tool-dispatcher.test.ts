@@ -144,4 +144,52 @@ describe("ClientToolDispatcher", () => {
       errorMessage: "表单字段异常",
     });
   });
+
+  it("调度前二次复核 authorize 防 TOCTOU 越权，并支持纯 fetchStatus/submitResult 回调注入", async () => {
+    const registry = new ClientToolRegistry();
+    let allowed = true;
+    const handler = vi.fn().mockResolvedValue({ status: "SUCCESS" });
+    registry.registerTool({
+      name: "form_patch",
+      description: "受权写表单",
+      inputSchema: { type: "object" },
+      authorize: () =>
+        allowed ? true : { allowed: false, reason: "管理员已撤销你的编辑权限" },
+      handler,
+    });
+
+    const fetchStatus = vi.fn().mockResolvedValue({ pending: true });
+    const submitResult = vi
+      .fn()
+      .mockResolvedValue({ accepted: true, code: "ACCEPTED", message: null });
+
+    // 仅注入回调而不传 client
+    const dispatcher = new ClientToolDispatcher({
+      registry,
+      fetchStatus,
+      submitResult,
+    });
+
+    // 模拟回合开始时有权限，但在等待模型返回期间被撤权（TOCTOU）
+    allowed = false;
+    await dispatcher.dispatch(awaitingEvent({ callId: "call-toctou" }), {
+      conversationId: "conv-1",
+      messageId: "msg-1",
+      isReplayOrReconnect: true,
+    });
+
+    expect(fetchStatus).toHaveBeenCalledTimes(1);
+    expect(handler).not.toHaveBeenCalled();
+    expect(submitResult).toHaveBeenCalledTimes(1);
+    expect(submitResult.mock.calls[0]?.[0]).toMatchObject({
+      callId: "call-toctou",
+      status: "REJECTED",
+      errorMessage: "管理员已撤销你的编辑权限",
+      output: {
+        rejected: true,
+        code: "permission_denied",
+        toolName: "form_patch",
+      },
+    });
+  });
 });

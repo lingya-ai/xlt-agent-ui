@@ -5,7 +5,7 @@ import path from "node:path";
 import {reachableUpstream} from "./upstream/reachable";
 import {canonicalize, rewriteSource, sourceToTarget, targetToSource} from "./upstream/rules";
 import {materialize} from "./upstream/source-tree";
-import {FORCE_MERGE, INTENTIONAL_DROP} from "./upstream/overrides";
+import {FORCE_MERGE, isIntentionalDrop} from "./upstream/overrides";
 import {VENDOR_SOURCES} from "./upstream/vendor";
 
 // 上游同步工具：bootstrap 生成清单，apply 执行机械覆盖，report 只读汇总。
@@ -176,7 +176,7 @@ function vendor(manifest: Manifest): void {
   // 显式清单优先，再补上「已可达但未纳管」的上游新文件。
   const sources = [...new Set([
     ...VENDOR_SOURCES,
-    ...reachableUpstream(tree, registry).filter(source => !tracked.has(source)),
+    ...reachableUpstream(tree, registry).filter(source => !tracked.has(source) && !isIntentionalDrop(source)),
   ])];
   const needsAdaptation: {source: string; reason: string}[] = [];
   let written = 0;
@@ -302,7 +302,7 @@ function adopt(manifest: Manifest): void {
 /** 记录当前状态为已同步：适配过的条目也按同步点锁定，避免重复报告漂移。 */
 function lock(manifest: Manifest): void {
   const tree = materialize(root, sourceRoot, manifest.frontendCommit);
-  manifest.entries = manifest.entries.filter(entry => !INTENTIONAL_DROP.includes(entry.source));
+  manifest.entries = manifest.entries.filter(entry => !isIntentionalDrop(entry.source));
   manifest.messages = ["packages/ai/src", "packages/ui/src", "packages/file-preview/src", "packages/api/src"]
     .flatMap(dir => walk(dir, tree))
     .filter(file => file.endsWith(".content.ts"))

@@ -35,7 +35,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "upstream": "shadcn/ui",
         "license": "MIT"
       },
@@ -71,7 +71,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "upstream": "shadcn/ui",
         "license": "MIT"
       },
@@ -137,8 +137,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.1/base-separator.json",
-        "http://localhost:4602/r/0.5.1/base-skeleton.json"
+        "http://localhost:4602/r/0.6.0/base-separator.json",
+        "http://localhost:4602/r/0.6.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -482,6 +482,11 @@
           "target": "@components/xlt-agent/ai/agents/text-to-image-preview.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/thinking-level-control.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/thinking-level-control.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/token-usage-details.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/token-usage-details.tsx"
@@ -670,6 +675,51 @@
           "path": "packages/registry/src/ai/agents/workspace-tabs-state.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/workspace-tabs-state.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/client-tool-dispatcher.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/client-tool-dispatcher.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/client-tool-registry.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/client-tool-registry.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/collection-ops.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/collection-ops.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/hooks.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/hooks.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/state-bridge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/state-bridge.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/state-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/state-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/types.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/ui-contract.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/ui-contract.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/undo-stack.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/ai/components/ai-generated-label.tsx",
@@ -1172,6 +1222,11 @@
           "target": "@components/xlt-agent/ai/lib/file-md5.ts"
         },
         {
+          "path": "packages/registry/src/ai/lib/json-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/json-patch.ts"
+        },
+        {
           "path": "packages/registry/src/ai/lib/rehype-knowledge-citation.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/rehype-knowledge-citation.ts"
@@ -1180,6 +1235,11 @@
           "path": "packages/registry/src/ai/lib/server-countdown.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/server-countdown.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/lib/thinking.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/thinking.ts"
         },
         {
           "path": "packages/registry/src/ai/lib/time.ts",
@@ -1742,54 +1802,9 @@
           "target": "@components/xlt-agent/integration/sql-charts.tsx"
         },
         {
-          "path": "packages/registry/src/openapi/client-tools/client-tool-dispatcher.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/client-tool-dispatcher.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/client-tool-registry.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/client-tool-registry.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/collection-ops.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/collection-ops.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/hooks.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/hooks.tsx"
-        },
-        {
           "path": "packages/registry/src/openapi/client-tools/index.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/index.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/json-patch.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/json-patch.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/state-bridge.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/state-bridge.tsx"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/state-patch.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/state-patch.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/ui-contract.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/ui-contract.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/undo-stack.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/openapi/provider.tsx",
@@ -2028,7 +2043,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2079,7 +2094,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2132,7 +2147,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2180,7 +2195,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2213,6 +2228,51 @@
           "path": "packages/registry/src/ai/agents/context.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/context.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/client-tool-dispatcher.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/client-tool-dispatcher.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/client-tool-registry.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/client-tool-registry.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/collection-ops.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/collection-ops.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/hooks.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/hooks.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/state-bridge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/state-bridge.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/state-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/state-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/types.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/ui-contract.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/ui-contract.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/undo-stack.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
@@ -2355,6 +2415,11 @@
           "target": "@components/xlt-agent/ai/lib/chat-submit-error.ts"
         },
         {
+          "path": "packages/registry/src/ai/lib/json-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/json-patch.ts"
+        },
+        {
           "path": "packages/registry/src/api/hooks/use-api-request.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/hooks/use-api-request.ts"
@@ -2495,54 +2560,9 @@
           "target": "@components/xlt-agent/integration/events.ts"
         },
         {
-          "path": "packages/registry/src/openapi/client-tools/client-tool-dispatcher.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/client-tool-dispatcher.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/client-tool-registry.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/client-tool-registry.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/collection-ops.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/collection-ops.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/hooks.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/hooks.tsx"
-        },
-        {
           "path": "packages/registry/src/openapi/client-tools/index.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/index.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/json-patch.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/json-patch.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/state-bridge.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/state-bridge.tsx"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/state-patch.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/state-patch.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/ui-contract.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/ui-contract.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/undo-stack.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/openapi/provider.tsx",
@@ -2596,7 +2616,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2648,8 +2668,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.1/base-separator.json",
-        "http://localhost:4602/r/0.5.1/base-skeleton.json"
+        "http://localhost:4602/r/0.6.0/base-separator.json",
+        "http://localhost:4602/r/0.6.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -3253,6 +3273,11 @@
           "target": "@components/xlt-agent/ai/lib/server-countdown.ts"
         },
         {
+          "path": "packages/registry/src/ai/lib/thinking.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/thinking.ts"
+        },
+        {
           "path": "packages/registry/src/ai/lib/time.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/time.ts"
@@ -3614,7 +3639,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -3660,7 +3685,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.1/base-separator.json"
+        "http://localhost:4602/r/0.6.0/base-separator.json"
       ],
       "files": [
         {
@@ -3797,6 +3822,11 @@
           "path": "packages/registry/src/ai/agents/task-progress-panel.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/task-progress-panel.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/thinking-level-control.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/thinking-level-control.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/tool-event-state.ts",
@@ -4132,6 +4162,11 @@
           "path": "packages/registry/src/ai/lib/server-countdown.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/server-countdown.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/lib/thinking.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/thinking.ts"
         },
         {
           "path": "packages/registry/src/ai/lib/time.ts",
@@ -4475,7 +4510,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -4509,7 +4544,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.1/base-skeleton.json"
+        "http://localhost:4602/r/0.6.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -4849,7 +4884,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -4890,7 +4925,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.1/base-separator.json"
+        "http://localhost:4602/r/0.6.0/base-separator.json"
       ],
       "files": [
         {
@@ -5315,7 +5350,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -5351,8 +5386,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.1/base-separator.json",
-        "http://localhost:4602/r/0.5.1/base-skeleton.json"
+        "http://localhost:4602/r/0.6.0/base-separator.json",
+        "http://localhost:4602/r/0.6.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -5384,6 +5419,51 @@
           "path": "packages/registry/src/ai/agents/use-ai-chat-access.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/use-ai-chat-access.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/client-tool-dispatcher.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/client-tool-dispatcher.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/client-tool-registry.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/client-tool-registry.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/collection-ops.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/collection-ops.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/hooks.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/hooks.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/state-bridge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/state-bridge.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/state-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/state-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/types.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/ui-contract.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/ui-contract.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/undo-stack.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/agent-goal-policy.ts",
@@ -5459,6 +5539,16 @@
           "path": "packages/registry/src/ai/lib/chat-submit-error.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/chat-submit-error.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/lib/json-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/json-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/lib/thinking.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/thinking.ts"
         },
         {
           "path": "packages/registry/src/api/hooks/use-api-request.ts",
@@ -5621,54 +5711,9 @@
           "target": "@components/xlt-agent/integration/access.tsx"
         },
         {
-          "path": "packages/registry/src/openapi/client-tools/client-tool-dispatcher.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/client-tool-dispatcher.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/client-tool-registry.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/client-tool-registry.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/collection-ops.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/collection-ops.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/hooks.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/hooks.tsx"
-        },
-        {
           "path": "packages/registry/src/openapi/client-tools/index.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/index.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/json-patch.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/json-patch.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/state-bridge.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/state-bridge.tsx"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/state-patch.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/state-patch.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/ui-contract.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/ui-contract.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/undo-stack.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/openapi/provider.tsx",
@@ -5772,7 +5817,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -5807,8 +5852,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.1/base-separator.json",
-        "http://localhost:4602/r/0.5.1/base-skeleton.json"
+        "http://localhost:4602/r/0.6.0/base-separator.json",
+        "http://localhost:4602/r/0.6.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -6128,7 +6173,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -6350,7 +6395,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -6402,8 +6447,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.1/base-separator.json",
-        "http://localhost:4602/r/0.5.1/base-skeleton.json"
+        "http://localhost:4602/r/0.6.0/base-separator.json",
+        "http://localhost:4602/r/0.6.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -7032,6 +7077,11 @@
           "target": "@components/xlt-agent/ai/lib/server-countdown.ts"
         },
         {
+          "path": "packages/registry/src/ai/lib/thinking.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/thinking.ts"
+        },
+        {
           "path": "packages/registry/src/ai/lib/time.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/time.ts"
@@ -7393,7 +7443,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -7448,8 +7498,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.1/base-separator.json",
-        "http://localhost:4602/r/0.5.1/base-skeleton.json"
+        "http://localhost:4602/r/0.6.0/base-separator.json",
+        "http://localhost:4602/r/0.6.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -8118,6 +8168,11 @@
           "target": "@components/xlt-agent/ai/lib/server-countdown.ts"
         },
         {
+          "path": "packages/registry/src/ai/lib/thinking.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/thinking.ts"
+        },
+        {
           "path": "packages/registry/src/ai/lib/time.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/time.ts"
@@ -8519,7 +8574,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -9012,7 +9067,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -9041,7 +9096,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.1/base-skeleton.json"
+        "http://localhost:4602/r/0.6.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -9186,7 +9241,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -9217,7 +9272,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.1/base-skeleton.json"
+        "http://localhost:4602/r/0.6.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -9627,7 +9682,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -9690,8 +9745,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.1/base-separator.json",
-        "http://localhost:4602/r/0.5.1/base-skeleton.json"
+        "http://localhost:4602/r/0.6.0/base-separator.json",
+        "http://localhost:4602/r/0.6.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -10000,6 +10055,11 @@
           "target": "@components/xlt-agent/ai/agents/text-to-image-preview.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/thinking-level-control.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/thinking-level-control.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/token-usage-details.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/token-usage-details.tsx"
@@ -10188,6 +10248,51 @@
           "path": "packages/registry/src/ai/agents/workspace-tabs-state.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/workspace-tabs-state.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/client-tool-dispatcher.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/client-tool-dispatcher.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/client-tool-registry.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/client-tool-registry.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/collection-ops.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/collection-ops.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/hooks.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/hooks.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/state-bridge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/state-bridge.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/state-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/state-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/types.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/ui-contract.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/ui-contract.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/undo-stack.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/ai/components/ai-generated-label.tsx",
@@ -10680,6 +10785,11 @@
           "target": "@components/xlt-agent/ai/lib/file-md5.ts"
         },
         {
+          "path": "packages/registry/src/ai/lib/json-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/json-patch.ts"
+        },
+        {
           "path": "packages/registry/src/ai/lib/rehype-knowledge-citation.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/rehype-knowledge-citation.ts"
@@ -10688,6 +10798,11 @@
           "path": "packages/registry/src/ai/lib/server-countdown.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/server-countdown.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/lib/thinking.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/thinking.ts"
         },
         {
           "path": "packages/registry/src/ai/lib/time.ts",
@@ -10920,54 +11035,9 @@
           "target": "@components/xlt-agent/integration/media.tsx"
         },
         {
-          "path": "packages/registry/src/openapi/client-tools/client-tool-dispatcher.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/client-tool-dispatcher.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/client-tool-registry.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/client-tool-registry.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/collection-ops.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/collection-ops.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/hooks.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/hooks.tsx"
-        },
-        {
           "path": "packages/registry/src/openapi/client-tools/index.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/index.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/json-patch.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/json-patch.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/state-bridge.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/state-bridge.tsx"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/state-patch.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/state-patch.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/ui-contract.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/ui-contract.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/undo-stack.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/openapi/client.ts",
@@ -11211,7 +11281,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -11282,8 +11352,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.1/base-separator.json",
-        "http://localhost:4602/r/0.5.1/base-skeleton.json"
+        "http://localhost:4602/r/0.6.0/base-separator.json",
+        "http://localhost:4602/r/0.6.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -11627,6 +11697,11 @@
           "target": "@components/xlt-agent/ai/agents/text-to-image-preview.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/thinking-level-control.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/thinking-level-control.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/token-usage-details.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/token-usage-details.tsx"
@@ -11815,6 +11890,51 @@
           "path": "packages/registry/src/ai/agents/workspace-tabs-state.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/workspace-tabs-state.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/client-tool-dispatcher.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/client-tool-dispatcher.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/client-tool-registry.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/client-tool-registry.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/collection-ops.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/collection-ops.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/hooks.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/hooks.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/state-bridge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/state-bridge.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/state-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/state-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/types.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/ui-contract.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/ui-contract.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/undo-stack.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/ai/components/ai-generated-label.tsx",
@@ -12317,6 +12437,11 @@
           "target": "@components/xlt-agent/ai/lib/file-md5.ts"
         },
         {
+          "path": "packages/registry/src/ai/lib/json-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/json-patch.ts"
+        },
+        {
           "path": "packages/registry/src/ai/lib/rehype-knowledge-citation.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/rehype-knowledge-citation.ts"
@@ -12325,6 +12450,11 @@
           "path": "packages/registry/src/ai/lib/server-countdown.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/server-countdown.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/lib/thinking.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/thinking.ts"
         },
         {
           "path": "packages/registry/src/ai/lib/time.ts",
@@ -12862,54 +12992,9 @@
           "target": "@components/xlt-agent/integration/sql-charts.tsx"
         },
         {
-          "path": "packages/registry/src/openapi/client-tools/client-tool-dispatcher.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/client-tool-dispatcher.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/client-tool-registry.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/client-tool-registry.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/collection-ops.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/collection-ops.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/hooks.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/hooks.tsx"
-        },
-        {
           "path": "packages/registry/src/openapi/client-tools/index.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/index.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/json-patch.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/json-patch.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/state-bridge.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/state-bridge.tsx"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/state-patch.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/state-patch.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/ui-contract.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/ui-contract.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/undo-stack.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/openapi/provider.tsx",
@@ -13153,7 +13238,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -13210,8 +13295,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.1/base-separator.json",
-        "http://localhost:4602/r/0.5.1/base-skeleton.json"
+        "http://localhost:4602/r/0.6.0/base-separator.json",
+        "http://localhost:4602/r/0.6.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -13575,6 +13660,51 @@
           "target": "@components/xlt-agent/ai/agents/workspace-tabs-state.ts"
         },
         {
+          "path": "packages/registry/src/ai/client-tools/client-tool-dispatcher.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/client-tool-dispatcher.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/client-tool-registry.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/client-tool-registry.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/collection-ops.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/collection-ops.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/hooks.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/hooks.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/state-bridge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/state-bridge.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/state-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/state-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/types.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/ui-contract.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/ui-contract.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/undo-stack.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/undo-stack.ts"
+        },
+        {
           "path": "packages/registry/src/ai/components/ask.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/ask.tsx"
@@ -13930,6 +14060,11 @@
           "target": "@components/xlt-agent/ai/lib/citation-utils.ts"
         },
         {
+          "path": "packages/registry/src/ai/lib/json-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/json-patch.ts"
+        },
+        {
           "path": "packages/registry/src/ai/lib/rehype-knowledge-citation.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/rehype-knowledge-citation.ts"
@@ -13938,6 +14073,11 @@
           "path": "packages/registry/src/ai/lib/server-countdown.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/server-countdown.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/lib/thinking.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/thinking.ts"
         },
         {
           "path": "packages/registry/src/ai/lib/time.ts",
@@ -14165,54 +14305,9 @@
           "target": "@components/xlt-agent/integration/media.tsx"
         },
         {
-          "path": "packages/registry/src/openapi/client-tools/client-tool-dispatcher.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/client-tool-dispatcher.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/client-tool-registry.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/client-tool-registry.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/collection-ops.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/collection-ops.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/hooks.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/hooks.tsx"
-        },
-        {
           "path": "packages/registry/src/openapi/client-tools/index.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/index.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/json-patch.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/json-patch.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/state-bridge.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/state-bridge.tsx"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/state-patch.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/state-patch.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/ui-contract.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/ui-contract.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/undo-stack.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/openapi/provider.tsx",
@@ -14401,7 +14496,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -14440,8 +14535,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.1/base-separator.json",
-        "http://localhost:4602/r/0.5.1/base-skeleton.json"
+        "http://localhost:4602/r/0.6.0/base-separator.json",
+        "http://localhost:4602/r/0.6.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -14896,7 +14991,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -15076,7 +15171,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -15364,7 +15459,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -15388,54 +15483,59 @@
       "registryDependencies": [],
       "files": [
         {
-          "path": "packages/registry/src/openapi/client-tools/client-tool-dispatcher.ts",
+          "path": "packages/registry/src/ai/client-tools/client-tool-dispatcher.ts",
           "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/client-tool-dispatcher.ts"
+          "target": "@components/xlt-agent/ai/client-tools/client-tool-dispatcher.ts"
         },
         {
-          "path": "packages/registry/src/openapi/client-tools/client-tool-registry.ts",
+          "path": "packages/registry/src/ai/client-tools/client-tool-registry.ts",
           "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/client-tool-registry.ts"
+          "target": "@components/xlt-agent/ai/client-tools/client-tool-registry.ts"
         },
         {
-          "path": "packages/registry/src/openapi/client-tools/collection-ops.ts",
+          "path": "packages/registry/src/ai/client-tools/collection-ops.ts",
           "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/collection-ops.ts"
+          "target": "@components/xlt-agent/ai/client-tools/collection-ops.ts"
         },
         {
-          "path": "packages/registry/src/openapi/client-tools/hooks.tsx",
+          "path": "packages/registry/src/ai/client-tools/hooks.tsx",
           "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/hooks.tsx"
+          "target": "@components/xlt-agent/ai/client-tools/hooks.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/state-bridge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/state-bridge.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/state-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/state-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/types.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/ui-contract.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/ui-contract.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/undo-stack.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/undo-stack.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/lib/json-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/json-patch.ts"
         },
         {
           "path": "packages/registry/src/openapi/client-tools/index.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/index.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/json-patch.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/json-patch.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/state-bridge.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/state-bridge.tsx"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/state-patch.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/state-patch.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/ui-contract.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/ui-contract.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/undo-stack.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/styles/agent.css",
@@ -15469,7 +15569,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -15532,8 +15632,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.1/base-separator.json",
-        "http://localhost:4602/r/0.5.1/base-skeleton.json"
+        "http://localhost:4602/r/0.6.0/base-separator.json",
+        "http://localhost:4602/r/0.6.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -15842,6 +15942,11 @@
           "target": "@components/xlt-agent/ai/agents/text-to-image-preview.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/thinking-level-control.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/thinking-level-control.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/agents/token-usage-details.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/token-usage-details.tsx"
@@ -16030,6 +16135,51 @@
           "path": "packages/registry/src/ai/agents/workspace-tabs-state.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/workspace-tabs-state.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/client-tool-dispatcher.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/client-tool-dispatcher.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/client-tool-registry.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/client-tool-registry.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/collection-ops.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/collection-ops.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/hooks.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/hooks.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/state-bridge.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/state-bridge.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/state-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/state-patch.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/types.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/ui-contract.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/ui-contract.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/client-tools/undo-stack.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/ai/components/ai-generated-label.tsx",
@@ -16522,6 +16672,11 @@
           "target": "@components/xlt-agent/ai/lib/file-md5.ts"
         },
         {
+          "path": "packages/registry/src/ai/lib/json-patch.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/json-patch.ts"
+        },
+        {
           "path": "packages/registry/src/ai/lib/rehype-knowledge-citation.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/rehype-knowledge-citation.ts"
@@ -16530,6 +16685,11 @@
           "path": "packages/registry/src/ai/lib/server-countdown.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/lib/server-countdown.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/lib/thinking.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/lib/thinking.ts"
         },
         {
           "path": "packages/registry/src/ai/lib/time.ts",
@@ -16777,54 +16937,9 @@
           "target": "@components/xlt-agent/integration/media.tsx"
         },
         {
-          "path": "packages/registry/src/openapi/client-tools/client-tool-dispatcher.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/client-tool-dispatcher.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/client-tool-registry.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/client-tool-registry.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/collection-ops.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/collection-ops.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/hooks.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/hooks.tsx"
-        },
-        {
           "path": "packages/registry/src/openapi/client-tools/index.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/openapi/client-tools/index.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/json-patch.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/json-patch.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/state-bridge.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/state-bridge.tsx"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/state-patch.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/state-patch.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/ui-contract.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/ui-contract.ts"
-        },
-        {
-          "path": "packages/registry/src/openapi/client-tools/undo-stack.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/openapi/client-tools/undo-stack.ts"
         },
         {
           "path": "packages/registry/src/openapi/provider.tsx",
@@ -17063,7 +17178,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.1",
+        "version": "0.6.0",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",

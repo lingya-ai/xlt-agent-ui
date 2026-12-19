@@ -356,6 +356,7 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
     const {
       httpClient,
       streamTransport: configuredStreamTransport,
+      enableStreamProbe,
       onConversationSubmitted: parentOnConversationSubmitted,
       onReadinessChange,
       onConfigReadyChange,
@@ -467,6 +468,7 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       readEnabled: access.canRead,
       httpClient: httpClient,
       streamTransport: configuredStreamTransport,
+      enableStreamProbe,
       defaultStreamCallbacks,
     });
 
@@ -523,6 +525,7 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       rememberConversationModel,
       planMode: serverPlanMode,
       thinking: serverThinking,
+      thinkingLevel: serverThinkingLevel,
       refreshConversationConfig,
     } = useEffectiveAgentsConfig({
       httpClient,
@@ -834,12 +837,15 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
         requireChatAccess("submit");
         eventValue.beforeSubmitEvent.emit();
 
-        // 拼装后端 chatModelSpec（ChatModelSpec）：keyGroupId + model + thinking
+        // 拼装后端 chatModelSpec（ChatModelSpec）：keyGroupId + model + thinking + thinkingLevel
         const chatModelSpec = config.model
           ? {
               keyGroupId: config.model.keyGroupId,
               model: config.model.model,
               thinking: config.thinking,
+              ...(config.thinking && config.thinkingLevel
+                ? { thinkingLevel: config.thinkingLevel }
+                : {}),
             }
           : undefined;
         const mergedCallbacks: SendCallback = {
@@ -1344,6 +1350,7 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                       />
                       <AgentsChatInput
                         initialThinking={serverThinking}
+                        initialThinkingLevel={serverThinkingLevel}
                         {...input}
                         submissionBlocked={
                           input.submissionBlocked || canKeepHistoryWithoutConfig

@@ -3,7 +3,7 @@ import { act, render, waitFor } from "@testing-library/react";
 import { useForm } from "react-hook-form";
 import { AgentsClient } from "@lingya-ai/agents-sdk/browser";
 import { AgentProvider } from "../packages/registry/src/openapi/provider";
-import { useAgentFormBridge } from "../packages/registry/src/openapi/client-tools";
+import { useAgentFormBridge, useClientToolRegistry } from "../packages/registry/src/openapi/client-tools";
 import { useChat } from "../packages/registry/src/ai/hooks/use-chat/use-chat";
 
 describe("OpenAPI 客户端工具端到端对话填表闭环", () => {
@@ -238,5 +238,71 @@ describe("OpenAPI 客户端工具端到端对话填表闭环", () => {
     expect((captured.resultBody?.updatedContext as { revision: string })?.revision).toBe("rev-2");
     // 每次请求独立消费一次性令牌（createChat + stream + submitClientToolResult >= 3）
     expect(tokenIssued).toBeGreaterThanOrEqual(3);
+  });
+
+  it("STEER 与 goalMode 自动剥离 clientTools/clientContext，planMode 仅保留只读工具，且 useClientToolRegistry 提示正确 Provider", async () => {
+    const submittedBodies: Array<Record<string, unknown>> = [];
+    const mockFetch: typeof fetch = async (input, init) => {
+      const req = input instanceof Request ? input : new Request(input, init);
+      const url = new URL(req.url);
+      const route = url.pathname.replace(/^.*\/chat/, "");
+      const bodyText = ["GET", "HEAD"].includes(req.method) ? "" : await req.text();
+      const body = bodyText ? (JSON.parse(bodyText) as Record<string, unknown>) : {};
+      if ((route === "" || route === "/conversations/conv-mode") && req.method === "POST") {
+        submittedBodies.push(body);
+        return new Response(
+          JSON.stringify({
+            conversationId: "conv-mode",
+            messageId: `msg-${submittedBodies.length}`,
+            disposition: "QUEUED",
+            status: "QUEUED",
+          }),
+          { status: 201, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(JSON.stringify({}), { status: 200, headers: { "Content-Type": "application/json" } });
+    };
+
+    const client = new AgentsClient({
+      baseUrl: "https://mode.invalid",
+      channelId: "ch-mode",
+      fetch: mockFetch,
+      auth: { type: "token", tokenProvider: async () => "tok-mode" },
+    });
+
+    const refs: { send?: ReturnType<typeof useChat>["handleSend"] } = {};
+    function ModeHarness() {
+      const form = useForm({ defaultValues: { title: "测试" } });
+      useAgentFormBridge({ form, formName: "mode_form" });
+      const chat = useChat({ httpClient: client, enableStreamProbe: false });
+      refs.send = chat.handleSend;
+      return null;
+    }
+
+    render(
+      <AgentProvider client={client} identityKey="user-mode">
+        <ModeHarness />
+      </AgentProvider>,
+    );
+
+    await act(async () => {
+      await refs.send!({ query: "插话纠偏", placement: "STEER" } as Parameters<NonNullable<typeof refs.send>>[0]);
+      await refs.send!({ query: "目标模式", goalMode: true });
+      await refs.send!({ query: "计划模式", planMode: true });
+    });
+
+    expect(submittedBodies[0]?.clientTools).toBeUndefined();
+    expect(submittedBodies[0]?.clientContext).toBeUndefined();
+    expect(submittedBodies[1]?.clientTools).toBeUndefined();
+    expect(submittedBodies[1]?.clientContext).toBeUndefined();
+    expect((submittedBodies[2]?.clientTools as Array<{ name: string }>).map((t) => t.name)).toEqual([
+      "ui_form_get_state",
+    ]);
+
+    function BrokenChild() {
+      useClientToolRegistry();
+      return null;
+    }
+    expect(() => render(<BrokenChild />)).toThrow(/AgentProvider 或 ClientToolProvider/);
   });
 });

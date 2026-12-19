@@ -63,6 +63,9 @@ export interface AiChatContextOptions {
   /** 固定聊天回复传输协议；未提供时读取浏览器本地偏好。 */
   streamTransport?: ChatStreamTransport;
 
+  /** 是否启用 SSE 流健康探测（`/chat/stream-probe`）；默认 true，一次性令牌场景可设为 false 以节省令牌签发。 */
+  enableStreamProbe?: boolean;
+
   /** 消息时间格式化；未提供时使用包内浏览器本地时区兜底。 */
   formatMessageTime?: (value: string) => string;
 

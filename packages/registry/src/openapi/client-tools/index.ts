@@ -8,7 +8,7 @@ export {
   type JsonPatchOp,
   type JsonPatchOpType,
   type JsonPatchResult,
-} from "./json-patch";
+} from "../../ai/lib/json-patch";
 export {
   UI_TOOL_ERROR_CODES,
   buildUiToolDescription,
@@ -17,7 +17,7 @@ export {
   type NavigationGuardInput,
   type NavigationGuardResult,
   type UiToolErrorCode,
-} from "./ui-contract";
+} from "../../ai/client-tools/ui-contract";
 export {
   applyCollectionOps,
   assertExclusiveCollectionInput,
@@ -33,7 +33,7 @@ export {
   type CollectionOpError,
   type CollectionQueryOptions,
   type CollectionQueryResult,
-} from "./collection-ops";
+} from "../../ai/client-tools/collection-ops";
 export {
   applyMergePatch,
   collectLeafPaths,
@@ -55,7 +55,7 @@ export {
   type ApplyMergePatchResult,
   type FieldChangeRecord,
   type FieldPermissionRules,
-} from "./state-patch";
+} from "../../ai/client-tools/state-patch";
 export {
   StateUndoStack,
   applyUndoStep,
@@ -63,28 +63,33 @@ export {
   type StateChangeRecord,
   type UndoStepRecord,
   type UndoStepResult,
-} from "./undo-stack";
+} from "../../ai/client-tools/undo-stack";
 export {
   CLIENT_TOOL_NAME_REGEX,
   ClientToolRegistry,
+  normalizeToolAuthorization,
   type ClientToolExecutionMeta,
   type ClientToolExecutionRecord,
   type ClientToolHandlerResult,
   type RegisteredClientContextProvider,
   type RegisteredClientTool,
   type ResolvedClientInteraction,
-} from "./client-tool-registry";
+  type ToolAuthorizationResult,
+} from "../../ai/client-tools/client-tool-registry";
+export {
+  type NormalizedToolAuthorization,
+} from "../../ai/client-tools/types";
 export {
   ClientToolDispatcher,
   type AwaitingClientActionDispatchContext,
   type ClientToolDispatcherOptions,
-} from "./client-tool-dispatcher";
+} from "../../ai/client-tools/client-tool-dispatcher";
 export {
   useAgentStateBridge,
   type StatePatchConfirmPreview,
   type UseAgentStateBridgeOptions,
   type UseAgentStateBridgeResult,
-} from "./state-bridge";
+} from "../../ai/client-tools/state-bridge";
 export {
   ClientToolProvider,
   useAgentClientContext,
@@ -98,4 +103,4 @@ export {
   type UseAgentClientToolOptions,
   type UseAgentFormBridgeOptions,
   type UseAgentFormBridgeResult,
-} from "./hooks";
+} from "../../ai/client-tools/hooks";

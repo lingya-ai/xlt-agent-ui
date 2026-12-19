@@ -233,4 +233,41 @@ describe("useAgentStateBridge (L2 通用状态桥接)", () => {
     expect(realConflict.output?.conflictFields).toContain("workAddresses.store-1.urgency");
     expect(result.current.doc.workAddresses[0]?.urgency).toBe("HIGH");
   });
+
+  it("支持 readOnly / authorizeWrite 读写分离与无 Provider 时优雅降级", () => {
+    const registry = new ClientToolRegistry();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <ClientToolProvider registry={registry}>{children}</ClientToolProvider>
+    );
+
+    renderHook(
+      () => {
+        const [val, setVal] = useState({ title: "只读视图" });
+        return useAgentStateBridge({
+          stateName: "readonly_panel",
+          toolPrefix: "ui_ro",
+          state: val,
+          getState: () => val,
+          applyState: (next) => setVal(next),
+          readOnly: true,
+        });
+      },
+      { wrapper },
+    );
+
+    expect(registry.getTool("ui_ro_get_state")).toBeDefined();
+    expect(registry.getTool("ui_ro_patch_fields")).toBeUndefined();
+
+    // 未包裹 ClientToolProvider 时静默降级不崩溃
+    const { result: detached } = renderHook(() => {
+      const [val, setVal] = useState({ title: "独立页面" });
+      return useAgentStateBridge({
+        stateName: "detached",
+        state: val,
+        getState: () => val,
+        applyState: (next) => setVal(next),
+      });
+    });
+    expect(detached.current.revision).toBe("rev-1");
+  });
 });

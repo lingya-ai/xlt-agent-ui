@@ -52,6 +52,10 @@ function Session({
         client,
         registry,
         signal: controller.signal,
+        fetchStatus: (callId, params) =>
+          client.interactions.getClientToolStatus(callId, params),
+        submitResult: (payload, opts) =>
+          client.interactions.submitClientToolResult(payload, opts),
         onExecutionRecord: (record) => onExecutionRef.current?.(record),
       }),
     [client, registry, controller],

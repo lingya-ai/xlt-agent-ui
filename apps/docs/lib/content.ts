@@ -1,6 +1,6 @@
 import {sections} from "../content";
 
-export const version = "0.5.1";
+export const version = "0.6.0";
 export function registryCommand(item: string) {
   const origin = (process.env.REGISTRY_ORIGIN ?? "http://localhost:4602").replace(/\/$/, "");
   return `pnpm dlx shadcn@4.22.1 add ${origin}/r/${version}/${item}.json`;
@@ -128,8 +128,10 @@ const definitions = [
     ["allowedFields", "string[]", "可选写入白名单；设置后仅允许修改列表命中的字段路径。"],
     ["initialState", "Partial<T>", "可选，mergeMode=\"replace\" 时的重置基线（缺省自动取 form.formState.defaultValues）。"],
     ["enabled", "boolean", "是否启用上下文与工具注册，默认 true。"],
+    ["readOnly", "boolean", "只读模式；为 true 时仅注册只读 ui_form_get_state，严禁注册写工具。"],
+    ["authorize / authorizeRead / authorizeWrite", "() => ToolAuthorizationResult", "实时权限判定回调：最小暴露过滤无权工具，并在 ClientToolDispatcher 调度前二次复核防 TOCTOU 越权（撤权时上报 REJECTED + permission_denied）。"],
     ["confirmBeforeApply", "(preview) => boolean | Promise<boolean>", "可选写入前人工确认回调（preview 含 fields、unsetFields、collectionOps、mergeMode、ops、reason、meta），返回 false 时立即上报 REJECTED。"],
-  ], note: "需放置在 AgentProvider 内。返回 { revision, aiModifiedFields, clearAiHighlights, canUndo, undoLastAiPatch, forceUndoLastAiPatch, history }。默认注册只读 ui_form_get_state 与写入 ui_form_patch_fields，支持标量 Merge Patch 与大集合 collectionOps 单次原子修改，以及值比对驱动的单步无损撤销（undoLastAiPatch 跳过用户二次手改）。断线重连和页面刷新回放会自动先查询 GET /client-tool/{callId}/status 校验 pending=true；planMode 自动屏蔽写类工具，goalMode 与 STEER 自动省略客户端工具。完整协议与三层架构说明见 /docs/ag-ui。"},
+  ], note: "推荐放置在 AgentProvider 内（若组件复用到未挂载 AgentProvider / ClientToolProvider 的普通页面，Hook 自动优雅降级为无操作而不抛错；仅 useClientToolRegistry() 严格要求 Provider）。返回 { revision, aiModifiedFields, clearAiHighlights, canUndo, undoLastAiPatch, forceUndoLastAiPatch, history }。默认注册只读 ui_form_get_state 与写入 ui_form_patch_fields，支持 readOnly / authorize / authorizeRead / authorizeWrite 读写分离与防 TOCTOU 复核（撤权上报 REJECTED + permission_denied）、标量 Merge Patch 与大集合 collectionOps 单次原子修改，以及值比对驱动的单步无损撤销。断线重连和页面刷新回放会自动先查询 GET /client-tool/{callId}/status 校验 pending=true；planMode 自动屏蔽写类工具，goalMode 与 STEER 自动省略客户端工具；单次令牌场景可设 options={{ enableStreamProbe: false }} 节省探针签票。完整协议与三层架构说明见 /docs/ag-ui。"},
 ];
 export const componentDocs: ComponentDoc[] = definitions.map(def => {
   const common = `"use client";\nimport {${def.symbol}} from "@/components/xlt-agent/${def.path}";\n`;
@@ -153,7 +155,7 @@ export const introduction: PageEntry = {href: "/docs", title: "介绍", descript
   {id: "source", title: "你的界面，你的源码", blocks: [{kind: "text", value: "XLT Agent UI 通过 shadcn Registry 分发 React 19 与 Tailwind 4 组件源码。安装后，组件直接进入你的项目，你可以按自己的产品需求调整布局、样式和组合。"}]},
   {id: "modes", title: "标准灵通 AI UI 与 AG-UI 双模式支持", blocks: [
     {kind: "text", value: "除标准的灵通 AI 对话与工作台 UI（AgentChat、AgentChatWorkbench、会话目录、目标模式、审批、定时日程、语音、文件预览与 SQL 图表）外，自 0.4.0 起还原生支持 AG-UI（Agent-User Interaction）协同交互模式。"},
-    {kind: "text", value: "借助 agent-client-tools（L1 纯函数原语 applyMergePatch / applyCollectionOps / applyUndoStep、L2 通用状态桥接 useAgentStateBridge 与 L3 表单适配器 useAgentFormBridge），宿主页面可将表单、大列表或筛选状态共享给 Agent，并允许 Agent 单次原子微调标量与集合条目，支持人机确认、字段级并发冲突隔离与值比对无损单步撤销。该能力基于小灵通 OpenAPI 1.2.0 渠道协议原生实现，直接复用同一套认证与一次性令牌体系，无需额外部署第三方 AG-UI 网关。"},
+    {kind: "text", value: "借助 agent-client-tools（核心实现收敛于 ai/client-tools 与 ai/lib/json-patch 并通过 openapi/client-tools 保持统一公开导入，包含 L1 纯函数原语、L2 通用状态桥接 useAgentStateBridge 与 L3 表单适配器 useAgentFormBridge），宿主页面可将表单、大列表或筛选状态共享给 Agent，并允许 Agent 单次原子微调标量与集合条目，支持实时鉴权最小暴露与防 TOCTOU 复核（authorize / readOnly）、人机确认、字段级并发冲突隔离、无 Provider 优雅降级与值比对无损单步撤销。该能力基于小灵通 OpenAPI 1.2.0 渠道协议原生实现，直接复用同一套认证与一次性令牌体系，无需额外部署第三方 AG-UI 网关。"},
   ]},
   {id: "start", title: "从这里开始", blocks: [{kind: "text", value: "先阅读快速开始，准备客户端、服务端令牌接口和样式。需要完整对话体验时使用聊天或工作台；已有业务页面需要对话式填表或页面联动时，阅读 AG-UI 协同交互指南并安装 agent-client-tools。"}]},
   {id: "boundary", title: "清晰的集成边界", blocks: [{kind: "text", value: "SDK 负责 OpenAPI 与传输，Provider 管理身份、状态与客户端工具调度，组件负责交互。AK/SK 和 HMAC 签名始终留在服务端；浏览器每次请求（包含客户端工具状态查询与结果回传）均获取新的单次使用令牌。"}]},

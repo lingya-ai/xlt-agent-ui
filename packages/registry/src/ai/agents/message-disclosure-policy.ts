@@ -6,9 +6,9 @@ import {
 } from "./unified-assistant-turn";
 import type { AssistantSourceRef } from "./tool-presentation-projection";
 
-import type {AiChatMessageBriefEvent as AssistantMessageEvent, AiChatThinkBriefEvent as AssistantThinkEvent, AiChatToolExecutionBriefEvent, AiChatSubAgentCallBriefEvent, AiChatAwaitingInputBriefEvent} from '@lingya-ai/agents-sdk/browser';
+import type {AiChatMessageBriefEvent as AssistantMessageEvent, AiChatThinkBriefEvent as AssistantThinkEvent, AiChatToolExecutionBriefEvent, AiChatSubAgentCallBriefEvent, AiChatAwaitingInputBriefEvent, AiChatAwaitingClientActionBriefEvent} from '@lingya-ai/agents-sdk/browser';
 export type {AiChatMessageBriefEvent as AssistantMessageEvent, AiChatThinkBriefEvent as AssistantThinkEvent} from '@lingya-ai/agents-sdk/browser';
-type AssistantToolEvent = AiChatToolExecutionBriefEvent | AiChatSubAgentCallBriefEvent | AiChatAwaitingInputBriefEvent;
+type AssistantToolEvent = AiChatToolExecutionBriefEvent | AiChatSubAgentCallBriefEvent | AiChatAwaitingInputBriefEvent | AiChatAwaitingClientActionBriefEvent;
 
 export type AssistantStandaloneEvent = Exclude<
   AssistantChatMessage,

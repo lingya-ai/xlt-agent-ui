@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
 import {existsSync, readFileSync} from "node:fs";
 import path from "node:path";
-import {INTENTIONAL_DROP} from "./upstream/overrides";
+import {isIntentionalDrop} from "./upstream/overrides";
 import {reachableUpstream} from "./upstream/reachable";
 import {materialize} from "./upstream/source-tree";
 
@@ -44,7 +44,7 @@ const registry = JSON.parse(readFileSync(path.join(root, "registry.json"), "utf8
 };
 const tracked = new Set(manifest.entries.map(entry => entry.source));
 const missing = reachableUpstream(tree, registry).filter(
-  source => !tracked.has(source) && !INTENTIONAL_DROP.includes(source),
+  source => !tracked.has(source) && !isIntentionalDrop(source),
 );
 
 const changedMessages = manifest.messages
