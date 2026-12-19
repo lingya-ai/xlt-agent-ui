@@ -175,8 +175,8 @@ pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-form-demo.json
 
 ### 自定义工具注册（\`useAgentClientTool\`）
 
-- **命名约束**：\`name\` 必须符合 \`CLIENT_TOOL_NAME_REGEX\`（\`/^[a-zA-Z][a-zA-Z0-9_-]{0,55}$/\`，字母开头、长度 1~56），与后端 \`ClientToolNaming\` 严格对齐；推荐使用 \`ui_\` 前缀区分前端工具与服务端工具。
-- **读写标记与超时**：只读查询工具务必设置 \`readOnly: true\`，以便在 \`planMode\` 计划模式下仍可被模型调用；\`timeoutSeconds\` 默认 \`60\` 秒。
+- **命名约束**：\`name\` 必须符合 \`CLIENT_TOOL_NAME_REGEX\`（\`/^[a-zA-Z][a-zA-Z0-9_-]{0,55}$/\`，字母开头、长度 1~56），与后端 \`ClientToolNaming\` 严格对齐；推荐使用 \`ui_\` 前缀区分前端工具与服务端工具。\`description\` 需为 1~1024 字符，\`inputSchema\` 根节点必须为 \`type: "object"\`、单工具序列化不超过 16 KiB 且 JSON 容器嵌套深度不超过 24 层（基本类型叶子不计层）。
+- **读写标记与超时**：只读查询工具务必设置 \`readOnly: true\`，以便在 \`planMode\` 计划模式下仍可被模型调用；\`timeoutSeconds\` 范围为 \`5~300\` 秒，默认 \`60\` 秒。
 - **执行元信息与返回值**：\`handler(args, meta)\` 接收 \`callId\`、\`toolCallId\`、\`conversationId\`、\`messageId\` 与 \`signal\`，返回 \`{ status?: "SUCCESS" | "ERROR" | "REJECTED", output?, errorMessage?, updatedContext? }\`。省略 \`updatedContext\` 时调度器自动重新采集当前注册表快照。
 
 \`\`\`tsx
@@ -524,6 +524,17 @@ export function useSafeAgentNavigate({
 - **\`readOnlyFields\`（只读字段）**：允许进入上下文供模型参考（例如审批人、单据编号），但任何写入或 \`unsetFields\` 均被拒绝，并在 \`mergeMode: "replace"\` 时自动保留当前值。
 - **\`allowedFields\`（写入白名单）**：配置后仅允许修改白名单命中的字段路径，适合高敏业务页面的最小权限开放。
 - **原型链污染防护**：\`state-patch\`、\`collection-ops\` 与 \`json-patch\` 均在入口显式拦截 \`__proto__\`、\`constructor\` 与 \`prototype\`。
+
+### 4. OpenAPI 1.2.0 协议体量、Schema 嵌套深度与熔断限额
+
+| 约束维度 | 服务端硬上限（\`ClientToolNaming\`） | 前端应对策略 |
+| --- | --- | --- |
+| \`clientTools\` 数量与总大小 | 单回合最多 \`20\` 个工具，序列化合计 \`<= 128 KiB\` | 按当前页面动态挂载/卸载工具；避免在单页同时注册过多冗余工具 |
+| 单工具 \`description\` / \`timeoutSeconds\` | \`description\` \`1~1024\` 字符；\`timeoutSeconds\` \`5~300\` 秒（默认 \`60\`） | 使用 \`buildUiToolDescription\` 控制精炼描述，避免超长提示词 |
+| 单工具 \`inputSchema\` 体积与嵌套深度 | 根节点 \`type: "object"\`，单工具 \`<= 16 KiB\`；**JSON 容器（Object/Array）最大嵌套深度 \`<= 24\` 层（基本类型叶子值不计为嵌套层）** | 已原生放行包含 \`collectionOps\` + 嵌套 \`itemSchema\` + \`enum\` 与多层嵌套 \`fields\` 的完整 Schema，无需业务方做临时深度压缩 |
+| \`clientContext\` 快照体积 | 整包序列化 \`<= 64 KiB\`（\`type\` 1~32、\`revision\` \`<= 64\`、\`summary\` \`<= 1000\`） | \`useAgentStateBridge\` 对大集合默认超 \`20\` 条自动摘要投影，并叠加 \`28 KiB\` UTF-8 预算守卫 |
+| 回执 \`output\` / \`arguments\` / \`errorMessage\` | \`output\` \`<= 32 KiB\`、\`arguments\` \`<= 32 KiB\`、\`errorMessage\` \`<= 2000\` 字符 | \`guardPayloadBudget\` 默认按 \`28 KiB\` 兜底裁剪，留出安全余量 |
+| 连续超时熔断 | 同一回合连续 \`2\` 次客户端工具超时触发 \`[CLIENT_TOOL_CIRCUIT_OPEN]\` 短路 | 异常、未注册或用户取消务必立即回传 \`ERROR\` / \`REJECTED\`，避免触发超时熔断 |
 
 下方为本地模拟的 AG-UI 对话式填表与筛选交互演示（展示共享状态、\`ui_form_patch_fields\`、大集合 \`collectionOps\`、并发冲突与单步无损撤销）；真实渠道接入仍需配置对应的服务端令牌接口与 OpenAPI 凭据。
 `},

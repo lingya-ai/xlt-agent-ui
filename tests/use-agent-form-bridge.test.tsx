@@ -4,10 +4,26 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import type { ReactNode } from "react";
 import {
+  CLIENT_TOOL_NAME_REGEX,
   ClientToolProvider,
   ClientToolRegistry,
+  measureUtf8Bytes,
   useAgentFormBridge,
 } from "../packages/registry/src/openapi/client-tools";
+
+/** 与后端 ClientToolNaming.computeDepth 完全对齐：计算 JSON 容器（Object/Array）嵌套深度，基本类型叶子不计层。 */
+function computeJsonContainerDepth(node: unknown, currentDepth = 1): number {
+  if (node === null || typeof node !== "object") return currentDepth;
+  let maxDepth = currentDepth;
+  const children = Array.isArray(node) ? node : Object.values(node as Record<string, unknown>);
+  for (const child of children) {
+    if (child !== null && typeof child === "object") {
+      const childDepth = computeJsonContainerDepth(child, currentDepth + 1);
+      if (childDepth > maxDepth) maxDepth = childDepth;
+    }
+  }
+  return maxDepth;
+}
 
 const expenseItemSchema = z.object({
   id: z.string(),
@@ -237,5 +253,104 @@ describe("useAgentFormBridge (L3 RHF 薄适配器)", () => {
     });
     expect(rejected.status).toBe("REJECTED");
     expect(result.current.form.getValues("amount")).toBe(100);
+  });
+
+  it("生成的完整 inputSchema（含 collectionOps、嵌套 itemSchema/enum 与多层 fields）严格满足后端容器深度 <= 24 且体积 <= 16 KiB 契约", () => {
+    const registry = new ClientToolRegistry();
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <ClientToolProvider registry={registry}>{children}</ClientToolProvider>
+    );
+
+    renderHook(
+      () => {
+        const form = useForm<ExpenseForm>({
+          defaultValues: {
+            title: "上海差旅报销",
+            amount: 1680,
+            approver: "王经理",
+            items: [{ id: "hotel", label: "上海住宿", amount: 680, urgent: false }],
+          },
+        });
+        return useAgentFormBridge({
+          form,
+          formName: "expense_claim",
+          summary: "差旅报销与多门店地址协同表单",
+          fieldSchema: {
+            properties: {
+              title: { type: "string", description: "报销标题" },
+              amount: { type: "number", minimum: 0, description: "总金额" },
+              travelMeta: {
+                type: "object",
+                properties: {
+                  city: { type: "string", enum: ["上海", "北京", "深圳", "杭州"] },
+                  policy: {
+                    type: "object",
+                    properties: {
+                      tier: { type: "string", enum: ["standard", "vip"] },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          collectionFields: {
+            items: {
+              keyField: "id",
+              labelFields: ["label"],
+              summaryFields: ["amount", "urgent"],
+              itemSchema: {
+                type: "object",
+                required: ["id", "label", "amount"],
+                properties: {
+                  id: { type: "string" },
+                  label: { type: "string" },
+                  amount: { type: "number", minimum: 0 },
+                  category: { type: "string", enum: ["hotel", "flight", "train", "meal"] },
+                  metadata: {
+                    type: "object",
+                    properties: {
+                      tags: { type: "array", items: { type: "string" } },
+                    },
+                  },
+                },
+              },
+              patchSchema: {
+                type: "object",
+                properties: {
+                  label: { type: "string" },
+                  amount: { type: "number", minimum: 0 },
+                  urgent: { type: "boolean" },
+                  category: { type: "string", enum: ["hotel", "flight", "train", "meal"] },
+                },
+              },
+            },
+          },
+        });
+      },
+      { wrapper },
+    );
+
+    const interaction = registry.resolveInteraction({ planMode: false, goalMode: false });
+    const tools = interaction.clientTools ?? [];
+    expect(tools.length).toBe(2);
+    expect(tools.length).toBeLessThanOrEqual(20);
+    expect(measureUtf8Bytes(tools)).toBeLessThanOrEqual(128 * 1024);
+
+    for (const tool of tools) {
+      expect(CLIENT_TOOL_NAME_REGEX.test(tool.name)).toBe(true);
+      expect(tool.description.trim().length).toBeGreaterThan(0);
+      expect(tool.description.trim().length).toBeLessThanOrEqual(1024);
+      expect(tool.inputSchema.type).toBe("object");
+      expect(measureUtf8Bytes(tool.inputSchema)).toBeLessThanOrEqual(16 * 1024);
+      // 容器深度包含最深层的 itemSchema.properties.metadata.properties.tags.items 等，远低于后端 24 层上限
+      const depth = computeJsonContainerDepth(tool.inputSchema, 1);
+      expect(depth).toBeLessThanOrEqual(24);
+    }
+
+    const patchTool = tools.find((tool) => tool.name === "ui_form_patch_fields")!;
+    // 确认该用例确实覆盖了此前 8 层上限会误拒的深层 collectionOps Schema（深度 > 8 且 <= 24）
+    expect(computeJsonContainerDepth(patchTool.inputSchema, 1)).toBeGreaterThan(8);
+    expect(computeJsonContainerDepth(patchTool.inputSchema, 1)).toBeLessThanOrEqual(24);
+    expect(measureUtf8Bytes(interaction.clientContext)).toBeLessThanOrEqual(64 * 1024);
   });
 });

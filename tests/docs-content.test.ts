@@ -44,6 +44,8 @@ describe("文档内容和导航", () => {
     expect(searchPages("useAgentStateBridge").some(page => page.href.startsWith("/docs/ag-ui"))).toBe(true);
     expect(searchPages("evaluateNavigationGuard").some(page => page.href.startsWith("/docs/ag-ui"))).toBe(true);
     expect(searchPages("conflict_user_edited").some(page => page.href.startsWith("/docs/ag-ui"))).toBe(true);
+    expect(searchPages("嵌套深度 24").some(page => page.href.startsWith("/docs/ag-ui"))).toBe(true);
+    expect(searchPages("16 KiB").some(page => page.href.startsWith("/docs/ag-ui"))).toBe(true);
     expect(searchPages("collectionOps").some(page => page.href.startsWith("/components/client-tools"))).toBe(true);
     expect(searchPages("聊天")[0]?.href).toContain("/components/chat");
     expect(searchPages("WebSocket token").some(page => page.href.startsWith("/docs/authentication"))).toBe(true);

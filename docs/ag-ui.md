@@ -88,7 +88,7 @@ pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-form-demo.json
 ### `useAgentClientTool`
 
 - **签名**：`useAgentClientTool({ name, description, inputSchema, readOnly = false, timeoutSeconds = 60, enabled = true, handler })`
-- **命名约束**：`name` 必须满足 `CLIENT_TOOL_NAME_REGEX`（`/^[a-zA-Z][a-zA-Z0-9_-]{0,55}$/`，字母开头，长度 1~56），与后端 `ClientToolNaming` 严格一致；推荐使用 `ui_` 前缀。
+- **命名与 Schema 约束**：`name` 必须满足 `CLIENT_TOOL_NAME_REGEX`（`/^[a-zA-Z][a-zA-Z0-9_-]{0,55}$/`，字母开头，长度 1~56），与后端 `ClientToolNaming` 严格一致；推荐使用 `ui_` 前缀。`description` 长度为 `1–1024` 字符；`inputSchema` 根节点必须为 `type: "object"`、单工具序列化 `<= 16 KiB` 且 JSON 容器（Object/Array）嵌套深度 `<= 24` 层（基本类型叶子不计为嵌套层）；`timeoutSeconds` 范围为 `5–300` 秒（默认 `60` 秒）。
 - **回调参数**：`handler(args, meta)` 中 `meta` 提供 `callId`、`toolCallId`、`conversationId`、`messageId` 与 `signal`。
 - **返回值**：`{ status?: "SUCCESS" | "ERROR" | "REJECTED", output?: Record<string, unknown> | null, errorMessage?: string | null, updatedContext?: ClientContextInput | null }`；未传 `updatedContext` 时调度器自动重新采集当前注册表快照。
 
@@ -214,3 +214,14 @@ pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-form-demo.json
 - **`readOnlyFields`**：对 AI 可见但禁止写入，在 `mergeMode: "replace"` 下自动保留当前值。
 - **`allowedFields`**：写入白名单，未命中字段一律拒绝。
 - **原型链污染防护**：入口强制拦截 `__proto__`、`constructor` 与 `prototype`。
+
+### 服务端协议体量、Schema 嵌套深度与熔断限额
+
+| 约束维度 | 服务端硬上限（`ClientToolNaming`） | 前端应对策略 |
+| --- | --- | --- |
+| `clientTools` 数量与总大小 | 单回合最多 `20` 个工具，序列化合计 `<= 128 KiB` | 按当前挂载组件动态声明/注销工具 |
+| 单工具 `description` / `timeoutSeconds` | `description` `1–1024` 字符；`timeoutSeconds` `5–300` 秒（默认 `60` 秒） | 使用 `buildUiToolDescription` 生成精炼四要素描述 |
+| 单工具 `inputSchema` 体积与深度 | 根节点 `type: "object"`，单工具 `<= 16 KiB`；**JSON 容器（Object/Array）最大嵌套深度 `<= 24` 层（基本类型叶子值不计为嵌套层）** | 完整覆盖 `collectionOps` + 嵌套 `itemSchema` + `enum` 及多层嵌套 `fields` 的标准 Schema，无需业务方临时深度压缩 |
+| `clientContext` 快照体积 | 整包序列化 `<= 64 KiB`（`type` `1–32`、`revision` `<= 64`、`summary` `<= 1000`） | 大集合默认超 `20` 条自动摘要投影，并由 `guardPayloadBudget` 按 `28 KiB` 兜底 |
+| 回执 `output` / `arguments` / `errorMessage` | `output` `<= 32 KiB`、`arguments` `<= 32 KiB`、`errorMessage` `<= 2000` 字符 | `guardPayloadBudget` 预留 `4 KiB` 安全余量，超限时裁剪并引导分页检索 |
+| 连续超时熔断 | 同一回合连续 `2` 次超时触发 `[CLIENT_TOOL_CIRCUIT_OPEN]` 短路 | 异常、未注册或用户取消立即回传 `ERROR` / `REJECTED`，防止空等触发熔断 |
