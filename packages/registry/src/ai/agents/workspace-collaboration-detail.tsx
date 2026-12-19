@@ -109,7 +109,6 @@ export function WorkspaceCollaborationChildDetail({
             isLoadingOlder={history.loadingOlder}
             onLoadOlderMessages={() => void history.loadOlder()}
             showMessageNavigator={false}
-            messageView={{ defaultMode: "full", switchable: false }}
           />
         )}
       </div>

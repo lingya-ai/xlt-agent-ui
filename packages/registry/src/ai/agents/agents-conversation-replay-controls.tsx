@@ -18,8 +18,6 @@ import {
   type ReplaySpeed,
 } from "../hooks/use-chat/history-replay";
 import type { ConversationReplayStatus } from "../hooks/use-chat/use-conversation-history-replay";
-import type { AgentsChatMessageViewMode } from "./message-disclosure-policy";
-import { MessageViewSwitcher } from "./message-view-switcher";
 
 export type AgentsConversationReplayControlsProps = {
   className?: string;
@@ -31,10 +29,6 @@ export type AgentsConversationReplayControlsProps = {
   onRestart: () => void;
   onRevealAll: () => void;
   onSpeedChange: (speed: ReplaySpeed) => void;
-  messageView?: {
-    mode: AgentsChatMessageViewMode;
-    onModeChange: (mode: AgentsChatMessageViewMode) => void;
-  };
 };
 
 /** 会话回放播放控制栏。 */
@@ -48,7 +42,6 @@ export function AgentsConversationReplayControls({
   onRestart,
   onRevealAll,
   onSpeedChange,
-  messageView,
 }: AgentsConversationReplayControlsProps) {
   const t = useAgentMessages("agents-conversation-replay-controls");
   const isPreparing = status === "preparing";
@@ -148,14 +141,6 @@ export function AgentsConversationReplayControls({
                 ))}
               </SelectContent>
             </Select>
-
-            {messageView && (
-              <MessageViewSwitcher
-                side="top"
-                value={messageView.mode}
-                onValueChange={messageView.onModeChange}
-              />
-            )}
           </div>
         </div>
       </div>

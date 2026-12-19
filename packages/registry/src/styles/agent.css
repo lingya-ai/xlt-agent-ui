@@ -42,3 +42,12 @@
 @media (prefers-reduced-motion: reduce) {
   [data-slot="conversation"] *, [data-slot="prompt-input"] * { animation-duration: .01ms !important; }
 }
+/* 过程区（思考链 / 过程性中间回复）紧凑排版 */
+.sd-compact.sd-process { line-height: 1.55; }
+.sd-compact.sd-process :is(h1, h2, h3, h4, h5, h6) { font-size: 0.8125rem; line-height: 1.25rem; margin-block: 0.75rem 0.25rem; }
+.sd-compact.sd-process p { margin-block: 0 0.5rem; }
+.sd-compact.sd-process :is(ul, ol) { margin-block: 0.5rem; }
+.sd-compact.sd-process blockquote { margin-block: 0.5rem; }
+.sd-compact.sd-process hr { margin-block: 0.75rem; }
+.sd-compact.sd-process > :first-child { margin-top: 0; }
+.sd-compact.sd-process > :last-child { margin-bottom: 0; }

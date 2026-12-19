@@ -199,17 +199,36 @@ export type ToolInputProps = ComponentProps<"div"> & {
  * 将字符串内容渲染为合适的展示形式
  * JSON 对象/数组 → CodeBlock；其他文本 → 支持换行的纯文本
  */
-function renderStringContent(text: string): React.ReactElement {
+function renderStringContent(
+  text: string,
+  options?: { compact?: boolean },
+): React.ReactElement {
   const parsed = parseJsonSafe(text);
+  const compact = options?.compact ?? false;
   if (parsed !== undefined && typeof parsed === "object" && parsed !== null) {
-    return <CodeBlock code={JSON.stringify(parsed, null, 2)} language="json"/>
+    return (
+      <CodeBlock
+        code={JSON.stringify(parsed, null, 2)}
+        language="json"
+        contentClassName={
+          compact
+            ? "[&_pre]:px-2.5 [&_pre]:py-2 [&_pre]:text-xs [&_code]:text-xs"
+            : undefined
+        }
+      />
+    );
   }
   const displayText = typeof parsed === "string" ? parsed : text;
   return (
-    <div className="min-w-0 overflow-hidden break-words whitespace-pre-wrap p-4 text-sm">
+    <div
+      className={cn(
+        "min-w-0 overflow-hidden break-words whitespace-pre-wrap",
+        compact ? "px-2.5 py-2 text-xs leading-5" : "p-4 text-sm",
+      )}
+    >
       {displayText}
     </div>
-  )
+  );
 }
 
 export const ToolInput = ({className, input, ...props}: ToolInputProps) => {
@@ -233,7 +252,7 @@ export const ToolInput = ({className, input, ...props}: ToolInputProps) => {
       <h4 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
         {t.parameters}
       </h4>
-      <div className="min-w-0 overflow-hidden rounded-md bg-muted/50">
+      <div className="min-w-0 max-h-[200px] overflow-auto rounded-md bg-muted/50">
         {Input}
       </div>
     </div>
@@ -251,39 +270,40 @@ export const ToolOutput = ({
                              errorText,
                              ...props
                            }: ToolOutputProps) => {
-  const t = useAgentMessages("tool");
-
   if (!(output || errorText)) {
     return null;
   }
 
-  let Output = <div>{output as ReactNode}</div>;
+  let Output: ReactNode = null;
 
-  if (typeof output === "object" && !isValidElement(output)) {
-    Output = (
-      <CodeBlock code={JSON.stringify(output, null, 2)} language="json"/>
-    );
-  } else if (typeof output === "string") {
-    Output = renderStringContent(output);
+  if (output !== undefined && output !== null) {
+    if (typeof output === "object" && !isValidElement(output)) {
+      Output = (
+        <CodeBlock
+          code={JSON.stringify(output, null, 2)}
+          language="json"
+          contentClassName="[&_pre]:px-2.5 [&_pre]:py-2 [&_pre]:text-xs [&_code]:text-xs"
+        />
+      );
+    } else if (typeof output === "string") {
+      Output = renderStringContent(output, { compact: true });
+    } else {
+      Output = <div>{output}</div>;
+    }
   }
 
   return (
-    <div className={cn("min-w-0 overflow-hidden", !errorText && "space-y-2 p-4", className)} {...props}>
-      {!errorText && (
-        <h4 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-          {t.result}
-        </h4>
-      )}
+    <div className={cn("min-w-0 overflow-hidden", className)} {...props}>
       <div
         className={cn(
-          "min-w-0 overflow-x-auto rounded-md text-xs [&_table]:w-full",
+          "min-w-0 max-h-[200px] overflow-x-auto overflow-y-auto rounded-md text-xs [&_table]:w-full",
           errorText
-            ? "max-h-[200px] overflow-y-auto bg-muted text-destructive border border-destructive/30"
-            : "overflow-y-hidden bg-muted text-foreground"
+            ? "bg-muted text-destructive border border-destructive/30"
+            : "bg-muted text-foreground"
         )}
       >
         {errorText && (
-          <div className="min-w-0 break-words whitespace-pre-wrap p-2">
+          <div className="min-w-0 break-words whitespace-pre-wrap px-2.5 py-2 leading-5">
             {errorText}
           </div>
         )}

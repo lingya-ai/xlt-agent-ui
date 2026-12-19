@@ -41,11 +41,11 @@ function makeTool(
 }
 
 describe("渲染端独立字典", () => {
-  it("中文fallback含动作、状态、错误与不支持说明", () => {
+  it("中文fallback含动作、状态与不支持说明", () => {
     expect(getDictionary(toolEventsBlockContent, "zh")).toMatchObject({
       actionRead: "读取",
       success: "已完成",
-      defaultError: "工具执行失败，未提供更多错误详情",
+      error: "执行失败",
       unsupportedPreview: "此工具结果暂不支持专用预览",
     });
   });
@@ -54,7 +54,7 @@ describe("渲染端独立字典", () => {
     expect(getDictionary(toolEventsBlockContent, "en")).toMatchObject({
       actionRead: "Read",
       success: "Completed",
-      defaultError: "The tool failed without additional error details",
+      error: "Failed",
       unsupportedPreview:
         "A dedicated preview is not supported for this tool result",
     });
@@ -101,7 +101,7 @@ describe("纯工具展示模型", () => {
     });
   });
 
-  it("空白业务摘要不阻断默认标题和失败提示", () => {
+  it("空白业务摘要不阻断默认标题和失败态识别", () => {
     const tool = makeTool(ToolAction.DEFAULT, ToolCallStatusEnum.Timeout);
     tool.derived.errorMessage = "  ";
     expect(buildToolDisplayModel(tool)).toMatchObject({

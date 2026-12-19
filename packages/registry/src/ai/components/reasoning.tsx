@@ -137,26 +137,26 @@ export const ReasoningTrigger = memo(
     ) : isStreaming || duration === 0 ? (
       <Shimmer duration={1}>{t.thinking.value}</Shimmer>
     ) : duration === undefined ? (
-      <span className="text-xs">{t.thoughtForFewSeconds}</span>
+      <span className="min-w-0 truncate">{t.thoughtForFewSeconds}</span>
     ) : (
-      <span className="text-xs">{t.thoughtForSeconds({ duration })}</span>
+      <span className="min-w-0 truncate">{t.thoughtForSeconds({ duration })}</span>
     );
 
     return (
       <CollapsibleTrigger
         className={cn(
-          "flex w-full items-center gap-2 text-muted-foreground text-sm transition-colors hover:text-foreground",
+          "flex min-h-6 w-full min-w-0 items-center gap-2 rounded-sm py-0.5 text-left text-[14px] leading-5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           className,
         )}
         {...props}
       >
         {children ?? (
           <>
-            <BrainIcon className="size-4" />
+            <BrainIcon className="size-3.5 shrink-0" />
             {thinkingMessage}
             <ChevronDownIcon
               className={cn(
-                "size-4 transition-transform",
+                "size-3.5 shrink-0 motion-safe:transition-transform",
                 isOpen ? "rotate-180" : "rotate-0",
               )}
             />
@@ -183,15 +183,15 @@ export const ReasoningContent = memo(
     return (
       <CollapsibleContent
         className={cn(
-          "mt-4 text-sm",
-          "data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 text-muted-foreground outline-none data-[state=closed]:animate-out data-[state=open]:animate-in",
+          "mt-1 max-h-[200px] min-w-0 overflow-y-auto border-l-2 border-border py-0.5 pl-2.5 pr-1 text-xs leading-5 text-muted-foreground outline-none",
+          "data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 data-[state=closed]:animate-out data-[state=open]:animate-in",
           className,
         )}
         {...props}
       >
         <Streamdown
           key={remountKey}
-          className="sd-compact"
+          className="sd-compact sd-process"
           plugins={plugins}
           mermaid={mermaidOptions}
           linkSafety={linkSafetyConfig}

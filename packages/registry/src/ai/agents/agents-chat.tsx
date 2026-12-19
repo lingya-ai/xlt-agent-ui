@@ -62,13 +62,7 @@ import {
   AgentsChatMessage,
   type AgentsChatAssistantMessageFooterContext,
 } from "./agents-chat-message";
-import { useMessageViewController } from "./message-view-controller";
-import type { AgentsChatMessageViewOptions } from "./message-disclosure-policy";
 
-export type {
-  AgentsChatMessageViewMode,
-  AgentsChatMessageViewOptions,
-} from "./message-disclosure-policy";
 export type { AgentsChatAssistantMessageFooterContext } from "./agents-chat-message";
 export type {
   AgentsChatInputInsertTextOptions,
@@ -236,9 +230,6 @@ export type AgentsChatProps = {
   /** 工作区展示配置；不传时使用 auto，根据聊天容器宽度在 split 与 Sheet 间切换。 */
   workspace?: AgentsChatWorkspaceOptions;
 
-  /** 消息展示策略，默认使用重点模式并允许用户切换到全部视图。 */
-  messageView?: AgentsChatMessageViewOptions;
-
   /** 在每条助手消息的末尾渲染业务扩展区域。 */
   renderAssistantMessageFooter?: (
     context: AgentsChatAssistantMessageFooterContext,
@@ -353,7 +344,6 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       renderConfigErrorDescription,
       allowHistoryOnConfigNotInitialized,
       workspace,
-      messageView,
       renderAssistantMessageFooter,
       renderAssistantMessageStatsActions,
     },
@@ -1090,21 +1080,6 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       pendingPlanApproval.pending,
       pendingPlanApproval.toolId,
     ]);
-    const {
-      mode: messageViewMode,
-      canSwitch: canSwitchMessageView,
-      changeMode: handleMessageViewModeChange,
-      scrollRootRef: messageViewRootRef,
-      preferenceError,
-      clearPreferenceError,
-    } = useMessageViewController(messageView, true);
-    useEffect(() => {
-      if (!preferenceError) return;
-      toast.error(t.storageError.value, {
-        description: t.storageErrorDescription.value,
-      });
-      clearPreferenceError();
-    }, [preferenceError, clearPreferenceError, t]);
 
     const [imageEditorState, setImageEditorState] = useState<{
       open: boolean;
@@ -1271,7 +1246,6 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                 insertInputText={insertInputText}
               />
               <div
-                ref={messageViewRootRef}
                 className={cn(
                   "flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden",
                   centeredComposer &&
@@ -1333,13 +1307,6 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                     chatList={renderedChatList}
                     contentClassName="px-3 sm:px-8 pt-2 pb-6"
                     conversationId={currentConversationId}
-                    messageView={{
-                      mode: messageViewMode,
-                      switchable: readOnly && canSwitchMessageView,
-                      onModeChange: readOnly
-                        ? handleMessageViewModeChange
-                        : undefined,
-                    }}
                     showMessageNavigator
                     hasOlderMessages={hasOlderMessages}
                     isLoadingOlder={isLoadingOlder}
@@ -1454,14 +1421,6 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                                     // 压缩已完成；刷新失败不应将压缩操作误报为失败。
                                   },
                                 );
-                              }
-                            : undefined
-                        }
-                        messageView={
-                          canSwitchMessageView
-                            ? {
-                                mode: messageViewMode,
-                                onModeChange: handleMessageViewModeChange,
                               }
                             : undefined
                         }

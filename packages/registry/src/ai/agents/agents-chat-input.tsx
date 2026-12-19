@@ -30,8 +30,6 @@ import {
   ClipboardListIcon,
   PlusIcon,
   FolderOpenIcon,
-  ListIcon,
-  ListFilterIcon,
   Loader2Icon,
   MessageSquareIcon,
   Minimize2Icon,
@@ -128,7 +126,6 @@ import { useOptionalWorkspaceController } from "./workspace-controller";
 import { AgentsChatQueue } from "./agents-chat-queue";
 import { extractQueuedMessageDraftPayload } from "./chat-queue-edit";
 import { getContextCompactionCommandState } from "./context-compaction-command";
-import type { AgentsChatMessageViewMode } from "./message-disclosure-policy";
 import { MessageContextUsageRing } from "./message-context-usage-ring";
 import { Button } from "../../ui/components/button";
 import {
@@ -268,11 +265,6 @@ export type AgentsChatInputProps = {
   onRefreshContext?: () => Promise<void>;
   /** 立即压缩当前会话上下文。 */
   onCompactContext?: () => Promise<void>;
-  /** 输入框内展示的消息视图切换配置。 */
-  messageView?: {
-    mode: AgentsChatMessageViewMode;
-    onModeChange: (mode: AgentsChatMessageViewMode) => void;
-  };
   /** 渲染在文本输入框上方的业务状态摘要，并提供通用的 `insertText` 输入写入句柄。 */
   renderHeader?: (options: AgentsChatInputRenderHeaderOptions) => React.ReactNode;
   /** 当前会话中仍在等待执行的消息。 */
@@ -352,7 +344,6 @@ export const AgentsChatInput = ({
   contextUsageLoading = false,
   onRefreshContext,
   onCompactContext,
-  messageView,
   renderHeader,
   queuedMessages = [],
   asyncTasks = [],
@@ -770,33 +761,6 @@ export const AgentsChatInput = ({
         disabled: item.disabled || capabilityControlsDisabled,
       })),
     })),
-    ...(messageView
-      ? [
-          {
-            id: "message-view",
-            label: t.viewGroup,
-            triggers: ["/" as const],
-            items: [
-              {
-                id: "view-compact",
-                label: t.compactView,
-                searchText: `${t.compactView.value} compact view`,
-                icon: <ListFilterIcon aria-hidden="true" />,
-                selected: messageView.mode === "compact",
-                onSelect: () => messageView.onModeChange("compact"),
-              },
-              {
-                id: "view-full",
-                label: t.fullView,
-                searchText: `${t.fullView.value} full view`,
-                icon: <ListIcon aria-hidden="true" />,
-                selected: messageView.mode === "full",
-                onSelect: () => messageView.onModeChange("full"),
-              },
-            ],
-          },
-        ]
-      : []),
   ];
   const menu = useInputSuggestionMenu({
     groups: suggestionGroups,

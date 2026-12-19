@@ -95,6 +95,14 @@ export function useConversationReplaySource({
   }, []);
 
   useEffect(() => {
+    if (typeof conversationId !== "string" || conversationId.trim().length === 0) {
+      setSource(undefined);
+      setError(new Error("会话回放缺少有效 conversationId"));
+      setLoading(false);
+      setLoadProgress({ phase: "messages", loadedMessages: 0 });
+      return;
+    }
+
     let active = true;
 
     const loadReplaySource = async () => {

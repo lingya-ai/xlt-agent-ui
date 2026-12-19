@@ -1,4 +1,4 @@
-import {AiChatCompressorContextStartBriefEventFromJSON, AiChatErrorBriefEventFromJSON, AiChatMessageBriefEventFromJSON, AiChatThinkBriefEventFromJSON, AiChatAwaitingInputBriefEventFromJSON, AiChatToolExecutionBriefEventFromJSON} from "@lingya-ai/agents-sdk/browser";
+import {AiChatCompressorContextStartBriefEventFromJSON, AiChatErrorBriefEventFromJSON, AiChatMessageBriefEventFromJSON, AiChatThinkBriefEventFromJSON, AiChatAwaitingInputBriefEventFromJSON, AiChatToolExecutionBriefEventFromJSON, AiChatUserSteerBriefEventFromJSON} from "@lingya-ai/agents-sdk/browser";
 import { describe, expect, it } from "vitest";
 import {AiChatEventTypeEnum, TOOL_EXTENSION_CATEGORY, ToolAction, ToolCallStatusEnum} from "../hooks/use-chat/schema";
 import type { AssistantChatMessage } from "../hooks/use-chat/types";
@@ -6,9 +6,13 @@ import { buildAssistantTurnProjection } from "./message-disclosure-policy";
 import {
   AssistantTurnSegmentKind,
   buildAssistantTurnSegments,
+  ProcessGroupMemberKind,
 } from "./assistant-turn-segments";
 import { ProcessMemberKind, TurnItemKind } from "./unified-assistant-turn";
-import { ProcessActivityKind } from "./process-activity-summary";
+import {
+  ProcessActivityKind,
+  ProcessActivityStatus,
+} from "./process-activity-summary";
 
 function reply(sequence: number, message: string) {
   return AiChatMessageBriefEventFromJSON({
@@ -33,11 +37,22 @@ function tool(
     ...overrides,
   });
 }
-const compactOptions = {
-  mode: "compact" as const,
+function steer(sequence: number, overrides: Record<string, unknown> = {}) {
+  return AiChatUserSteerBriefEventFromJSON({
+    type: AiChatEventTypeEnum.UserSteer,
+    sequence,
+    steerMessageId: "msg_steer",
+    query: "需要react",
+    ...overrides,
+  });
+}
+const defaultOptions = {
   executing: false,
 };
-function segment(events: AssistantChatMessage[], options: Parameters<typeof buildAssistantTurnSegments>[1] = compactOptions) {
+function segment(
+  events: AssistantChatMessage[],
+  options: Parameters<typeof buildAssistantTurnSegments>[1] = defaultOptions,
+) {
   return buildAssistantTurnSegments(
     buildAssistantTurnProjection(events, false),
     options,
@@ -53,115 +68,51 @@ function toolIds(segments: ReturnType<typeof segment>) {
     item.kind === AssistantTurnSegmentKind.ProtectedTool ||
     item.kind === AssistantTurnSegmentKind.SpecialRenderTool
       ? [item.member.tool.toolId]
-      : item.kind === AssistantTurnSegmentKind.ProcessMember
-        ? item.member.kind === ProcessMemberKind.Tool
-          ? [item.member.tool.toolId]
-          : []
-        : item.kind === AssistantTurnSegmentKind.ProcessGroup
-          ? item.members.flatMap((member) =>
-              member.kind === ProcessMemberKind.Tool
-                ? [member.tool.toolId]
-                : [],
-            )
-          : [],
+      : item.kind === AssistantTurnSegmentKind.ProcessGroup
+        ? item.members.flatMap((member) =>
+            member.kind === ProcessMemberKind.Tool
+              ? [member.tool.toolId]
+              : [],
+          )
+        : [],
   );
 }
 
-describe("重点模式跨阶段展示分段", () => {
-  it.each(["compact", "full"] as const)("%s末尾工具完成仍保留活动资格，独立正文、中断和结束立即收尾", (mode) => {
-    const events = [tool(1, "a", { status: ToolCallStatusEnum.Running, summary: "读取数据" }), tool(2, "a", { summary: "完成结果" })];
-    const project = (input: AssistantChatMessage[], executing = true, messageInterrupted = false) => buildAssistantTurnSegments(
-      buildAssistantTurnProjection(input, executing), { mode, executing, messageInterrupted },
-    );
+describe("单视图跨阶段展示分段", () => {
+  it("末尾工具完成仍保留活动资格，独立正文、中断和结束立即收尾", () => {
+    const events = [
+      tool(1, "a", { status: ToolCallStatusEnum.Running, summary: "读取数据" }),
+      tool(2, "a", { summary: "完成结果" }),
+    ];
+    const project = (
+      input: AssistantChatMessage[],
+      executing = true,
+      messageInterrupted = false,
+    ) =>
+      buildAssistantTurnSegments(
+        buildAssistantTurnProjection(input, executing),
+        { executing, messageInterrupted },
+      );
     const waiting = groups(project(events))[0];
     expect(waiting?.isActive).toBe(true);
     expect(waiting?.summary.activity?.kind).toBe(ProcessActivityKind.Idle);
     expect(waiting?.summary.latestActivity?.detail).toBe("读取数据");
-    const boundary = mode === "compact" ? "**重要提示** 下一阶段" : "下一阶段";
-    expect(groups(project([...events, reply(3, boundary)]))[0]?.isActive).toBe(false);
+    expect(groups(project([...events, reply(3, "**重要提示** 下一阶段")]))[0]?.isActive).toBe(false);
     expect(groups(project(events, true, true))[0]?.isActive).toBe(false);
     expect(groups(project(events, false))[0]?.isActive).toBe(false);
-    expect(groups(project([...events, AiChatErrorBriefEventFromJSON({ type: AiChatEventTypeEnum.Error, sequence: 3, message: "执行失败" })]))[0]?.isActive).toBe(false);
+    expect(
+      groups(
+        project([
+          ...events,
+          AiChatErrorBriefEventFromJSON({
+            type: AiChatEventTypeEnum.Error,
+            sequence: 3,
+            message: "执行失败",
+          }),
+        ]),
+      )[0]?.isActive,
+    ).toBe(false);
   });
-
-  it("完整模式连续工具合组，流式追加保持身份且不修改原始投影", () => {
-    const events = [tool(1, "a"), tool(2, "b"), tool(3, "c")];
-    let key: string | undefined;
-    for (let length = 1; length <= events.length; length += 1) {
-      const projection = buildAssistantTurnProjection(
-        events.slice(0, length),
-        true,
-      );
-      const original = structuredClone(projection);
-      const result = buildAssistantTurnSegments(projection, {
-        mode: "full",
-        executing: true,
-      });
-      expect(groups(result)).toHaveLength(1);
-      key ??= groups(result)[0]?.key;
-      expect(groups(result)[0]?.key).toBe(key);
-      expect(toolIds(result)).toEqual(["a", "b", "c"].slice(0, length));
-      expect(projection).toEqual(original);
-    }
-  });
-
-  it.each([false, true])(
-    "完整模式审批和专用结果切开工具组，中断=%s",
-    (messageInterrupted) => {
-      const events = [
-        tool(1, "a"),
-        tool(2, "b"),
-        tool(3, "approval", {
-          status: ToolCallStatusEnum.AwaitingApproval,
-          extension: {
-            category: TOOL_EXTENSION_CATEGORY.PLAN_APPROVAL,
-            content: {
-              previewFileId: 42,
-              serverNow: "2026-08-03T00:00:00.000Z",
-              approvalTimeoutAt: "2026-08-03T00:10:00.000Z",
-            },
-          },
-        }),
-        tool(4, "c"),
-        tool(5, "special", {
-          extension: {
-            category: TOOL_EXTENSION_CATEGORY.SQL_QUERY,
-            specialRender: true,
-            content: { sql: "select 1" },
-          },
-        }),
-        tool(6, "d"),
-      ];
-      const result = buildAssistantTurnSegments(
-        buildAssistantTurnProjection(events, false),
-        {
-          mode: "full",
-          executing: false,
-          messageInterrupted,
-        },
-      );
-      expect(result.map((item) => item.kind)).toEqual([
-        AssistantTurnSegmentKind.ProcessGroup,
-        messageInterrupted
-          ? AssistantTurnSegmentKind.ProcessMember
-          : AssistantTurnSegmentKind.ProtectedTool,
-        AssistantTurnSegmentKind.ProcessGroup,
-        AssistantTurnSegmentKind.ProcessMember,
-        AssistantTurnSegmentKind.ProcessGroup,
-      ]);
-      expect(groups(result).map((item) => item.members.length)).toEqual([
-        2, 1, 1,
-      ]);
-      expect(toolIds(result)).toEqual([
-        "a",
-        "b",
-        "approval",
-        "c",
-        "special",
-        "d",
-      ]);
-    },
-  );
 
   it("specialRender工具切开过程折叠组并独立展示，中断消息仍保留该边界", () => {
     const events = [
@@ -193,7 +144,7 @@ describe("重点模式跨阶段展示分段", () => {
     expect(toolIds(result)).toEqual(["before", "highlighted", "after"]);
 
     const interrupted = segment(events, {
-      ...compactOptions,
+      ...defaultOptions,
       messageInterrupted: true,
     });
     expect(interrupted[1]?.kind).toBe(
@@ -243,7 +194,7 @@ describe("重点模式跨阶段展示分段", () => {
     for (let length = 1; length <= events.length; length += 1) {
       const result = buildAssistantTurnSegments(
         buildAssistantTurnProjection(events.slice(0, length), true),
-        { mode: "compact", executing: true },
+        { executing: true },
       );
       expect(result.map((item) => item.kind)).toEqual([
         AssistantTurnSegmentKind.ProcessGroup,
@@ -265,7 +216,7 @@ describe("重点模式跨阶段展示分段", () => {
     expect(toolIds(completed)).toEqual(["a", "b", "c"]);
   });
 
-  it("执行中仍保留重要回复，失败工具不拆组，全部模式保留原始阶段", () => {
+  it("执行中仍保留重要回复，失败工具不拆组，普通阶段收纳进过程组", () => {
     const events = [
       tool(1, "a"),
       reply(2, "**重要提示**"),
@@ -276,70 +227,79 @@ describe("重点模式跨阶段展示分段", () => {
       reply(7, "当前阶段"),
     ];
     const projection = buildAssistantTurnProjection(events, true);
-    const compact = buildAssistantTurnSegments(projection, {
-      mode: "compact",
+    const result = buildAssistantTurnSegments(projection, {
       executing: true,
     });
-    expect(compact.map((item) => item.kind)).toEqual([
+    expect(result.map((item) => item.kind)).toEqual([
       AssistantTurnSegmentKind.ProcessGroup,
       AssistantTurnSegmentKind.Reply,
       AssistantTurnSegmentKind.ProcessGroup,
     ]);
-    expect(groups(compact).map((item) => item.isActive)).toEqual([false, true]);
-    const full = buildAssistantTurnSegments(projection, {
-      mode: "full",
-      executing: true,
-    });
+    expect(groups(result).map((item) => item.isActive)).toEqual([false, true]);
     expect(
-      full.filter((item) => item.kind === AssistantTurnSegmentKind.Reply),
-    ).toHaveLength(3);
-    expect(toolIds(full)).toEqual(toolIds(compact));
+      groups(result)[1]?.members.map((member) => member.kind),
+    ).toEqual([
+      ProcessMemberKind.Tool,
+      ProcessGroupMemberKind.Message,
+      ProcessMemberKind.Tool,
+      ProcessMemberKind.Tool,
+      ProcessGroupMemberKind.Message,
+    ]);
   });
 
-  it("初始普通助手文字建立折叠组但只保留预览，后续工具及切档沿用来源，结束后纯文字回复展开", () => {
+  it("初始普通助手文字和纯思考均建立可展开过程组，流式文字维持Running状态，结束后末条回复独立展示", () => {
     const initial = reply(1, "先查看\n工作区文件");
-    const result = buildAssistantTurnSegments(
+    const textOnly = buildAssistantTurnSegments(
       buildAssistantTurnProjection([initial], true),
-      { mode: "compact", executing: true },
+      { executing: true },
     );
-    expect(result.map((item) => item.kind)).toEqual([
+    expect(textOnly.map((item) => item.kind)).toEqual([
       AssistantTurnSegmentKind.ProcessGroup,
     ]);
-    const group = groups(result)[0];
-    // 重点模式不把助手文字放进组内，只保留组头预览。
-    expect(group?.members).toEqual([]);
-    // 组内没有工具成员时不提供展开入口。
-    expect(group?.expandable).toBe(false);
-    expect(group?.summary.preview).toBe("工作区文件");
-    expect(group?.summary.observedToolCalls).toBe(0);
-    const projection = buildAssistantTurnProjection(
-      [initial, tool(2, "a")],
-      true,
-    );
-    const compact = buildAssistantTurnSegments(projection, {
-      mode: "compact",
-      executing: true,
-    });
-    const full = buildAssistantTurnSegments(projection, {
-      mode: "full",
-      executing: true,
-    });
-    expect(groups(compact)[0]?.key).toBe(group?.key);
-    expect(groups(full)).toHaveLength(1);
-    expect(
-      full.some(
-        (item) =>
-          item.kind === AssistantTurnSegmentKind.ProcessGroup &&
-          item.members.some((member) => member.kind === ProcessMemberKind.Tool),
+    const textGroup = groups(textOnly)[0];
+    expect(textGroup?.members.map((member) => member.kind)).toEqual([
+      ProcessGroupMemberKind.Message,
+    ]);
+    expect(textGroup?.expandable).toBe(true);
+    expect(textGroup?.summary.preview).toBe("工作区文件");
+    expect(textGroup?.summary.status).toBe(ProcessActivityStatus.Running);
+    expect(textGroup?.summary.observedToolCalls).toBe(0);
+
+    const thinkOnly = buildAssistantTurnSegments(
+      buildAssistantTurnProjection(
+        [
+          AiChatThinkBriefEventFromJSON({
+            type: AiChatEventTypeEnum.Think,
+            sequence: 1,
+            message: "纯思考过程",
+          }),
+          reply(2, "最终答复"),
+        ],
+        false,
       ),
-    ).toBe(true);
-    expect(toolIds(compact)).toEqual(["a"]);
+      defaultOptions,
+    );
+    expect(thinkOnly.map((item) => item.kind)).toEqual([
+      AssistantTurnSegmentKind.ProcessGroup,
+      AssistantTurnSegmentKind.Reply,
+    ]);
+    expect(groups(thinkOnly)[0]?.expandable).toBe(true);
+    expect(groups(thinkOnly)[0]?.members.map((member) => member.kind)).toEqual([
+      ProcessMemberKind.Reasoning,
+    ]);
+
+    const withTool = buildAssistantTurnSegments(
+      buildAssistantTurnProjection([initial, tool(2, "a")], true),
+      { executing: true },
+    );
+    expect(groups(withTool)[0]?.key).toBe(textGroup?.key);
+    expect(toolIds(withTool)).toEqual(["a"]);
     expect(segment([initial]).map((item) => item.kind)).toEqual([
       AssistantTurnSegmentKind.Reply,
     ]);
   });
 
-  it("跨隐藏阶段文字合并推理与工具，重点模式组内只保留工具", () => {
+  it("跨过程阶段文字合并推理、中间消息与工具，保持原始顺序", () => {
     const projection = buildAssistantTurnProjection(
       [
         tool(1, "a"),
@@ -355,15 +315,15 @@ describe("重点模式跨阶段展示分段", () => {
       false,
     );
     const original = structuredClone(projection.items);
-    const merged = buildAssistantTurnSegments(projection, compactOptions);
+    const merged = buildAssistantTurnSegments(projection, defaultOptions);
     expect(groups(merged)).toHaveLength(1);
     expect(toolIds(merged)).toEqual(["a", "b"]);
-    // 重点模式只收纳工具，推理不进入组内渲染。
     expect(groups(merged)[0]?.members.map((member) => member.kind)).toEqual([
       ProcessMemberKind.Tool,
+      ProcessGroupMemberKind.Message,
+      ProcessMemberKind.Reasoning,
       ProcessMemberKind.Tool,
     ]);
-    // 有工具成员时才提供展开入口。
     expect(groups(merged)[0]?.expandable).toBe(true);
     expect(groups(merged)[0]?.summary.categories).toEqual([
       { action: ToolAction.READ, count: 1 },
@@ -375,42 +335,20 @@ describe("重点模式跨阶段展示分段", () => {
         ? projection.items[0].members[0]
         : undefined,
     );
-    // 完整模式保留顺序，思考切开左右工具组。
-    const full = buildAssistantTurnSegments(projection, {
-      mode: "full",
-      executing: false,
-    });
-    expect(
-      full
-        .filter((item) => item.kind === AssistantTurnSegmentKind.ProcessMember)
-        .map((item) => item.member.kind),
-    ).toEqual([ProcessMemberKind.Reasoning]);
-    expect(groups(full)).toHaveLength(2);
-    expect(toolIds(full)).toEqual(["a", "b"]);
   });
 
-  it("完整模式保留正文并切开左右工具组", () => {
+  it("过程文字之后出现工具时清空textActivity，保证工具摘要正常展示", () => {
     const projection = buildAssistantTurnProjection(
-      [tool(1, "a"), reply(2, "阶段"), tool(3, "b"), reply(4, "最终")],
-      false,
+      [
+        reply(1, "过渡说明"),
+        tool(2, "b", { status: ToolCallStatusEnum.Running, summary: "检索中" }),
+      ],
+      true,
     );
-    const merged = buildAssistantTurnSegments(projection, compactOptions);
-    const full = buildAssistantTurnSegments(projection, {
-      mode: "full",
-      executing: false,
-    });
-    expect(groups(merged)).toHaveLength(1);
-    expect(groups(full)).toHaveLength(2);
-    expect(full.map((item) => item.kind)).toEqual([
-      AssistantTurnSegmentKind.ProcessGroup,
-      AssistantTurnSegmentKind.Reply,
-      AssistantTurnSegmentKind.ProcessGroup,
-      AssistantTurnSegmentKind.Reply,
-    ]);
-    expect(toolIds(full)).toEqual(["a", "b"]);
-    expect(buildAssistantTurnSegments(projection, compactOptions)).toEqual(
-      merged,
-    );
+    const result = buildAssistantTurnSegments(projection, { executing: true });
+    const summary = groups(result)[0]?.summary;
+    expect(summary?.activity?.kind).toBe(ProcessActivityKind.Tool);
+    expect(summary?.detail).toBe("检索中");
   });
 
   it("重要回复和末条非空回复均打断合并，包括末条之后仍有工具", () => {
@@ -525,6 +463,88 @@ describe("重点模式跨阶段展示分段", () => {
     expect(toolIds(result)).toEqual(["a", "ask", "b"]);
   });
 
+  it("消息中断后未决的提问与计划审批仍独立展示，已回答的提问回归折叠组", () => {
+    const awaiting = AiChatAwaitingInputBriefEventFromJSON({
+      type: AiChatEventTypeEnum.ToolExecutionAwaitingUserInput,
+      sequence: 3,
+      toolCallId: "ask",
+      toolName: "askUserQuestion",
+      questionId: "question",
+      question: "继续？",
+      options: [],
+      multiple: false,
+      serverNow: "2026-08-03T00:00:00.000Z",
+      timeoutSeconds: 60,
+    });
+    const interruptedAsk = segment(
+      [
+        tool(1, "before"),
+        awaiting,
+        tool(4, "ask", { status: ToolCallStatusEnum.AwaitingApproval }),
+      ],
+      { executing: false, messageInterrupted: true },
+    );
+    expect(interruptedAsk.map((item) => item.kind)).toEqual([
+      AssistantTurnSegmentKind.ProcessGroup,
+      AssistantTurnSegmentKind.ProtectedTool,
+    ]);
+
+    const interruptedToolStatusAsk = segment(
+      [
+        tool(1, "before"),
+        awaiting,
+        tool(4, "ask", { status: ToolCallStatusEnum.Interrupted }),
+      ],
+      { executing: false, messageInterrupted: true },
+    );
+    expect(interruptedToolStatusAsk.map((item) => item.kind)).toEqual([
+      AssistantTurnSegmentKind.ProcessGroup,
+      AssistantTurnSegmentKind.ProtectedTool,
+    ]);
+
+    const interruptedPlan = segment(
+      [
+        tool(1, "before"),
+        tool(2, "plan", {
+          status: ToolCallStatusEnum.AwaitingApproval,
+          extension: {
+            category: TOOL_EXTENSION_CATEGORY.PLAN_APPROVAL,
+            specialRender: false,
+            content: {
+              previewFileId: 42,
+              serverNow: "2026-08-03T00:00:00.000Z",
+              approvalTimeoutAt: "2026-08-03T00:10:00.000Z",
+            },
+          },
+        }),
+      ],
+      { executing: false, messageInterrupted: true },
+    );
+    expect(interruptedPlan.map((item) => item.kind)).toEqual([
+      AssistantTurnSegmentKind.ProcessGroup,
+      AssistantTurnSegmentKind.ProtectedTool,
+    ]);
+
+    const answeredAfterInterrupt = segment(
+      [
+        tool(1, "before"),
+        awaiting,
+        tool(4, "ask", {
+          status: ToolCallStatusEnum.Success,
+          extension: {
+            category: TOOL_EXTENSION_CATEGORY.ASK_USER_QUESTION,
+            specialRender: false,
+            content: { selectedOptions: ["继续"] },
+          },
+        }),
+      ],
+      { executing: false, messageInterrupted: true },
+    );
+    expect(answeredAfterInterrupt.map((item) => item.kind)).toEqual([
+      AssistantTurnSegmentKind.ProcessGroup,
+    ]);
+  });
+
   it("压缩和错误独立事件形成边界，空白文本不形成边界", () => {
     const result = segment([
       tool(1, "a"),
@@ -602,7 +622,7 @@ describe("重点模式跨阶段展示分段", () => {
       ],
       false,
     );
-    const after = buildAssistantTurnSegments(projection, compactOptions);
+    const after = buildAssistantTurnSegments(projection, defaultOptions);
     expect(groups(after)).toHaveLength(1);
     expect(groups(after)[0]?.key).toBe(groups(before)[0]?.key);
     expect(toolIds(after)).toEqual(["a", "result", "b"]);
@@ -647,14 +667,6 @@ describe("重点模式跨阶段展示分段", () => {
     )[0]?.summary;
     expect(completed?.detail).toBeUndefined();
     expect(completed?.preview).toBe("助手最新行");
-    const full = buildAssistantTurnSegments(
-      buildAssistantTurnProjection(initial, true),
-      {
-        mode: "full",
-        executing: true,
-      },
-    );
-    expect(groups(full)).toHaveLength(1);
   });
 
   it("工具无运行摘要时不借用旧思考，也不跨越保护项借用文本", () => {
@@ -689,7 +701,7 @@ describe("重点模式跨阶段展示分段", () => {
     ];
     const running = buildAssistantTurnSegments(
       buildAssistantTurnProjection(initial, true),
-      { mode: "compact", executing: true },
+      { executing: true },
     );
     expect(groups(running)[0]?.isActive).toBe(true);
     const ended = segment([
@@ -701,5 +713,57 @@ describe("重点模式跨阶段展示分段", () => {
       }),
     ]);
     expect(groups(ended)[0]?.isActive).toBe(false);
+  });
+});
+
+describe("执行中插入的用户消息", () => {
+  it("投影为独立分段，不进入过程组也不改变工具观察", () => {
+    const events = [
+      tool(1, "a"),
+      steer(2),
+      tool(3, "b"),
+      reply(4, "最终回复"),
+    ];
+    const projection = buildAssistantTurnProjection(events, false);
+    const result = buildAssistantTurnSegments(projection, {
+      executing: false,
+    });
+
+    expect(projection.items.map((item) => item.kind)).toEqual([
+      TurnItemKind.ProcessGroup,
+      TurnItemKind.Steer,
+      TurnItemKind.ProcessGroup,
+      TurnItemKind.Reply,
+    ]);
+    expect(result.map((item) => item.kind)).toEqual([
+      AssistantTurnSegmentKind.ProcessGroup,
+      AssistantTurnSegmentKind.Steer,
+      AssistantTurnSegmentKind.ProcessGroup,
+      AssistantTurnSegmentKind.Reply,
+    ]);
+    const steerSegment = result[1];
+    if (steerSegment?.kind !== AssistantTurnSegmentKind.Steer)
+      throw new Error("缺少插队分段");
+    expect(steerSegment.event.steerMessageId).toBe("msg_steer");
+    expect(steerSegment.event.query).toBe("需要react");
+    // 分段 key 唯一，顺序与事件顺序一致。
+    expect(new Set(result.map((item) => item.key)).size).toBe(result.length);
+    expect(toolIds(result)).toEqual(["a", "b"]);
+    expect(projection.observedToolCalls).toBe(2);
+    // 过程组只收纳工具成员，插队消息不参与折叠。
+    expect(
+      groups(result).flatMap((group) =>
+        group.members.map((member) => member.kind),
+      ),
+    ).toEqual([ProcessMemberKind.Tool, ProcessMemberKind.Tool]);
+  });
+
+  it("插队消息作为末条事件时仍保护此前的非空回复", () => {
+    const result = segment([reply(1, "最终答案"), steer(2)]);
+
+    expect(result.map((item) => item.kind)).toEqual([
+      AssistantTurnSegmentKind.Reply,
+      AssistantTurnSegmentKind.Steer,
+    ]);
   });
 });

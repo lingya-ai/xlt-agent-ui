@@ -38,11 +38,6 @@ vi.mock("../../i18n/runtime", () => ({
         blocked: "已阻止",
         skipped: "已跳过",
         interrupted: "已中断",
-        defaultError: "工具执行失败，未提供更多错误详情",
-        defaultTimeout: "工具执行超时",
-        defaultBlocked: "工具执行已被阻止",
-        defaultApprovalDenied: "工具执行未获批准",
-        defaultInterrupted: "工具执行已中断",
         historicalAnswer: "历史回答",
         selectedOptions: "已选择",
         noSelectedOptions: "未选择选项",
@@ -143,7 +138,20 @@ vi.mock("./tool-awaiting-input", () => ({
     ),
 }));
 
-vi.mock("./plan-approval-block", () => ({ PlanApprovalBlock: () => null }));
+vi.mock("./plan-approval-block", () => ({
+  PlanApprovalBlock: ({
+    status,
+    open,
+  }: {
+    status: ToolCallStatusEnum;
+    open?: boolean;
+  }) =>
+    createElement("div", {
+      "data-testid": "plan-approval",
+      "data-status": status,
+      "data-open": String(Boolean(open)),
+    }),
+}));
 vi.mock("./sql-chart-result", () => ({ SqlChartResult: () => null }));
 vi.mock("./sql-query-result", () => ({ SqlQueryResult: () => null }));
 vi.mock("./sub-agent-block", () => ({ SubAgentBlock: () => null }));
@@ -334,25 +342,46 @@ describe("前端工具展示fallback", () => {
   });
 
   it.each([
-    ToolCallStatusEnum.Error,
-    ToolCallStatusEnum.Timeout,
-    ToolCallStatusEnum.Blocked,
-    ToolCallStatusEnum.ApprovalDenied,
-    ToolCallStatusEnum.Interrupted,
-  ])("%s结果默认收起，展开后仍显示默认错误说明", (state) => {
-    const tool = {
+    [ToolCallStatusEnum.Error, "执行失败"],
+    [ToolCallStatusEnum.Timeout, "执行超时"],
+    [ToolCallStatusEnum.Blocked, "已阻止"],
+    [ToolCallStatusEnum.ApprovalDenied, "审批已拒绝"],
+    [ToolCallStatusEnum.Interrupted, "已中断"],
+    [ToolCallStatusEnum.NoResult, "无结果"],
+    [ToolCallStatusEnum.Skipped, "已跳过"],
+    [ToolCallStatusEnum.ApprovalResponded, "已响应审批"],
+  ])("%s状态且summary为空时不合成默认说明，也不渲染展开按钮", (state, label) => {
+    const tool: ToolPresentation = {
       ...baseTool,
-      derived: { action: ToolAction.EXECUTE, state },
+      toolName: "mcp__zhixian__search_candidates",
+      derived: { action: ToolAction.READ, state, errorMessage: null },
+    };
+    render(createElement(ToolEventsBlock, { tools: [tool] }));
+    expect(screen.getByText("读取 mcp__zhixian__search_candidates")).toBeTruthy();
+    expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByTestId("tool-output")).toBeNull();
+  });
+
+  it.each([
+    [ToolCallStatusEnum.Error, "执行失败细节"],
+    [ToolCallStatusEnum.Blocked, "当前调用渠道不允许传递用户身份"],
+    [ToolCallStatusEnum.Timeout, "超时详情"],
+  ])("%s且后端返回summary时允许展开显示该错误摘要", (state, summary) => {
+    const tool: ToolPresentation = {
+      ...baseTool,
+      toolName: "mcp__zhixian__search_candidates",
+      derived: {
+        action: ToolAction.READ,
+        state,
+        errorMessage: summary,
+      },
     };
     render(createElement(ToolEventsBlock, { tools: [tool] }));
     const trigger = screen.getByRole("button");
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByTestId("tool-output")).toBeNull();
     fireEvent.click(trigger);
-    expect(screen.getByTestId("tool-output").textContent).toBeTruthy();
-    expect(screen.getByTestId("tool-output").getAttribute("data-output")).toBe(
-      "",
-    );
+    expect(screen.getByTestId("tool-output").textContent).toBe(summary);
   });
 
   it("保留业务摘要作为标题与真实输出", () => {
@@ -375,10 +404,14 @@ describe("前端工具展示fallback", () => {
     expect(screen.queryByTestId("tool-output")).toBeNull();
   });
 
-  it("普通失败工具默认收起，允许手动展开并在重新挂载后恢复覆盖", () => {
+  it("有摘要的失败工具默认收起，允许手动展开并在重新挂载后恢复覆盖", () => {
     const tool: ToolPresentation = {
       ...baseTool,
-      derived: { action: ToolAction.EXECUTE, state: ToolCallStatusEnum.Error },
+      derived: {
+        action: ToolAction.EXECUTE,
+        state: ToolCallStatusEnum.Error,
+        errorMessage: "命令执行退出码 1",
+      },
     };
     const onToolOpenChange = vi.fn();
     const view = render(
@@ -475,7 +508,7 @@ describe("前端工具展示fallback", () => {
 });
 
 describe("提问工具中断状态", () => {
-  it("未回答时以中断状态覆盖运行中标题并展示中断终态", () => {
+  it("未回答且未标记specialRender时仍默认展开并展示中断终态", () => {
     render(
       createElement(ToolEventsBlock, {
         tools: [baseTool],
@@ -483,12 +516,50 @@ describe("提问工具中断状态", () => {
       }),
     );
 
+    expect(screen.getByTestId("tool").getAttribute("data-open")).toBe("true");
     expect(screen.getByTestId("tool-header").getAttribute("data-state")).toBe(
       ToolCallStatusEnum.Interrupted,
     );
     expect(
       screen.getByTestId("awaiting-input").getAttribute("data-interrupted"),
     ).toBe("true");
+  });
+
+  it("待审批计划在消息中断且无决策时透传中断态并默认展开", () => {
+    const planTool: ToolPresentation = {
+      ...baseTool,
+      toolId: "plan-1",
+      toolName: "submit_plan",
+      derived: {
+        action: ToolAction.INTERACT,
+        state: ToolCallStatusEnum.AwaitingApproval,
+        planApproval: {
+          previewFileId: 42,
+          serverNow: new Date("2026-09-12T10:52:53.781Z"),
+          approvalTimeoutAt: new Date("2026-09-12T11:22:53.781Z"),
+        },
+      },
+      attention: {
+        awaitingUserInput: false,
+        awaitingPlanApproval: true,
+        failed: false,
+      },
+    };
+
+    render(
+      createElement(ToolEventsBlock, {
+        tools: [planTool],
+        messageId: "msg-1",
+        messageInterrupted: true,
+      }),
+    );
+
+    expect(
+      screen.getByTestId("plan-approval").getAttribute("data-status"),
+    ).toBe(ToolCallStatusEnum.Interrupted);
+    expect(screen.getByTestId("plan-approval").getAttribute("data-open")).toBe(
+      "true",
+    );
   });
 
   it("已有服务端回答时保持已回答结果优先", () => {

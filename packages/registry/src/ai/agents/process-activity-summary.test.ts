@@ -4,8 +4,10 @@ import { describe, expect, it } from "vitest";
 import {AiChatEventTypeEnum, ToolAction, ToolCallStatusEnum} from "../hooks/use-chat/schema";
 import {
   getActivityPreview,
+  getProcessMessagePreview,
   getReasoningActivityPreview,
   getToolActivityDetail,
+  isInlineProcessMessage,
   ProcessActivityStatus,
   ProcessActivityKind,
   summarizeProcessActivity,
@@ -230,5 +232,36 @@ describe("推理预览", () => {
     const preview = getActivityPreview("😀".repeat(130));
     expect(preview).toBe(`${"😀".repeat(120)}…`);
     expect(getActivityPreview("😀".repeat(120))).toBe("😀".repeat(120));
+  });
+});
+
+describe("过程消息摘要与轻量内联判定", () => {
+  it("清洗常见Markdown标记并跳过纯围栏和分隔线，结束后取首条有效主题行，流式取最新行", () => {
+    const markdown = [
+      "---",
+      "## 检查 [配置文档](https://example.com)",
+      "- 已核对 `package.json` 中的 **依赖**",
+      "```ts",
+      "const ok = true;",
+      "```",
+    ].join("\n");
+    expect(getProcessMessagePreview(markdown)).toBe("检查 配置文档");
+    expect(getProcessMessagePreview(markdown, { isStreaming: true })).toBe(
+      "const ok = true;",
+    );
+    expect(getProcessMessagePreview("```\n---\n****")).toBeUndefined();
+  });
+
+  it("仅已结束、无换行、无富Markdown且长度适中的短句走轻量内联展示", () => {
+    expect(isInlineProcessMessage("接下来我开始安装这三个组件。")).toBe(true);
+    expect(
+      isInlineProcessMessage("接下来我开始安装这三个组件。", {
+        isStreaming: true,
+      }),
+    ).toBe(false);
+    expect(isInlineProcessMessage("第一行\n第二行")).toBe(false);
+    expect(isInlineProcessMessage("已安装 `button` 组件")).toBe(false);
+    expect(isInlineProcessMessage("****")).toBe(false);
+    expect(isInlineProcessMessage("字".repeat(61))).toBe(false);
   });
 });

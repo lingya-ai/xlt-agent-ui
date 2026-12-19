@@ -9,7 +9,6 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { AgentsChatMessageViewMode } from "./message-disclosure-policy";
 import {
   DisclosureScope,
   useMessageDisclosureState,
@@ -37,12 +36,10 @@ function Row({
 }
 function Owner({
   scope,
-  mode,
   visible,
   onMount,
 }: {
   scope: string;
-  mode: AgentsChatMessageViewMode;
   visible: boolean;
   onMount: () => void;
 }) {
@@ -50,7 +47,7 @@ function Owner({
   const open = store.get("message", DisclosureScope.Group) ?? false;
   return createElement(
     "section",
-    { "data-mode": mode },
+    null,
     visible
       ? createElement(Row, {
           open,
@@ -63,12 +60,11 @@ function Owner({
 }
 
 describe("列表级消息披露状态", () => {
-  it("虚拟行卸载再挂载保留显式选择，模式props变化不重挂载行", () => {
+  it("虚拟行卸载再挂载保留显式选择，父级更新不重挂载行", () => {
     const onMount = vi.fn();
     const view = render(
       createElement(Owner, {
         scope: "conversation-1",
-        mode: "compact",
         visible: true,
         onMount,
       }),
@@ -79,17 +75,6 @@ describe("列表级消息披露状态", () => {
     view.rerender(
       createElement(Owner, {
         scope: "conversation-1",
-        mode: "full",
-        visible: true,
-        onMount,
-      }),
-    );
-    expect(view.getByRole("button").textContent).toBe("打开");
-    expect(onMount).toHaveBeenCalledTimes(1);
-    view.rerender(
-      createElement(Owner, {
-        scope: "conversation-1",
-        mode: "compact",
         visible: false,
         onMount,
       }),
@@ -98,7 +83,6 @@ describe("列表级消息披露状态", () => {
     view.rerender(
       createElement(Owner, {
         scope: "conversation-1",
-        mode: "compact",
         visible: true,
         onMount,
       }),
@@ -107,7 +91,7 @@ describe("列表级消息披露状态", () => {
     expect(onMount).toHaveBeenCalledTimes(2);
   });
 
-  it("四种披露scope与不同nodeKey分别保存，子Agent内层与外层工具不互相覆盖", () => {
+  it("五种披露scope与不同nodeKey分别保存，子Agent内层与外层工具不互相覆盖", () => {
     const hook = renderHook(() => useStore("conversation", ["m1", "m2"]));
     act(() => {
       hook.result.current.set("m1", DisclosureScope.Group, "", true);
@@ -118,6 +102,7 @@ describe("列表级消息披露状态", () => {
         "reasoning",
         true,
       );
+      hook.result.current.set("m1", DisclosureScope.Message, "msg-1", true);
       hook.result.current.set("m1", DisclosureScope.Tool, "tool-1", false);
       hook.result.current.set("m1", DisclosureScope.Tool, "tool-2", true);
       hook.result.current.set(
@@ -140,6 +125,9 @@ describe("列表级消息披露状态", () => {
     );
     expect(
       hook.result.current.get("m1", DisclosureScope.Reasoning, "reasoning"),
+    ).toBe(true);
+    expect(
+      hook.result.current.get("m1", DisclosureScope.Message, "msg-1"),
     ).toBe(true);
     expect(hook.result.current.get("m1", DisclosureScope.Tool, "tool-1")).toBe(
       false,

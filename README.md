@@ -45,7 +45,7 @@
 | **标准灵通 AI UI** | 独立智能体对话窗、全功能工作台、历史回放与目标控制 | `agent-chat`、`agent-chat-workbench`、`agent-history`、`agent-goal`、`agent-files`、`agent-sql` 等 |
 | **AG-UI 协同交互** | 将 Agent 嵌入已有业务系统，实时读取页面上下文、反向调用前端工具、原子微调受控表单/大集合/筛选面板并支持无损撤销 | `agent-client-tools`（L1 `applyMergePatch` / `applyCollectionOps` / `applyUndoStep` / `evaluateNavigationGuard`、L2 `useAgentStateBridge`、L3 `useAgentFormBridge`）、`agent-form-demo` |
 
-文档站通过 GitHub Pages 部署，地址为 https://lingya-ai.github.io/xlt-agent-ui/。当前 Registry 版本为 `0.5.0`。本项目采用 [MIT 许可证](./LICENSE)；真实渠道联调需要测试地址与凭据，模拟演示不代表真实验收。
+文档站通过 GitHub Pages 部署，地址为 https://lingya-ai.github.io/xlt-agent-ui/。当前 Registry 版本为 `0.5.1`。本项目采用 [MIT 许可证](./LICENSE)；真实渠道联调需要测试地址与凭据，模拟演示不代表真实验收。
 
 ## 本地运行
 
@@ -63,14 +63,14 @@ pnpm registry:serve
 pnpm dev
 ```
 
-文档站默认 `http://localhost:4600`，Registry 为 `http://localhost:4602/r/0.5.0/registry.json`，Vite 示例通过 `pnpm --filter @xlt/vite-example dev` 在 4601 端口启动。
+文档站默认 `http://localhost:4600`，Registry 为 `http://localhost:4602/r/0.5.1/registry.json`，Vite 示例通过 `pnpm --filter @xlt/vite-example dev` 在 4601 端口启动。
 
 文档入口为 `/docs`，核心组件目录为 `/components`，完整交互演示为 `/examples`。站点支持本地全文搜索（Ctrl/Cmd K）、明暗主题与移动导航；品牌资源复制自小灵通前端，独立构建不依赖兄弟仓库。
 
 在已初始化 shadcn 的 React 19 + Tailwind 4 宿主中安装：
 
 ```sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.0/agent-chat.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-chat.json
 ```
 
 完整组合为 `agent-chat-workbench.json`；`0.5.0` 将 AG-UI 客户端工具升级为三层正交架构（L1 纯函数原语 `state-patch` / `collection-ops` / `undo-stack` / `ui-contract`、L2 `useAgentStateBridge`、L3 `useAgentFormBridge` 默认 `ui_form_*` 前缀），支持标量 Merge Patch + 集合 `collectionOps` 原子微调与值比对单步无损撤销。协议、会话、消息、输入框、审批、目标、子任务、工作区、预览、引用、SQL 等独立条目见文档站安装页。条目使用完整源码依赖闭包，基础 UI 通过固定版本的 Registry 依赖引入。

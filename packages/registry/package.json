@@ -1,6 +1,6 @@
 {
   "name": "@xlt/registry",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -168,8 +168,6 @@
     "./ai/agents/message-navigator": "./src/ai/agents/message-navigator.tsx",
     "./ai/agents/message-queue-view": "./src/ai/agents/message-queue-view.ts",
     "./ai/agents/message-scroll-anchor": "./src/ai/agents/message-scroll-anchor.ts",
-    "./ai/agents/message-view-controller": "./src/ai/agents/message-view-controller.tsx",
-    "./ai/agents/message-view-switcher": "./src/ai/agents/message-view-switcher.tsx",
     "./ai/agents/plan-approval-block": "./src/ai/agents/plan-approval-block.tsx",
     "./ai/agents/process-activity-summary": "./src/ai/agents/process-activity-summary.ts",
     "./ai/agents/process-group": "./src/ai/agents/process-group.tsx",
@@ -253,7 +251,6 @@
     "./ai/hooks/use-chat/agent-goal-policy": "./src/ai/hooks/use-chat/agent-goal-policy.ts",
     "./ai/hooks/use-chat/agent-goal-schema": "./src/ai/hooks/use-chat/agent-goal-schema.ts",
     "./ai/hooks/use-chat/agent-goal.test-fixtures": "./src/ai/hooks/use-chat/agent-goal.test-fixtures.ts",
-    "./ai/hooks/use-chat/chat-message-view-preference": "./src/ai/hooks/use-chat/chat-message-view-preference.ts",
     "./ai/hooks/use-chat/chat-stream-health": "./src/ai/hooks/use-chat/chat-stream-health.ts",
     "./ai/hooks/use-chat/chat-stream-probe-schema": "./src/ai/hooks/use-chat/chat-stream-probe-schema.ts",
     "./ai/hooks/use-chat/chat-stream-render-batcher": "./src/ai/hooks/use-chat/chat-stream-render-batcher.ts",
@@ -425,7 +422,8 @@
     "./file-preview/components/excel/excel-filter-types": "./src/file-preview/components/excel/excel-filter-types.ts",
     "./file-preview/components/excel/use-excel-filter": "./src/file-preview/components/excel/use-excel-filter.ts",
     "./file-preview/utils/image-mask-overlay": "./src/file-preview/utils/image-mask-overlay.ts",
-    "./ai/agents/chat-queue-edit": "./src/ai/agents/chat-queue-edit.ts"
+    "./ai/agents/chat-queue-edit": "./src/ai/agents/chat-queue-edit.ts",
+    "./ai/agents/message-scroll-gate": "./src/ai/agents/message-scroll-gate.ts"
   },
   "peerDependencies": {
     "react": "^19.0.0",

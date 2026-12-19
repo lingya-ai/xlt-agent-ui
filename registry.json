@@ -35,7 +35,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "upstream": "shadcn/ui",
         "license": "MIT"
       },
@@ -71,7 +71,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "upstream": "shadcn/ui",
         "license": "MIT"
       },
@@ -137,8 +137,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.0/base-separator.json",
-        "http://localhost:4602/r/0.5.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.1/base-separator.json",
+        "http://localhost:4602/r/0.5.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -412,14 +412,9 @@
           "target": "@components/xlt-agent/ai/agents/message-scroll-constants.ts"
         },
         {
-          "path": "packages/registry/src/ai/agents/message-view-controller.tsx",
+          "path": "packages/registry/src/ai/agents/message-scroll-gate.ts",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/message-view-controller.tsx"
-        },
-        {
-          "path": "packages/registry/src/ai/agents/message-view-switcher.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/message-view-switcher.tsx"
+          "target": "@components/xlt-agent/ai/agents/message-scroll-gate.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/plan-approval-block.tsx",
@@ -835,11 +830,6 @@
           "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
-        },
-        {
-          "path": "packages/registry/src/ai/hooks/use-chat/chat-message-view-preference.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-message-view-preference.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-health.ts",
@@ -2038,7 +2028,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2089,7 +2079,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2142,7 +2132,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2190,7 +2180,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2606,7 +2596,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2627,7 +2617,6 @@
         "@radix-ui/react-checkbox@1.4.1",
         "@radix-ui/react-collapsible@1.2.1",
         "@radix-ui/react-dialog@1.3.1",
-        "@radix-ui/react-dropdown-menu@2.2.1",
         "@radix-ui/react-hover-card@1.2.1",
         "@radix-ui/react-label@2.1.17",
         "@radix-ui/react-popover@1.3.1",
@@ -2659,8 +2648,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.0/base-separator.json",
-        "http://localhost:4602/r/0.5.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.1/base-separator.json",
+        "http://localhost:4602/r/0.5.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -2769,14 +2758,9 @@
           "target": "@components/xlt-agent/ai/agents/message-scroll-constants.ts"
         },
         {
-          "path": "packages/registry/src/ai/agents/message-view-controller.tsx",
+          "path": "packages/registry/src/ai/agents/message-scroll-gate.ts",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/message-view-controller.tsx"
-        },
-        {
-          "path": "packages/registry/src/ai/agents/message-view-switcher.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/message-view-switcher.tsx"
+          "target": "@components/xlt-agent/ai/agents/message-scroll-gate.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/plan-approval-block.tsx",
@@ -3052,11 +3036,6 @@
           "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
-        },
-        {
-          "path": "packages/registry/src/ai/hooks/use-chat/chat-message-view-preference.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-message-view-preference.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-health.ts",
@@ -3529,11 +3508,6 @@
           "target": "@components/xlt-agent/ui/components/dialog.tsx"
         },
         {
-          "path": "packages/registry/src/ui/components/dropdown-menu.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ui/components/dropdown-menu.tsx"
-        },
-        {
           "path": "packages/registry/src/ui/components/empty.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ui/components/empty.tsx"
@@ -3640,7 +3614,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -3686,7 +3660,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.0/base-separator.json"
+        "http://localhost:4602/r/0.5.1/base-separator.json"
       ],
       "files": [
         {
@@ -3815,19 +3789,9 @@
           "target": "@components/xlt-agent/ai/agents/message-context-usage-ring.tsx"
         },
         {
-          "path": "packages/registry/src/ai/agents/message-disclosure-policy.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/message-disclosure-policy.ts"
-        },
-        {
           "path": "packages/registry/src/ai/agents/plan-approval-dock.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/plan-approval-dock.tsx"
-        },
-        {
-          "path": "packages/registry/src/ai/agents/process-activity-summary.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/process-activity-summary.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/task-progress-panel.tsx",
@@ -3843,11 +3807,6 @@
           "path": "packages/registry/src/ai/agents/tool-presentation-projection.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/tool-presentation-projection.ts"
-        },
-        {
-          "path": "packages/registry/src/ai/agents/unified-assistant-turn.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/unified-assistant-turn.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/use-ai-chat-access.ts",
@@ -4516,7 +4475,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -4550,7 +4509,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -4890,7 +4849,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -4931,7 +4890,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.0/base-separator.json"
+        "http://localhost:4602/r/0.5.1/base-separator.json"
       ],
       "files": [
         {
@@ -5356,7 +5315,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -5392,8 +5351,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.0/base-separator.json",
-        "http://localhost:4602/r/0.5.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.1/base-separator.json",
+        "http://localhost:4602/r/0.5.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -5813,7 +5772,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -5848,8 +5807,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.0/base-separator.json",
-        "http://localhost:4602/r/0.5.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.1/base-separator.json",
+        "http://localhost:4602/r/0.5.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -6169,7 +6128,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -6391,7 +6350,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -6412,7 +6371,6 @@
         "@radix-ui/react-checkbox@1.4.1",
         "@radix-ui/react-collapsible@1.2.1",
         "@radix-ui/react-dialog@1.3.1",
-        "@radix-ui/react-dropdown-menu@2.2.1",
         "@radix-ui/react-hover-card@1.2.1",
         "@radix-ui/react-label@2.1.17",
         "@radix-ui/react-popover@1.3.1",
@@ -6444,8 +6402,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.0/base-separator.json",
-        "http://localhost:4602/r/0.5.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.1/base-separator.json",
+        "http://localhost:4602/r/0.5.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -6554,14 +6512,9 @@
           "target": "@components/xlt-agent/ai/agents/message-scroll-constants.ts"
         },
         {
-          "path": "packages/registry/src/ai/agents/message-view-controller.tsx",
+          "path": "packages/registry/src/ai/agents/message-scroll-gate.ts",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/message-view-controller.tsx"
-        },
-        {
-          "path": "packages/registry/src/ai/agents/message-view-switcher.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/message-view-switcher.tsx"
+          "target": "@components/xlt-agent/ai/agents/message-scroll-gate.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/plan-approval-block.tsx",
@@ -6852,11 +6805,6 @@
           "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
-        },
-        {
-          "path": "packages/registry/src/ai/hooks/use-chat/chat-message-view-preference.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-message-view-preference.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-health.ts",
@@ -7339,11 +7287,6 @@
           "target": "@components/xlt-agent/ui/components/dialog.tsx"
         },
         {
-          "path": "packages/registry/src/ui/components/dropdown-menu.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ui/components/dropdown-menu.tsx"
-        },
-        {
           "path": "packages/registry/src/ui/components/empty.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ui/components/empty.tsx"
@@ -7450,7 +7393,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -7473,7 +7416,6 @@
         "@radix-ui/react-checkbox@1.4.1",
         "@radix-ui/react-collapsible@1.2.1",
         "@radix-ui/react-dialog@1.3.1",
-        "@radix-ui/react-dropdown-menu@2.2.1",
         "@radix-ui/react-hover-card@1.2.1",
         "@radix-ui/react-label@2.1.17",
         "@radix-ui/react-popover@1.3.1",
@@ -7506,8 +7448,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.0/base-separator.json",
-        "http://localhost:4602/r/0.5.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.1/base-separator.json",
+        "http://localhost:4602/r/0.5.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -7636,14 +7578,9 @@
           "target": "@components/xlt-agent/ai/agents/message-scroll-constants.ts"
         },
         {
-          "path": "packages/registry/src/ai/agents/message-view-controller.tsx",
+          "path": "packages/registry/src/ai/agents/message-scroll-gate.ts",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/message-view-controller.tsx"
-        },
-        {
-          "path": "packages/registry/src/ai/agents/message-view-switcher.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/message-view-switcher.tsx"
+          "target": "@components/xlt-agent/ai/agents/message-scroll-gate.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/plan-approval-block.tsx",
@@ -7954,11 +7891,6 @@
           "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
-        },
-        {
-          "path": "packages/registry/src/ai/hooks/use-chat/chat-message-view-preference.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-message-view-preference.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-health.ts",
@@ -8471,11 +8403,6 @@
           "target": "@components/xlt-agent/ui/components/dialog.tsx"
         },
         {
-          "path": "packages/registry/src/ui/components/dropdown-menu.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ui/components/dropdown-menu.tsx"
-        },
-        {
           "path": "packages/registry/src/ui/components/empty.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ui/components/empty.tsx"
@@ -8592,7 +8519,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -9085,7 +9012,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -9114,7 +9041,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -9259,7 +9186,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -9290,7 +9217,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -9700,7 +9627,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -9763,8 +9690,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.0/base-separator.json",
-        "http://localhost:4602/r/0.5.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.1/base-separator.json",
+        "http://localhost:4602/r/0.5.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -10013,14 +9940,9 @@
           "target": "@components/xlt-agent/ai/agents/message-scroll-constants.ts"
         },
         {
-          "path": "packages/registry/src/ai/agents/message-view-controller.tsx",
+          "path": "packages/registry/src/ai/agents/message-scroll-gate.ts",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/message-view-controller.tsx"
-        },
-        {
-          "path": "packages/registry/src/ai/agents/message-view-switcher.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/message-view-switcher.tsx"
+          "target": "@components/xlt-agent/ai/agents/message-scroll-gate.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/plan-approval-block.tsx",
@@ -10426,11 +10348,6 @@
           "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
-        },
-        {
-          "path": "packages/registry/src/ai/hooks/use-chat/chat-message-view-preference.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-message-view-preference.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-health.ts",
@@ -11294,7 +11211,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -11365,8 +11282,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.0/base-separator.json",
-        "http://localhost:4602/r/0.5.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.1/base-separator.json",
+        "http://localhost:4602/r/0.5.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -11640,14 +11557,9 @@
           "target": "@components/xlt-agent/ai/agents/message-scroll-constants.ts"
         },
         {
-          "path": "packages/registry/src/ai/agents/message-view-controller.tsx",
+          "path": "packages/registry/src/ai/agents/message-scroll-gate.ts",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/message-view-controller.tsx"
-        },
-        {
-          "path": "packages/registry/src/ai/agents/message-view-switcher.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/message-view-switcher.tsx"
+          "target": "@components/xlt-agent/ai/agents/message-scroll-gate.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/plan-approval-block.tsx",
@@ -12063,11 +11975,6 @@
           "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
-        },
-        {
-          "path": "packages/registry/src/ai/hooks/use-chat/chat-message-view-preference.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-message-view-preference.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-health.ts",
@@ -13246,7 +13153,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -13269,7 +13176,6 @@
         "@radix-ui/react-checkbox@1.4.1",
         "@radix-ui/react-collapsible@1.2.1",
         "@radix-ui/react-dialog@1.3.1",
-        "@radix-ui/react-dropdown-menu@2.2.1",
         "@radix-ui/react-hover-card@1.2.1",
         "@radix-ui/react-label@2.1.17",
         "@radix-ui/react-popover@1.3.1",
@@ -13304,8 +13210,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.0/base-separator.json",
-        "http://localhost:4602/r/0.5.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.1/base-separator.json",
+        "http://localhost:4602/r/0.5.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -13449,14 +13355,9 @@
           "target": "@components/xlt-agent/ai/agents/message-scroll-constants.ts"
         },
         {
-          "path": "packages/registry/src/ai/agents/message-view-controller.tsx",
+          "path": "packages/registry/src/ai/agents/message-scroll-gate.ts",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/message-view-controller.tsx"
-        },
-        {
-          "path": "packages/registry/src/ai/agents/message-view-switcher.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/message-view-switcher.tsx"
+          "target": "@components/xlt-agent/ai/agents/message-scroll-gate.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/plan-approval-block.tsx",
@@ -13792,11 +13693,6 @@
           "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
-        },
-        {
-          "path": "packages/registry/src/ai/hooks/use-chat/chat-message-view-preference.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-message-view-preference.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-health.ts",
@@ -14384,11 +14280,6 @@
           "target": "@components/xlt-agent/ui/components/dialog.tsx"
         },
         {
-          "path": "packages/registry/src/ui/components/dropdown-menu.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ui/components/dropdown-menu.tsx"
-        },
-        {
           "path": "packages/registry/src/ui/components/empty.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ui/components/empty.tsx"
@@ -14510,7 +14401,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -14549,8 +14440,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.0/base-separator.json",
-        "http://localhost:4602/r/0.5.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.1/base-separator.json",
+        "http://localhost:4602/r/0.5.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -15005,7 +14896,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -15185,7 +15076,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -15473,7 +15364,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -15578,7 +15469,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -15641,8 +15532,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.5.0/base-separator.json",
-        "http://localhost:4602/r/0.5.0/base-skeleton.json"
+        "http://localhost:4602/r/0.5.1/base-separator.json",
+        "http://localhost:4602/r/0.5.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -15891,14 +15782,9 @@
           "target": "@components/xlt-agent/ai/agents/message-scroll-constants.ts"
         },
         {
-          "path": "packages/registry/src/ai/agents/message-view-controller.tsx",
+          "path": "packages/registry/src/ai/agents/message-scroll-gate.ts",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/message-view-controller.tsx"
-        },
-        {
-          "path": "packages/registry/src/ai/agents/message-view-switcher.tsx",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/message-view-switcher.tsx"
+          "target": "@components/xlt-agent/ai/agents/message-scroll-gate.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/plan-approval-block.tsx",
@@ -16304,11 +16190,6 @@
           "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
-        },
-        {
-          "path": "packages/registry/src/ai/hooks/use-chat/chat-message-view-preference.ts",
-          "type": "registry:component",
-          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-message-view-preference.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-health.ts",
@@ -17182,7 +17063,7 @@
         }
       ],
       "meta": {
-        "version": "0.5.0",
+        "version": "0.5.1",
         "contract": "openapi/v1",
         "contractVersion": "1.2.0",
         "sdk": "@lingya-ai/agents-sdk",

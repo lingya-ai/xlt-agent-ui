@@ -16,8 +16,6 @@ import type { AgentsConfig } from "../hooks/use-chat/use-agents-config";
 import { useConversationHistoryReplay } from "../hooks/use-chat/use-conversation-history-replay";
 import { useConversationReplaySource } from "../hooks/use-chat/use-conversation-replay-source";
 import { AgentsChatMessage } from "./agents-chat-message";
-import { useMessageViewController } from "./message-view-controller";
-import type { AgentsChatMessageViewOptions } from "./message-disclosure-policy";
 import {
   AgentsChatWorkspaceLayout,
   type AgentsChatWorkspaceOptions,
@@ -56,8 +54,6 @@ export type AgentsConversationReplayProps = {
   workspaceStateMode?: "auto" | "off";
   autoPlay?: boolean;
   defaultSpeed?: ReplaySpeed;
-  /** 回放消息展示策略，默认使用重点模式并允许用户切换到全部视图。 */
-  messageView?: AgentsChatMessageViewOptions;
 };
 
 export type AgentsConversationReplayInstance = {
@@ -108,7 +104,6 @@ export const AgentsConversationReplay = forwardRef<
       workspaceStateMode,
       autoPlay = true,
       defaultSpeed = 1,
-      messageView,
     },
     ref,
   ) => {
@@ -141,12 +136,6 @@ export const AgentsConversationReplay = forwardRef<
         : resolvedReplayTurnStatus === "interrupted"
           ? "interrupted"
           : "completed";
-    const {
-      mode: messageViewMode,
-      canSwitch: canSwitchMessageView,
-      changeMode: handleMessageViewModeChange,
-      scrollRootRef: messageViewRootRef,
-    } = useMessageViewController(messageView, true);
     const loadProgressText =
       loadProgress.totalMessages === undefined
         ? undefined
@@ -176,7 +165,6 @@ export const AgentsConversationReplay = forwardRef<
               <ReplayInstanceController replayRef={ref} />
 
               <div
-                ref={messageViewRootRef}
                 className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
               >
                 {loading ? (
@@ -224,7 +212,6 @@ export const AgentsConversationReplay = forwardRef<
                       className="min-h-0 flex-1"
                       chatList={replay.visibleChatList}
                       conversationId={conversationId}
-                      messageView={{ mode: messageViewMode }}
                       contentClassName="px-3 pb-6 pt-2 sm:px-8"
                       showMessageNavigator
                       showWorkingIndicator={false}
@@ -251,14 +238,6 @@ export const AgentsConversationReplay = forwardRef<
                       onRestart={replay.restart}
                       onRevealAll={replay.revealAll}
                       onSpeedChange={replay.setSpeed}
-                      messageView={
-                        canSwitchMessageView
-                          ? {
-                              mode: messageViewMode,
-                              onModeChange: handleMessageViewModeChange,
-                            }
-                          : undefined
-                      }
                     />
                   </>
                 )}

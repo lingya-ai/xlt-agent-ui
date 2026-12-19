@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -79,12 +80,8 @@ import {
   useAiChatContextEventValue,
   useOptionalAiChatContextEvent,
 } from "./events";
-import { useMessageViewController } from "./message-view-controller";
-import { MessageViewSwitcher, MessageViewToggle } from "./message-view-switcher";
 import {
   buildAssistantTurnProjection,
-  type AgentsChatMessageViewMode,
-  type AgentsChatMessageViewOptions,
   type AssistantTurnProjection,
   type AssistantWorkingState,
 } from "./message-disclosure-policy";
@@ -158,9 +155,6 @@ export type AgentsChatMessageProps = {
   /** 是否显示消息执行中的状态提示，默认显示 */
   showWorkingIndicator?: boolean;
 
-  /** 消息展示策略，默认使用重点模式；切换入口由 switchable 控制。 */
-  messageView?: AgentsChatMessageViewOptions;
-
   /** 消息时间格式化；未提供时使用包内浏览器本地时区兜底。 */
   formatMessageTime?: (value: string) => string;
 
@@ -214,12 +208,10 @@ async function copyMessageText(
 function ChatEndMetrics({
   copyText,
   executionStats,
-  viewAction,
   actions,
 }: {
   copyText?: string;
   executionStats?: React.ReactNode;
-  viewAction?: React.ReactNode;
   actions?: React.ReactNode;
 }): React.ReactElement {
   const t = useAgentMessages("agents-chat-message");
@@ -249,7 +241,6 @@ function ChatEndMetrics({
           <CopyIcon size={12} />
         </button>
       )}
-      {copyText && viewAction}
       {actions}
     </div>
   );
@@ -300,7 +291,6 @@ function AgentsChatMessageContent({
   showMessageNavigator = false,
   conversationRole = "root",
   showWorkingIndicator = true,
-  messageView,
   formatMessageTime,
   onCancelQueuedMessage,
   onSteerQueuedMessage,
@@ -311,79 +301,16 @@ function AgentsChatMessageContent({
   const chatContext = useOptionalAiChatContext();
   const resolvedFormatMessageTime =
     formatMessageTime ?? chatContext?.formatMessageTime;
-  const {
-    mode: viewMode,
-    canSwitch: canSwitchMessageView,
-    changeMode: handleViewModeChange,
-    scrollRootRef,
-    preferenceError,
-    clearPreferenceError,
-  } = useMessageViewController(messageView);
+  const scrollRootRef = useRef<HTMLDivElement>(null);
   const messageViewScope = conversationId ?? "local";
-  const [messageViewOverrides, setMessageViewOverrides] = useState<{
-    scope: string;
-    globalMode: AgentsChatMessageViewMode;
-    values: Map<string, AgentsChatMessageViewMode>;
-  }>(() => ({
-    scope: messageViewScope,
-    globalMode: viewMode,
-    values: new Map(),
-  }));
-  const activeMessageViewOverrides =
-    messageViewOverrides.scope === messageViewScope &&
-    messageViewOverrides.globalMode === viewMode
-      ? messageViewOverrides.values
-      : undefined;
   const disclosure = useMessageDisclosureState(
     messageViewScope,
     chatList.map((item) => item.id),
     scrollRootRef,
-    viewMode,
   );
-  useLayoutEffect(() => {
-    setMessageViewOverrides((previous) => {
-      if (
-        previous.scope === messageViewScope &&
-        previous.globalMode === viewMode
-      )
-        return previous;
-      return {
-        scope: messageViewScope,
-        globalMode: viewMode,
-        values: new Map(),
-      };
-    });
-  }, [messageViewScope, viewMode]);
-  const handleMessageViewModeChange = useCallback(
-    (messageId: string, nextMode: AgentsChatMessageViewMode) => {
-      if (nextMode === "full") disclosure.resetFull(messageId);
-      setMessageViewOverrides((previous) => {
-        const values =
-          previous.scope === messageViewScope &&
-          previous.globalMode === viewMode
-            ? new Map(previous.values)
-            : new Map<string, AgentsChatMessageViewMode>();
-        if (nextMode === viewMode) values.delete(messageId);
-        else values.set(messageId, nextMode);
-        return {
-          scope: messageViewScope,
-          globalMode: viewMode,
-          values,
-        };
-      });
-    },
-    [disclosure, messageViewScope, viewMode],
-  );
-  const modeText = useAgentMessages("agents-chat-message");
-  useEffect(() => {
-    if (!preferenceError) return;
-    toast.error(modeText.storageError.value, {
-      description: modeText.storageErrorDescription.value,
-    });
-    clearPreferenceError();
-  }, [preferenceError, clearPreferenceError, modeText]);
 
-  const { scrollToPlanApprovalEvent } = useAiChatContextEvent();
+  const { scrollToPlanApprovalEvent, messageLoadRequestEvent } =
+    useAiChatContextEvent();
   const fallbackScrollToPlanEvent = useEventEmitter<ScrollToPlanApprovalEvent>();
   const resolvedScrollToPlanEvent =
     scrollToPlanApprovalEvent ?? fallbackScrollToPlanEvent;
@@ -408,18 +335,12 @@ function AgentsChatMessageContent({
     }
     focusNonceRef.current += 1;
     const nonce = focusNonceRef.current;
-    const rowMode =
-      (messageViewOverrides.scope === messageViewScope &&
-      messageViewOverrides.globalMode === viewMode
-        ? messageViewOverrides.values.get(event.messageId)
-        : undefined) ?? viewMode;
     if (event.toolId) {
       disclosure.set(
         event.messageId,
         DisclosureScope.Tool,
         event.toolId,
         true,
-        rowMode,
       );
     }
     setScrollToMessageRequest({ messageId: event.messageId, nonce });
@@ -429,6 +350,16 @@ function AgentsChatMessageContent({
       nonce,
     });
   });
+
+  const handleLoadMessageEvents = useCallback(
+    (messageIds: string[]) => {
+      if (!conversationId) return;
+      for (const messageId of messageIds) {
+        messageLoadRequestEvent.emit({ conversationId, messageId });
+      }
+    },
+    [conversationId, messageLoadRequestEvent],
+  );
 
   const renderMessage = useCallback(
     (item: ChatItem) => (
@@ -448,8 +379,6 @@ function AgentsChatMessageContent({
             : undefined
         }
         showWorkingIndicator={showWorkingIndicator}
-        viewMode={activeMessageViewOverrides?.get(item.id) ?? viewMode}
-        onMessageViewModeChange={handleMessageViewModeChange}
         disclosure={disclosure}
         formatMessageTime={resolvedFormatMessageTime}
         onCancelQueuedMessage={onCancelQueuedMessage}
@@ -472,9 +401,6 @@ function AgentsChatMessageContent({
       focusedPlanTarget,
       onUserInputAnswer,
       showWorkingIndicator,
-      viewMode,
-      activeMessageViewOverrides,
-      handleMessageViewModeChange,
       resolvedFormatMessageTime,
       renderAssistantMessageFooter,
       renderAssistantMessageStatsActions,
@@ -490,15 +416,6 @@ function AgentsChatMessageContent({
         className,
       )}
     >
-      {canSwitchMessageView && (
-        <div className="pointer-events-none absolute right-3 top-2 z-10 sm:right-8">
-          <MessageViewSwitcher
-            className="pointer-events-auto border bg-background/95 shadow-xs"
-            value={viewMode}
-            onValueChange={handleViewModeChange}
-          />
-        </div>
-      )}
       <VirtualizedMessageList
         items={chatList}
         isExecuting={isExecuting}
@@ -507,6 +424,7 @@ function AgentsChatMessageContent({
         hasOlderMessages={hasOlderMessages}
         isLoadingOlder={isLoadingOlder}
         onLoadOlderMessages={onLoadOlderMessages}
+        onLoadMessageEvents={handleLoadMessageEvents}
         showMessageNavigator={showMessageNavigator}
         conversationRole={conversationRole}
         scrollToMessageRequest={scrollToMessageRequest}
@@ -538,8 +456,6 @@ const ChatMessageRow = memo(function ChatMessageRow({
   planApprovalState,
   focusedPlanTool,
   showWorkingIndicator,
-  viewMode,
-  onMessageViewModeChange,
   disclosure,
   onCancelQueuedMessage,
   onSteerQueuedMessage,
@@ -562,11 +478,6 @@ const ChatMessageRow = memo(function ChatMessageRow({
   planApprovalState?: PlanApprovalStateView;
   focusedPlanTool?: { toolId?: string; nonce: number };
   showWorkingIndicator: boolean;
-  viewMode: AgentsChatMessageViewMode;
-  onMessageViewModeChange: (
-    messageId: string,
-    mode: AgentsChatMessageViewMode,
-  ) => void;
   disclosure: MessageDisclosureState;
   onCancelQueuedMessage?: (messageId: string) => Promise<void>;
   onSteerQueuedMessage?: (messageId: string) => Promise<void>;
@@ -600,7 +511,10 @@ const ChatMessageRow = memo(function ChatMessageRow({
     createdTime,
     placement,
   } = item;
-  const projection = buildAssistantTurnProjection(assistant, loading);
+  const projection = useMemo(
+    () => buildAssistantTurnProjection(assistant, loading),
+    [assistant, loading],
+  );
   const presentation = describeExecution(
     user,
     item.executionType,
@@ -614,12 +528,6 @@ const ChatMessageRow = memo(function ChatMessageRow({
     : undefined;
   const [cancellingQueue, setCancellingQueue] = useState(false);
   const [steeringQueue, setSteeringQueue] = useState(false);
-  const statsViewAction = (
-    <MessageViewToggle
-      value={viewMode}
-      onValueChange={(mode) => onMessageViewModeChange(id, mode)}
-    />
-  );
 
   const cancelQueue = async () => {
     if (!onCancelQueuedMessage || cancellingQueue) return;
@@ -824,8 +732,6 @@ const ChatMessageRow = memo(function ChatMessageRow({
             onPlanApproval={onPlanApproval}
             planApprovalState={planApprovalState}
             focusedPlanTool={focusedPlanTool}
-            viewMode={viewMode}
-            statsViewAction={statsViewAction}
             chatItem={item}
             disclosure={disclosure}
             formatMessageTime={formatMessageTime}
@@ -862,7 +768,6 @@ const ChatMessageRow = memo(function ChatMessageRow({
         !streamRecoveryState && (
           <ChatWorkingIndicator
             startedAt={item.startedAt}
-            viewMode={viewMode}
             state={projection.workingState}
           />
         )}
@@ -890,6 +795,7 @@ interface UserMessageTextProps {
  */
 function UserMessageText({ text }: UserMessageTextProps) {
   const t = useAgentMessages("agents-chat-message");
+  const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [isOverflowing, setIsOverflowing] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -918,49 +824,57 @@ function UserMessageText({ text }: UserMessageTextProps) {
   }, [updateOverflowState]);
 
   const handleToggle = () => {
-    setIsExpanded((expanded) => !expanded);
+    setIsExpanded((expanded) => {
+      const next = !expanded;
+      if (!next) {
+        requestAnimationFrame(() => {
+          containerRef.current?.scrollIntoView?.({ block: "nearest" });
+        });
+      }
+      return next;
+    });
   };
 
   return (
-    <div className="flex min-w-0 flex-col items-start gap-1">
+    <div ref={containerRef} className="flex min-w-0 flex-col items-start gap-1">
       <div
         ref={contentRef}
         className={cn(
-          "min-w-0 max-w-full leading-5 [overflow-wrap:anywhere]",
-          !isExpanded && "max-h-40 overflow-hidden",
+          "relative min-w-0 max-w-full [overflow-wrap:anywhere]",
+          isExpanded
+            ? "max-h-[min(24rem,50vh)] overflow-y-auto pr-1"
+            : "max-h-40 overflow-hidden",
         )}
       >
         <MessageResponse className="whitespace-pre-wrap">{text}</MessageResponse>
+        {isOverflowing && !isExpanded && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-secondary via-secondary/80 to-transparent"
+          />
+        )}
       </div>
       {isOverflowing && (
-        <div
-          className={cn(
-            "relative flex w-full items-center",
-            !isExpanded &&
-              "-mt-6 bg-gradient-to-t from-secondary via-secondary/95 to-secondary/0 pt-6",
-          )}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="-ml-1.5 h-6 gap-1 self-start bg-transparent px-1.5 text-xs text-muted-foreground hover:bg-foreground/10 hover:text-foreground [&_svg]:size-3.5"
+          aria-expanded={isExpanded}
+          aria-label={
+            isExpanded
+              ? t.collapseUserMessage.value
+              : t.expandUserMessage.value
+          }
+          onClick={handleToggle}
         >
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="-ml-2.5 self-start bg-transparent hover:bg-foreground/10"
-            aria-expanded={isExpanded}
-            aria-label={
-              isExpanded
-                ? t.collapseUserMessage.value
-                : t.expandUserMessage.value
-            }
-            onClick={handleToggle}
-          >
-            {isExpanded ? t.collapseUserMessage : t.expandUserMessage}
-            {isExpanded ? (
-              <ChevronUpIcon data-icon="inline-end" />
-            ) : (
-              <ChevronDownIcon data-icon="inline-end" />
-            )}
-          </Button>
-        </div>
+          {isExpanded ? t.collapseUserMessage : t.expandUserMessage}
+          {isExpanded ? (
+            <ChevronUpIcon data-icon="inline-end" />
+          ) : (
+            <ChevronDownIcon data-icon="inline-end" />
+          )}
+        </Button>
       )}
     </div>
   );
@@ -1031,11 +945,9 @@ function UserSteerMessage({
  */
 function ChatWorkingIndicator({
   startedAt,
-  viewMode,
   state,
 }: {
   startedAt?: number;
-  viewMode: AgentsChatMessageViewMode;
   state?: AssistantWorkingState;
 }) {
   const t = useAgentMessages("agents-chat-message");
@@ -1051,14 +963,11 @@ function ChatWorkingIndicator({
   }, []);
 
   const duration = formatWorkingDuration(initialStartedAtRef.current, now);
-  const workingText =
-    viewMode === "full"
-      ? t.working.value
-      : getCompactWorkingText(state, {
-          thinking: t.workingThinking.value,
-          executingTools: t.workingExecutingTools.value,
-          compressingContext: t.workingCompressingContext.value,
-        });
+  const workingText = getCompactWorkingText(state, {
+    thinking: t.workingThinking.value,
+    executingTools: t.workingExecutingTools.value,
+    compressingContext: t.workingCompressingContext.value,
+  });
 
   return (
     <span className="text-xs text-muted-foreground">
@@ -1105,8 +1014,6 @@ function AssistantMessageBlock({
   onPlanApproval,
   planApprovalState,
   focusedPlanTool,
-  viewMode,
-  statsViewAction,
   footer,
   statsActions,
   chatItem,
@@ -1127,8 +1034,6 @@ function AssistantMessageBlock({
   ) => PlanApprovalHandlerResult;
   planApprovalState?: PlanApprovalStateView;
   focusedPlanTool?: { toolId?: string; nonce: number };
-  viewMode: AgentsChatMessageViewMode;
-  statsViewAction?: React.ReactNode;
   footer?: React.ReactNode;
   statsActions?: React.ReactNode;
   chatItem: ChatItem;
@@ -1196,7 +1101,6 @@ function AssistantMessageBlock({
               status === ConversationMessageStatus.PENDING) &&
             (status === undefined || !isTerminalMessageStatus(status))
           }
-          viewMode={viewMode}
           messageId={messageId}
           disclosure={disclosure}
           toolProps={{
@@ -1218,7 +1122,6 @@ function AssistantMessageBlock({
                   : undefined
               }
               executionStats={event === endEvent ? executionStats : undefined}
-              viewAction={event === endEvent ? statsViewAction : undefined}
               statsActions={event === endEvent ? statsActions : undefined}
             />
           )}
@@ -1280,14 +1183,12 @@ function AssistantMessageContent({
   conversationId,
   copyText,
   executionStats,
-  viewAction,
   statsActions,
 }: {
   item: AssistantChatMessage;
   conversationId?: string;
   copyText?: string;
   executionStats?: React.ReactNode;
-  viewAction?: React.ReactNode;
   statsActions?: React.ReactNode;
 }) {
   const t = useAgentMessages("agents-chat-message");
@@ -1331,7 +1232,6 @@ function AssistantMessageContent({
           <ChatEndMetrics
             copyText={copyText}
             executionStats={executionStats}
-            viewAction={viewAction}
             actions={statsActions}
           />
         </div>

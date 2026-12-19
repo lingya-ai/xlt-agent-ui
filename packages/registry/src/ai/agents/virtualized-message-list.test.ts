@@ -63,6 +63,7 @@ vi.mock("../../i18n/runtime", () => ({
   useAgentMessages: () => ({
     scrollToBottom: {value: "回到底部"},
     loadingOlderMessages: {value: "正在加载更早的消息..."},
+    messageLoading: {value: "内容加载中..."},
   }),
 }))
 
@@ -513,5 +514,220 @@ describe("动态高度消息虚拟列表", () => {
       align: "start",
       behavior: "auto",
     })
+  })
+
+  it("向上滚动触及未加载消息时在顶部显示加载状态并拦截超限滚动，加载完成后恢复滚动", async () => {
+    vi.useFakeTimers()
+    try {
+      const items = createMessages(20).map((item, index) => ({
+        ...item,
+        loaded: index >= 12,
+      }))
+      setVirtualWindow(11, 5)
+      virtualizerState.scrollOffset = 12 * 240
+      const onLoadMessageEvents = vi.fn()
+      const props = {
+        items,
+        showMessageNavigator: false,
+        onLoadMessageEvents,
+        renderItem: (item: ChatItem) => createElement("span", null, item.id),
+      }
+      const view = render(createElement(VirtualizedMessageList, props))
+
+      // 推进首屏 reveal 超时使列表进入可交互状态
+      act(() => {
+        vi.advanceTimersByTime(800)
+      })
+
+      const viewport = setViewportMetrics(view.container, {
+        scrollHeight: 4800,
+        clientHeight: 600,
+        scrollTop: 12 * 240 + 20,
+      })
+      virtualizerState.scrollToOffset.mockClear()
+
+      // 模拟用户向上滚动跨越已加载边界（item-12 top 为 2880，item-11 end 为 2880）
+      const wheelEvent = new WheelEvent("wheel", {
+        deltaY: -400,
+        cancelable: true,
+        bubbles: true,
+      })
+      act(() => {
+        viewport.dispatchEvent(wheelEvent)
+      })
+
+      expect(wheelEvent.defaultPrevented).toBe(true)
+      expect(onLoadMessageEvents).toHaveBeenCalledWith([
+        "m-6".replace("m-", "message-"),
+        "message-7",
+        "message-8",
+        "message-9",
+        "message-10",
+        "message-11",
+      ])
+      expect(
+        view.container.querySelector('[data-scroll-loading="up"]')?.textContent,
+      ).toContain("内容加载中...")
+      // 拦截在边界处（2880 - 48 = 2832），不会一次性冲到顶部 0
+      expect(virtualizerState.scrollToOffset).toHaveBeenLastCalledWith(2832, {
+        align: "start",
+      })
+
+      // 同步 viewport.scrollTop 到边界并模拟这批消息加载完成
+      viewport.scrollTop = 2832
+      virtualizerState.scrollToOffset.mockClear()
+      const loadedItems = items.map((item, index) =>
+        index >= 6 ? { ...item, loaded: true } : item,
+      )
+      view.rerender(
+        createElement(VirtualizedMessageList, {
+          ...props,
+          items: loadedItems,
+        }),
+      )
+
+      expect(
+        view.container.querySelector('[data-scroll-loading="up"]'),
+      ).toBeNull()
+      // 解除门禁后按有界步长（600 * 0.35 = 210）恢复向上滚动：2832 - 210 = 2622
+      expect(virtualizerState.scrollToOffset).toHaveBeenCalledWith(2622, {
+        align: "start",
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("向下滚动触及未加载消息时在底部显示加载状态并拦截超限滚动，加载完成后恢复", () => {
+    vi.useFakeTimers()
+    try {
+      const items = createMessages(20).map((item, index) => ({
+        ...item,
+        loaded: index <= 3 || index >= 14,
+      }))
+      setVirtualWindow(0, 5)
+      virtualizerState.scrollOffset = 200
+      const onLoadMessageEvents = vi.fn()
+      const props = {
+        items,
+        showMessageNavigator: false,
+        onLoadMessageEvents,
+        renderItem: (item: ChatItem) => createElement("span", null, item.id),
+      }
+      const view = render(createElement(VirtualizedMessageList, props))
+
+      act(() => {
+        vi.advanceTimersByTime(800)
+      })
+
+      const viewport = setViewportMetrics(view.container, {
+        scrollHeight: 4800,
+        clientHeight: 600,
+        scrollTop: 200,
+      })
+      // 先触发一次非贴底滚动退出贴底意图
+      act(() => {
+        viewport.dispatchEvent(new Event("pointerdown", { bubbles: true }))
+      })
+      virtualizerState.scrollToOffset.mockClear()
+
+      // item-4 起点为 4*240=960，boundary 为 960+48-600 = 408；向下滚 500px 超过边界
+      const wheelEvent = new WheelEvent("wheel", {
+        deltaY: 500,
+        cancelable: true,
+        bubbles: true,
+      })
+      act(() => {
+        viewport.dispatchEvent(wheelEvent)
+      })
+
+      expect(wheelEvent.defaultPrevented).toBe(true)
+      expect(onLoadMessageEvents).toHaveBeenCalledWith([
+        "message-4",
+        "message-5",
+        "message-6",
+        "message-7",
+        "message-8",
+        "message-9",
+      ])
+      expect(
+        view.container.querySelector('[data-scroll-loading="down"]')?.textContent,
+      ).toContain("内容加载中...")
+      expect(virtualizerState.scrollToOffset).toHaveBeenLastCalledWith(408, {
+        align: "start",
+      })
+
+      viewport.scrollTop = 408
+      virtualizerState.scrollToOffset.mockClear()
+      const loadedItems = items.map((item, index) =>
+        index <= 9 ? { ...item, loaded: true } : item,
+      )
+      view.rerender(
+        createElement(VirtualizedMessageList, {
+          ...props,
+          items: loadedItems,
+        }),
+      )
+
+      expect(
+        view.container.querySelector('[data-scroll-loading="down"]'),
+      ).toBeNull()
+      // 408 + 210 = 618
+      expect(virtualizerState.scrollToOffset).toHaveBeenCalledWith(618, {
+        align: "start",
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("未加载请求超时后自动解除滚动门禁，避免永久卡死", () => {
+    vi.useFakeTimers()
+    try {
+      const items = createMessages(20).map((item, index) => ({
+        ...item,
+        loaded: index >= 12,
+      }))
+      setVirtualWindow(11, 5)
+      virtualizerState.scrollOffset = 12 * 240
+      const view = render(
+        createElement(VirtualizedMessageList, {
+          items,
+          showMessageNavigator: false,
+          renderItem: (item: ChatItem) => createElement("span", null, item.id),
+        }),
+      )
+
+      act(() => {
+        vi.advanceTimersByTime(800)
+      })
+
+      const viewport = setViewportMetrics(view.container, {
+        scrollHeight: 4800,
+        clientHeight: 600,
+        scrollTop: 12 * 240 + 20,
+      })
+      act(() => {
+        viewport.dispatchEvent(
+          new WheelEvent("wheel", {
+            deltaY: -400,
+            cancelable: true,
+            bubbles: true,
+          }),
+        )
+      })
+      expect(
+        view.container.querySelector('[data-scroll-loading="up"]'),
+      ).toBeTruthy()
+
+      act(() => {
+        vi.advanceTimersByTime(8500)
+      })
+      expect(
+        view.container.querySelector('[data-scroll-loading="up"]'),
+      ).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

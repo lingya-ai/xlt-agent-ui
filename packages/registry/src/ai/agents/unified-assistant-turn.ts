@@ -78,7 +78,7 @@ export interface UnifiedTurnProjection {
   observedToolCalls: number;
 }
 
-/** 仅尚待回答或审批的交互穿透组折叠，工具结果统一留在过程组内。 */
+/** 尚待回答/审批或处于中断未决态的交互穿透组折叠，已完成交互结果留在过程组内。 */
 export function isProtectedTool(tool: ToolPresentation): boolean {
   const { derived } = tool;
   const awaitingAnswer =
@@ -86,12 +86,14 @@ export function isProtectedTool(tool: ToolPresentation): boolean {
     derived.askUserSelectedOptions === undefined &&
     (derived.state === ToolCallStatusEnum.Pending ||
       derived.state === ToolCallStatusEnum.Running ||
-      derived.state === ToolCallStatusEnum.AwaitingApproval);
-  return (
-    awaitingAnswer ||
-    (derived.planApproval !== undefined &&
-      derived.state === ToolCallStatusEnum.AwaitingApproval)
-  );
+      derived.state === ToolCallStatusEnum.AwaitingApproval ||
+      derived.state === ToolCallStatusEnum.Interrupted);
+  const awaitingPlanDecision =
+    derived.planApproval !== undefined &&
+    (derived.state === ToolCallStatusEnum.AwaitingApproval ||
+      (derived.state === ToolCallStatusEnum.Interrupted &&
+        derived.planApproval.decision === undefined));
+  return awaitingAnswer || awaitingPlanDecision;
 }
 
 /** 单轮一次归并工具实体，生命周期只更新首次出现的展示位置。 */

@@ -167,7 +167,6 @@ function SubagentConversation({ task }: { task: SubagentTask }) {
             conversationId={task.childConversationId ?? undefined}
             conversationRole="child"
             showMessageNavigator={false}
-            messageView={{ defaultMode: "full", switchable: false }}
           />
         )}
       </div>

@@ -5,7 +5,6 @@ import {
   buildAssistantTurnProjection,
   deriveAssistantWorkingState,
   isImportantAssistantMessage,
-  isMessageViewSwitchEnabled,
   type AssistantMessageRenderItem,
 } from "./message-disclosure-policy";
 import { ProcessMemberKind, TurnItemKind } from "./unified-assistant-turn";
@@ -69,26 +68,6 @@ function getMessageRenderItem(message: string): AssistantMessageRenderItem {
     },
   };
 }
-
-describe("消息展示模式开关", () => {
-  it("默认关闭，可由非受控实例启用，受控实例需要切换回调", () => {
-    expect(isMessageViewSwitchEnabled()).toBe(false);
-    expect(isMessageViewSwitchEnabled(undefined, true)).toBe(true);
-    expect(
-      isMessageViewSwitchEnabled({ switchable: true, defaultMode: "full" }),
-    ).toBe(true);
-    expect(isMessageViewSwitchEnabled({ mode: "full", switchable: true })).toBe(
-      false,
-    );
-    expect(
-      isMessageViewSwitchEnabled({
-        mode: "full",
-        switchable: true,
-        onModeChange: () => undefined,
-      }),
-    ).toBe(true);
-  });
-});
 
 describe("当前消息统一投影", () => {
   it("缺sequence历史按输入顺序保留文本，工具生命周期在首次位置归并且不制造输出", () => {

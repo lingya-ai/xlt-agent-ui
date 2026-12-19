@@ -12,11 +12,11 @@ import {
   restoreMessageScrollPosition,
   type MessageScrollRestoreTarget,
 } from "./message-scroll-anchor";
-import type { AgentsChatMessageViewMode } from "./message-disclosure-policy";
 
 export enum DisclosureScope {
   Group = "group",
   Reasoning = "reasoning",
+  Message = "message",
   Tool = "tool",
   SubAgentMessages = "sub-agent-messages",
 }
@@ -26,25 +26,20 @@ export interface MessageDisclosureState {
     messageId: string,
     scope: DisclosureScope,
     nodeKey?: string,
-    viewMode?: AgentsChatMessageViewMode,
   ): boolean | undefined;
   set(
     messageId: string,
     scope: DisclosureScope,
     nodeKey: string,
     open: boolean,
-    viewMode?: AgentsChatMessageViewMode,
   ): void;
-  resetFull(messageId: string): void;
 }
 
 type DisclosureValues = Map<string, Map<string, boolean>>;
 
 interface MessageDisclosureStore {
   scope: string;
-  mode: AgentsChatMessageViewMode;
-  compactValues: DisclosureValues;
-  fullValues: DisclosureValues;
+  values: DisclosureValues;
 }
 
 function retainVisibleMessages(
@@ -61,13 +56,10 @@ export function useMessageDisclosureState(
   scope: string,
   messageIds: readonly string[],
   root: RefObject<HTMLDivElement | null>,
-  viewMode: AgentsChatMessageViewMode = "compact",
 ): MessageDisclosureState {
   const [store, setStore] = useState<MessageDisclosureStore>(() => ({
     scope,
-    mode: viewMode,
-    compactValues: new Map(),
-    fullValues: new Map(),
+    values: new Map(),
   }));
   const pendingAnchor = useRef<MessageScrollRestoreTarget | undefined>(
     undefined,
@@ -77,42 +69,24 @@ export function useMessageDisclosureState(
   useLayoutEffect(() => {
     activeScope.current = scope;
     const scopeChanged = store.scope !== scope;
-    const modeChanged = store.mode !== viewMode;
     if (scopeChanged) pendingAnchor.current = undefined;
     const visibleMessages = new Set(messageIds);
     setStore((previous) => {
       if (previous.scope !== scope)
         return {
           scope,
-          mode: viewMode,
-          compactValues: new Map(),
-          fullValues: new Map(),
+          values: new Map(),
         };
 
-      const compactValues = retainVisibleMessages(
-        previous.compactValues,
-        visibleMessages,
-      );
-      // 每次从重点模式进入完整模式都重新展开；重点模式的覆盖单独保留。
-      const fullValues =
-        modeChanged && viewMode === "full"
-          ? new Map<string, Map<string, boolean>>()
-          : retainVisibleMessages(previous.fullValues, visibleMessages);
-      if (
-        !modeChanged &&
-        compactValues === previous.compactValues &&
-        fullValues === previous.fullValues
-      )
-        return previous;
+      const values = retainVisibleMessages(previous.values, visibleMessages);
+      if (values === previous.values) return previous;
       return {
         scope,
-        mode: viewMode,
-        compactValues,
-        fullValues,
+        values,
       };
     });
-    // 只在模式切换或消息身份变化时更新；事件增量不会重置节点覆盖。
-  }, [scope, messageIds, viewMode, store.scope, store.mode]);
+    // 只在会话或消息身份变化时更新；事件增量不会重置节点覆盖。
+  }, [scope, messageIds, store.scope]);
 
   useLayoutEffect(() => {
     const anchor = pendingAnchor.current;
@@ -158,58 +132,28 @@ export function useMessageDisclosureState(
   // 只在节点状态、会话或滚动容器变化时换引用，避免每个 token 重绘未变化的虚拟行。
   return useMemo<MessageDisclosureState>(
     () => ({
-      get: (messageId, nodeScope, nodeKey = "", messageViewMode = viewMode) => {
-        if (store.scope !== scope || store.mode !== viewMode) return undefined;
-        const values =
-          messageViewMode === "full"
-            ? store.fullValues
-            : store.compactValues;
-        return values.get(messageId)?.get(JSON.stringify([nodeScope, nodeKey]));
+      get: (messageId, nodeScope, nodeKey = "") => {
+        if (store.scope !== scope) return undefined;
+        return store.values
+          .get(messageId)
+          ?.get(JSON.stringify([nodeScope, nodeKey]));
       },
-      set: (messageId, nodeScope, nodeKey, open, messageViewMode = viewMode) => {
+      set: (messageId, nodeScope, nodeKey, open) => {
         if (activeScope.current !== scope) return;
         pendingAnchor.current = captureMessageScrollPosition(root.current);
         setStore((previous) => {
           const scopeMatches = previous.scope === scope;
-          const previousValues = scopeMatches
-            ? messageViewMode === "full"
-              ? previous.fullValues
-              : previous.compactValues
-            : new Map<string, Map<string, boolean>>();
-          const values = new Map(previousValues);
+          const values = new Map(scopeMatches ? previous.values : undefined);
           const nodes = new Map(values.get(messageId));
           nodes.set(JSON.stringify([nodeScope, nodeKey]), open);
           values.set(messageId, nodes);
           return {
             scope,
-            mode: viewMode,
-            compactValues:
-              messageViewMode === "compact"
-                ? values
-                : scopeMatches
-                  ? previous.compactValues
-                  : new Map(),
-            fullValues:
-              messageViewMode === "full"
-                ? values
-                : scopeMatches
-                  ? previous.fullValues
-                  : new Map(),
+            values,
           };
         });
       },
-      resetFull: (messageId) => {
-        if (activeScope.current !== scope) return;
-        pendingAnchor.current = captureMessageScrollPosition(root.current);
-        setStore((previous) => {
-          if (previous.scope !== scope || !previous.fullValues.has(messageId))
-            return previous;
-          const fullValues = new Map(previous.fullValues);
-          fullValues.delete(messageId);
-          return { ...previous, fullValues };
-        });
-      },
     }),
-    [store, scope, viewMode, root],
+    [store, scope, root],
   );
 }

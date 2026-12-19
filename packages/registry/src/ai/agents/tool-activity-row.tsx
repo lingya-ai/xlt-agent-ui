@@ -127,7 +127,7 @@ export function ToolActivityRow({
       >
         {content}
       </CollapsibleTrigger>
-      <CollapsibleContent className="min-w-0 pt-1 pl-[22px]">
+      <CollapsibleContent className="min-w-0 pt-1">
         {children}
       </CollapsibleContent>
     </Collapsible>

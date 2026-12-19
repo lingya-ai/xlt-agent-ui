@@ -850,11 +850,10 @@ it("通用压缩菜单在无会话、缺少能力、首次读取和无执行权�
 });
 
 // 菜单已迁移到 cmdk，选项选择由键盘/指针驱动；该用例待改为菜单级集成测试。
-it.skip("生成中空草稿停止，有草稿继续发送，视图选择与新对话复用回调", async () => {
+it.skip("生成中空草稿停止，有草稿继续发送，新对话复用停止逻辑并无视图切换入口", async () => {
   const stop = vi.fn();
   const restart = vi.fn();
   const submit = vi.fn().mockResolvedValue(undefined);
-  const changeView = vi.fn();
   render(
     createElement(AgentsChatInput, {
       onSubmit: submit,
@@ -863,7 +862,6 @@ it.skip("生成中空草稿停止，有草稿继续发送，视图选择与新�
       onStop: stop,
       showNewConversation: true,
       onNewConversation: restart,
-      messageView: { mode: "compact", onModeChange: changeView },
     }),
   );
   fireEvent.click(screen.getByRole("button", { name: "stopGeneration" }));
@@ -876,9 +874,8 @@ it.skip("生成中空草稿停止，有草稿继续发送，视图选择与新�
     files: undefined,
   });
   launch();
-  fireEvent.click(screen.getByText("fullView"));
-  expect(changeView).toHaveBeenCalledWith("full");
-  launch();
+  expect(screen.queryByText("fullView")).toBeNull();
+  expect(screen.queryByText("compactView")).toBeNull();
   fireEvent.click(
     screen.getByText("newConversation").closest("[cmdk-item]") ??
       screen.getByText("newConversation"),

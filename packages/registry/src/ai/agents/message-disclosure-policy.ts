@@ -6,21 +6,6 @@ import {
 } from "./unified-assistant-turn";
 import type { AssistantSourceRef } from "./tool-presentation-projection";
 
-/** 消息展示模式：compact 按重要性压缩，full 展示完整事件。 */
-export type AgentsChatMessageViewMode = "compact" | "full";
-
-/** 消息展示配置。未传入时默认使用 compact。 */
-export type AgentsChatMessageViewOptions = {
-  /** 受控展示模式；传入后由调用方负责更新。 */
-  mode?: AgentsChatMessageViewMode;
-  /** 非受控展示模式的初始值，默认使用 compact。 */
-  defaultMode?: AgentsChatMessageViewMode;
-  /** 是否允许用户在重点视图与全部视图之间切换。 */
-  switchable?: boolean;
-  /** 用户切换展示模式时触发。 */
-  onModeChange?: (mode: AgentsChatMessageViewMode) => void;
-};
-
 import type {AiChatMessageBriefEvent as AssistantMessageEvent, AiChatThinkBriefEvent as AssistantThinkEvent, AiChatToolExecutionBriefEvent, AiChatSubAgentCallBriefEvent, AiChatAwaitingInputBriefEvent} from '@lingya-ai/agents-sdk/browser';
 export type {AiChatMessageBriefEvent as AssistantMessageEvent, AiChatThinkBriefEvent as AssistantThinkEvent} from '@lingya-ai/agents-sdk/browser';
 type AssistantToolEvent = AiChatToolExecutionBriefEvent | AiChatSubAgentCallBriefEvent | AiChatAwaitingInputBriefEvent;
@@ -44,7 +29,7 @@ export type AssistantMessageRenderItem = {
   source: AssistantSourceRef;
 };
 
-/** 同一份结构供重点、全部及历史消息使用，披露策略由渲染层决定。 */
+/** 统一投影保留全部事件；文本重要性和工作状态只作为前端展示信息。 */
 export type AssistantTurnProjection = UnifiedTurnProjection & {
   rawEvents: readonly AssistantChatMessage[];
   workingState?: AssistantWorkingState;
@@ -52,17 +37,6 @@ export type AssistantTurnProjection = UnifiedTurnProjection & {
 
 const MARKDOWN_ATX_HEADING_PATTERN = /^ {0,3}#{1,6}[ \t]+\S/u;
 const MARKDOWN_SETEXT_HEADING_PATTERN = /^ {0,3}(?:=+|-+)[ \t]*$/u;
-
-/** 判断当前配置是否允许用户主动切换消息展示模式。 */
-export function isMessageViewSwitchEnabled(
-  options?: AgentsChatMessageViewOptions,
-  defaultSwitchable = false,
-): boolean {
-  return Boolean(
-    (options?.switchable ?? defaultSwitchable) &&
-      (options?.mode === undefined || options.onModeChange !== undefined),
-  );
-}
 
 /**
  * 判断助手文本消息是否属于重要信息。

@@ -74,11 +74,6 @@ vi.mock("../../i18n/runtime", async () => {
           contextCompression: "上下文压缩",
           scheduleWakeup: "定时调度",
         };
-      case "message-view-switcher":
-        return {
-          compactViewDescription: {value: "仅显示重要回复、重要工具和工具执行摘要"},
-          fullViewDescription: {value: "显示思考消息、普通回复和完整工具执行过程"},
-        };
       case "turn-execution-stats":
         return {
           roundSteps: ({ rounds, steps }: { rounds: number | string; steps: number | string }) => `${rounds}次${steps}步`,
@@ -132,6 +127,7 @@ vi.mock("../../i18n/runtime", async () => {
               more: "等",
               expand: "展开过程组",
               collapse: "收起过程组",
+              processMessageFallback: "过程说明",
             }).map(([name, value]) => [name, { value }]),
           ),
           doneJoinTwo: ({
@@ -212,7 +208,7 @@ vi.mock("../components/message", () => ({
 }));
 vi.mock("../components/citation-message-response", () => ({
   CitationMessageResponse: ({ children }: { children: ReactNode }) =>
-    createElement("div", null, children),
+    createElement("div", { "data-testid": "citation-markdown" }, children),
 }));
 vi.mock("./context", () => ({
   useAiChatContext: () => ({ httpClient: {} }),
@@ -787,7 +783,7 @@ describe("会话消息类型展示", () => {
         }),
       ],
     ],
-  ])("%s 时向工具块传递中断状态", (_, status, terminalEvents) => {
+  ])("%s 时向独立展示的重点工具传递中断状态而不被折叠", (_, status, terminalEvents) => {
     const awaitingInputEvent =
       passthrough({
         type: AiChatEventTypeEnum.ToolExecutionAwaitingUserInput,
@@ -811,13 +807,15 @@ describe("会话消息类型展示", () => {
       }),
     );
 
-    expect(screen.queryByTestId("tool-events")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "展开过程组" }));
+    expect(screen.queryByRole("button", { name: "展开过程组" })).toBeNull();
     expect(
       screen
         .getByTestId("tool-events")
         .getAttribute("data-message-interrupted"),
     ).toBe("true");
+    expect(screen.getByTestId("tool-tool-1").getAttribute("data-open")).toBe(
+      "true",
+    );
   });
 
   it("重点工具旁的普通工具区段使用统一的可折叠摘要", () => {
@@ -947,13 +945,13 @@ describe("助手整轮与普通组集成", () => {
     },
   );
 
-  it.each(["compact", "full"] as const)("%s工具完成后的空档保持标题，重挂载恢复，结束立即清理预览", (mode) => {
+  it("工具完成后的空档保持标题，重挂载恢复，结束立即清理预览", () => {
     const initial: ChatItem = {
       ...message("USER_MESSAGE", ConversationMessageStatus.PENDING),
       loading: true,
       assistant: [toolEvent("lazy", ToolCallStatusEnum.Running, "读取配置")],
     };
-    const props = { conversationId: "lazy-header", showWorkingIndicator: false, messageView: { mode } };
+    const props = { conversationId: "lazy-header", showWorkingIndicator: false };
     const view = render(createElement(AgentsChatMessage, { ...props, chatList: [initial] }));
     const header = () => screen.getByRole("button", { name: /过程组/ });
     expect(header().textContent).toBe("正在读取 · 读取配置");
@@ -1093,13 +1091,11 @@ describe("助手整轮与普通组集成", () => {
     const view = render(
       createElement(AgentsChatMessage, { ...props, chatList: [initial] }),
     );
-    const trigger = screen.queryByRole("button", { name: "展开过程组" });
-    // 组内还没有工具时只显示摘要行，不提供展开入口。
-    expect(trigger).toBeNull();
-    expect(
-      screen.getByText("正在思考 · 初始助手说明", { selector: "span" }),
-    ).toBeTruthy();
-    expect(screen.queryByText("初始助手说明", { exact: true })).toBeNull();
+    const trigger = screen.getByRole("button", { name: "展开过程组" });
+    // 初始只有过程文本时也提供展开入口，但未点开前不渲染 Markdown 正文。
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(trigger.textContent).toBe("正在思考 · 初始助手说明");
+    expect(screen.queryByTestId("citation-markdown")).toBeNull();
     const events = [
       toolEvent("a", ToolCallStatusEnum.Running, "读取中"),
       toolEvent("a", ToolCallStatusEnum.Success),
@@ -1118,7 +1114,6 @@ describe("助手整轮与普通组集成", () => {
         createElement(AgentsChatMessage, { ...props, chatList: [current] }),
       );
       act(() => vi.advanceTimersByTime(150));
-      // 首个工具到达后组才提供展开入口，手动展开后全程保持同一节点。
       header ??= screen.getByRole("button", { name: "展开过程组" });
       if (header.getAttribute("aria-expanded") === "false")
         fireEvent.click(header);
@@ -1132,9 +1127,8 @@ describe("助手整轮与普通组集成", () => {
           : "正在思考",
       );
       expect(screen.getAllByTestId("tool-a")).toHaveLength(1);
-      expect(screen.queryByText("第一阶段", { exact: true })).toBeNull();
-      expect(screen.queryByText("第二阶段", { exact: true })).toBeNull();
-      expect(screen.queryByText("最终正文", { exact: true })).toBeNull();
+      // 展开过程组后过程文本仅作为收起态触发行，不渲染 Markdown。
+      expect(screen.queryByTestId("citation-markdown")).toBeNull();
     }
     view.rerender(
       createElement(AgentsChatMessage, {
@@ -1261,7 +1255,6 @@ describe("助手整轮与普通组集成", () => {
     };
     const props = {
       showWorkingIndicator: false,
-      messageView: { mode: "compact" as const },
     };
     const view = render(
       createElement(AgentsChatMessage, { ...props, chatList: [initial] }),
@@ -1328,7 +1321,6 @@ describe("助手整轮与普通组集成", () => {
       createElement(AgentsChatMessage, {
         chatList: [item],
         showWorkingIndicator: false,
-        messageView: { mode: "compact" },
       }),
     );
     const triggers = screen.getAllByRole("button", { name: "展开过程组" });
@@ -1349,7 +1341,6 @@ describe("助手整轮与普通组集成", () => {
           },
         ],
         showWorkingIndicator: false,
-        messageView: { mode: "compact" },
       }),
     );
     expect(
@@ -1385,70 +1376,106 @@ describe("助手整轮与普通组集成", () => {
     expect(screen.getByText("5次13步")).toBeTruthy();
   });
 
-  it("完整模式默认展开工具组，切换模式保留各自的展开状态", () => {
+  it("思考与过程消息在过程组内默认收起，点击展开后才渲染Markdown且虚拟重挂保留状态", () => {
     const item: ChatItem = {
       ...message("USER_MESSAGE"),
       assistant: [
+        passthrough({
+          type: AiChatEventTypeEnum.Think,
+          key: "think-1",
+          message: "先分析问题",
+        }),
         toolEvent("a"),
-        textEvent("中间阶段", "stage"),
+        textEvent("中间阶段\n第二行预览", "stage"),
         toolEvent("b"),
+        textEvent("****", "empty-preview"),
+        toolEvent("c"),
         textEvent("最后回复", "final"),
       ],
     };
-    const props = { chatList: [item], conversationId: "merge-persist" };
+    const props = { chatList: [item], conversationId: "lazy-process-persist" };
     const view = render(createElement(AgentsChatMessage, props));
     expect(screen.getAllByRole("button", { name: "展开过程组" })).toHaveLength(
       1,
     );
+    // 初始仅渲染最终回复 Markdown，思考与过程消息均不渲染。
+    expect(screen.queryByTestId("reasoning-content")).toBeNull();
+    expect(
+      screen.getAllByTestId("citation-markdown").map((el) => el.textContent),
+    ).toEqual(["最后回复"]);
+
+    // 展开过程组后，子项仅呈现纯文本触发行，仍不渲染 Markdown。
     fireEvent.click(screen.getByRole("button", { name: "展开过程组" }));
     expect(screen.getAllByTestId("tool-a")).toHaveLength(1);
     expect(screen.getAllByTestId("tool-b")).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: /阶段回复/ })).toBeNull();
-    view.rerender(
-      createElement(AgentsChatMessage, {
-        ...props,
-        messageView: { mode: "full" },
-      }),
+    expect(screen.queryByTestId("reasoning-content")).toBeNull();
+    expect(
+      screen.getAllByTestId("citation-markdown").map((el) => el.textContent),
+    ).toEqual(["最后回复"]);
+
+    const thinkTrigger = screen.getByRole("button", { name: "思考详情" });
+    const stageTrigger = screen.getByRole("button", { name: "中间阶段" });
+    const fallbackTrigger = screen.getByRole("button", { name: "过程说明" });
+    expect(thinkTrigger.getAttribute("aria-expanded")).toBe("false");
+    expect(stageTrigger.getAttribute("aria-expanded")).toBe("false");
+    expect(fallbackTrigger.getAttribute("aria-expanded")).toBe("false");
+
+    // 分别点击展开 think 与过程 message，才按需挂载并渲染 Markdown；展开后过程消息标题切为固定标签消除重复。
+    fireEvent.click(thinkTrigger);
+    fireEvent.click(stageTrigger);
+    expect(screen.getByTestId("reasoning-content").textContent).toBe(
+      "先分析问题",
     );
-    expect(screen.getByText("中间阶段")).toBeTruthy();
-    expect(screen.getAllByRole("button", { name: "收起过程组" })).toHaveLength(2);
-    expect(screen.getByTestId("tool-a")).toBeTruthy();
-    expect(screen.getByTestId("tool-b")).toBeTruthy();
-    view.rerender(
-      createElement(AgentsChatMessage, {
-        ...props,
-        messageView: { mode: "compact" },
-      }),
+    expect(
+      screen.getAllByTestId("citation-markdown").map((el) => el.textContent),
+    ).toEqual(["中间阶段\n第二行预览", "最后回复"]);
+
+    // 虚拟行卸载再挂载后，组及内部 think/message 的展开选择仍保留。
+    virtualRows.hidden.add(item.id);
+    view.rerender(createElement(AgentsChatMessage, props));
+    expect(screen.queryByTestId("row-message")).toBeNull();
+    virtualRows.hidden.clear();
+    view.rerender(createElement(AgentsChatMessage, props));
+    expect(screen.getByTestId("reasoning-content").textContent).toBe(
+      "先分析问题",
     );
-    expect(screen.getAllByRole("button", { name: "收起过程组" })).toHaveLength(
-      1,
-    );
-    view.rerender(
-      createElement(AgentsChatMessage, {
-        ...props,
-        messageView: { mode: "full" },
-      }),
-    );
-    expect(screen.getAllByRole("button", { name: "收起过程组" })).toHaveLength(2);
-    view.rerender(
-      createElement(AgentsChatMessage, {
-        ...props,
-        messageView: { mode: "compact" },
-      }),
-    );
-    expect(screen.getAllByRole("button", { name: "收起过程组" })).toHaveLength(
-      1,
-    );
-    view.rerender(
-      createElement(AgentsChatMessage, {
-        ...props,
-        messageView: { mode: "full" },
-      }),
-    );
-    expect(screen.getAllByRole("button", { name: "收起过程组" })).toHaveLength(2);
+    expect(
+      screen.getAllByTestId("citation-markdown").map((el) => el.textContent),
+    ).toEqual(["中间阶段\n第二行预览", "最后回复"]);
+
+    // 再次点击展开态的固定标签触发器可收起并卸载 Markdown 内容。
+    const expandedStageTrigger = screen
+      .getAllByRole("button", { name: "过程说明" })
+      .find((btn) => btn.getAttribute("aria-expanded") === "true");
+    expect(expandedStageTrigger).toBeTruthy();
+    fireEvent.click(expandedStageTrigger!);
+    expect(
+      screen.getAllByTestId("citation-markdown").map((el) => el.textContent),
+    ).toEqual(["最后回复"]);
   });
 
-  it("执行中保留过程入口，不提供整轮收纳；full完整展示仍不重复tool", () => {
+  it("单行短纯文本过程消息直接轻量展示，不伪折叠且不渲染重型 Markdown", () => {
+    const item: ChatItem = {
+      ...message("USER_MESSAGE"),
+      assistant: [
+        toolEvent("a"),
+        textEvent("接下来我开始安装这三个组件。", "short-stage"),
+        toolEvent("b"),
+        textEvent("最后回复", "final"),
+      ],
+    };
+    render(createElement(AgentsChatMessage, { chatList: [item] }));
+    fireEvent.click(screen.getByRole("button", { name: "展开过程组" }));
+    expect(screen.getByText("接下来我开始安装这三个组件。")).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: "接下来我开始安装这三个组件。" }),
+    ).toBeNull();
+    expect(
+      screen.getAllByTestId("citation-markdown").map((el) => el.textContent),
+    ).toEqual(["最后回复"]);
+  });
+
+  it("执行中保留过程入口且不重复tool，无视图切换按钮", () => {
     const item: ChatItem = {
       ...message("USER_MESSAGE", ConversationMessageStatus.PENDING),
       loading: true,
@@ -1464,31 +1491,21 @@ describe("助手整轮与普通组集成", () => {
         textEvent("最终回复", "final"),
       ],
     };
-    const view = render(
+    render(
       createElement(AgentsChatMessage, {
         chatList: [item],
         showWorkingIndicator: false,
       }),
     );
     expect(screen.queryByRole("button", { name: "收起普通过程" })).toBeNull();
-    expect(screen.getByRole("button", { name: "展开过程组" })).toBeTruthy();
-    view.rerender(
-      createElement(AgentsChatMessage, {
-        chatList: [item],
-        showWorkingIndicator: false,
-        messageView: { mode: "full" },
-      }),
-    );
-    expect(screen.getAllByRole("button", { name: "收起过程组" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /重点|全部/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "展开过程组" }));
+    expect(screen.getAllByTestId("tool-running")).toHaveLength(1);
+    expect(screen.queryByTestId("reasoning-content")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "思考详情" }));
     expect(screen.getByTestId("reasoning-content").textContent).toBe(
       "进行中思考",
     );
-    expect(screen.getByText("阶段回复")).toBeTruthy();
-    expect(screen.getByText("最终回复")).toBeTruthy();
-    expect(screen.getAllByTestId("tool-running")).toHaveLength(1);
-    expect(
-      screen.queryByRole("button", { name: "查看完整阶段回复" }),
-    ).toBeNull();
   });
 
   it("普通工具默认收纳，富结果、重要与末条文本、轮级错误和制品保持可见", () => {
@@ -1577,41 +1594,37 @@ describe("助手整轮与普通组集成", () => {
     expect(screen.getAllByTestId("tool-same")).toHaveLength(1);
   });
 
-  it("普通阶段回复随模式展示，重要阶段及末条文本始终可见", () => {
+  it("普通阶段回复默认收纳且展开后渲染Markdown，重要阶段及末条文本始终可见", () => {
     const item: ChatItem = {
       ...message("USER_MESSAGE"),
       assistant: [
-        textEvent("普通阶段回复", "stage"),
+        textEvent("普通阶段回复\n详细阶段说明", "stage"),
         toolEvent("one"),
         textEvent("**重要阶段** 信息", "important"),
         toolEvent("two"),
         textEvent("最终非空文本", "final"),
       ],
     };
-    const view = render(createElement(AgentsChatMessage, { chatList: [item] }));
+    render(createElement(AgentsChatMessage, { chatList: [item] }));
     expect(screen.queryByText("普通阶段回复")).toBeNull();
     expect(screen.getByText("**重要阶段** 信息")).toBeTruthy();
     expect(screen.getByText("最终非空文本")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /阶段回复/ })).toBeNull();
-    view.rerender(
-      createElement(AgentsChatMessage, {
-        chatList: [item],
-        messageView: { mode: "full" },
-      }),
-    );
-    expect(screen.getByText("普通阶段回复")).toBeTruthy();
-    view.rerender(
-      createElement(AgentsChatMessage, {
-        chatList: [item],
-        messageView: { mode: "compact" },
-      }),
-    );
-    expect(screen.queryByText("普通阶段回复")).toBeNull();
-    expect(screen.getByText("**重要阶段** 信息")).toBeTruthy();
-    expect(screen.getByText("最终非空文本")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "展开过程组" })[0]!);
+    expect(
+      screen.getByRole("button", { name: "普通阶段回复" }).getAttribute(
+        "aria-expanded",
+      ),
+    ).toBe("false");
+    expect(
+      screen.getAllByTestId("citation-markdown").map((el) => el.textContent),
+    ).toEqual(["**重要阶段** 信息", "最终非空文本"]);
+    fireEvent.click(screen.getByRole("button", { name: "普通阶段回复" }));
+    expect(
+      screen.getAllByTestId("citation-markdown").map((el) => el.textContent),
+    ).toEqual(["普通阶段回复\n详细阶段说明", "**重要阶段** 信息", "最终非空文本"]);
   });
 
-  it("虚拟行卸载、renderVersion更新仍恢复组与工具披露覆盖，重点模式组内不渲染思考", () => {
+  it("虚拟行卸载、renderVersion更新仍恢复组、工具与思考/消息披露覆盖", () => {
     const item: ChatItem = {
       ...message("USER_MESSAGE"),
       assistant: [
@@ -1621,7 +1634,7 @@ describe("助手整轮与普通组集成", () => {
           message: "稳定的思考内容",
         }),
         toolEvent("detail"),
-        textEvent("普通阶段", "stage"),
+        textEvent("普通阶段\n详细过程", "stage"),
         toolEvent("boundary"),
         textEvent("最后文本", "final"),
       ],
@@ -1633,10 +1646,21 @@ describe("助手整轮与普通组集成", () => {
       }),
     );
     fireEvent.click(screen.getAllByRole("button", { name: "展开过程组" })[0]!);
-    // 重点模式展开过程组只渲染工具，思考与阶段文字都不进入组内。
+    // 展开过程组后，思考与过程文本折叠项均默认收起、未渲染内容。
     expect(screen.queryByTestId("reasoning-content")).toBeNull();
-    expect(screen.queryByRole("button", { name: "思考详情" })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "思考详情" }).getAttribute(
+        "aria-expanded",
+      ),
+    ).toBe("false");
+    expect(
+      screen.getByRole("button", { name: "普通阶段" }).getAttribute(
+        "aria-expanded",
+      ),
+    ).toBe("false");
     fireEvent.click(screen.getByRole("button", { name: "详情-detail" }));
+    fireEvent.click(screen.getByRole("button", { name: "思考详情" }));
+    fireEvent.click(screen.getByRole("button", { name: "普通阶段" }));
     virtualRows.hidden.add(item.id);
     view.rerender(
       createElement(AgentsChatMessage, {
@@ -1660,8 +1684,12 @@ describe("助手整轮与普通组集成", () => {
     expect(screen.getByTestId("tool-detail").getAttribute("data-open")).toBe(
       "false",
     );
-    expect(screen.queryByTestId("reasoning-content")).toBeNull();
-    expect(screen.queryByText("普通阶段")).toBeNull();
+    expect(screen.getByTestId("reasoning-content").textContent).toBe(
+      "稳定的思考内容",
+    );
+    expect(
+      screen.getAllByTestId("citation-markdown").map((el) => el.textContent),
+    ).toEqual(["普通阶段\n详细过程", "最后文本"]);
     expect(screen.getByRole("button", { name: "收起过程组" })).toBeTruthy();
   });
 
@@ -1754,7 +1782,7 @@ describe("助手整轮与普通组集成", () => {
     },
   );
 
-  it("full纯空白回复不产生内容占位或披露按钮，后续有正文的空白前缀仍保留", () => {
+  it("纯空白回复不产生内容占位或披露按钮，后续有正文的空白前缀仍保留", () => {
     const item: ChatItem = {
       ...message("USER_MESSAGE"),
       assistant: [textEvent(" \n\t ", "only-whitespace")],
@@ -1762,7 +1790,6 @@ describe("助手整轮与普通组集成", () => {
     const view = render(
       createElement(AgentsChatMessage, {
         chatList: [item],
-        messageView: { mode: "full" },
       }),
     );
     const assistant = screen
@@ -1783,13 +1810,12 @@ describe("助手整轮与普通组集成", () => {
             ],
           },
         ],
-        messageView: { mode: "full" },
       }),
     );
     expect(screen.getByText("保留正文").textContent).toBe(" \n保留正文");
   });
 
-  it("compact最终回复之后的纯空白不会让历史轮凭空出现整轮或阶段开关", () => {
+  it("最终回复之后的纯空白不会让历史轮凭空出现整轮或阶段开关", () => {
     const history: ChatItem = {
       ...message("USER_MESSAGE"),
       id: "whitespace-history",
@@ -1811,7 +1837,6 @@ describe("助手整轮与普通组集成", () => {
     render(
       createElement(AgentsChatMessage, {
         chatList: [history, tail],
-        messageView: { mode: "compact" },
       }),
     );
     const assistant = screen
@@ -1832,15 +1857,15 @@ describe("助手整轮与普通组集成", () => {
     ).toBeNull();
   });
 
-  it("历史非末轮保留合并过程入口和最终回复，模式切换恢复各阶段且没有整轮开关", () => {
+  it("历史非末轮保留合并过程入口和最终回复，展开后可按需点开各阶段过程消息", () => {
     const history: ChatItem = {
       ...message("USER_MESSAGE"),
       id: "history",
       assistant: [
         toolEvent("history-one"),
-        textEvent("历史第一阶段", "history-stage-one"),
+        textEvent("历史第一阶段\n详情一", "history-stage-one"),
         toolEvent("history-two"),
-        textEvent("历史第二阶段", "history-stage-two"),
+        textEvent("历史第二阶段\n详情二", "history-stage-two"),
         toolEvent("history-three"),
         textEvent("历史最终非空回复", "history-final"),
       ],
@@ -1850,9 +1875,7 @@ describe("助手整轮与普通组集成", () => {
       id: "tail",
       assistant: [textEvent("当前最后一轮回复", "tail-final")],
     };
-    const view = render(
-      createElement(AgentsChatMessage, { chatList: [history, tail] }),
-    );
+    render(createElement(AgentsChatMessage, { chatList: [history, tail] }));
     const assistant = screen
       .getByTestId("row-history")
       .querySelector('[data-role="assistant"]');
@@ -1875,16 +1898,17 @@ describe("助手整轮与普通组集成", () => {
     expect(screen.getByRole("button", { name: "展开过程组" })).toBeTruthy();
     expect(screen.getByText("当前最后一轮回复")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /普通过程/ })).toBeNull();
-    view.rerender(
-      createElement(AgentsChatMessage, {
-        chatList: [history, tail],
-        messageView: { mode: "full" },
-      }),
-    );
-    expect(screen.getAllByRole("button", { name: "收起过程组" })).toHaveLength(3);
-    expect(screen.getByText("历史第一阶段")).toBeTruthy();
-    expect(screen.getByText("历史第二阶段")).toBeTruthy();
-    expect(screen.getByText("历史最终非空回复")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "展开过程组" }));
+    fireEvent.click(screen.getByRole("button", { name: "历史第一阶段" }));
+    fireEvent.click(screen.getByRole("button", { name: "历史第二阶段" }));
+    expect(
+      screen.getAllByTestId("citation-markdown").map((el) => el.textContent),
+    ).toEqual([
+      "历史第一阶段\n详情一",
+      "历史第二阶段\n详情二",
+      "历史最终非空回复",
+      "当前最后一轮回复",
+    ]);
   });
 
   it("历史消息保留过程入口、异步回调提示、用户正文与末条助手回复", () => {

@@ -303,6 +303,52 @@ describe("工具保护规则", () => {
     expect(isProtectedTool(item)).toBe(false);
   });
 
+  it("未决的提问或计划审批在工具状态为Interrupted时仍受保护", () => {
+    const awaiting = AiChatAwaitingInputBriefEventFromJSON({
+      type: AiChatEventTypeEnum.ToolExecutionAwaitingUserInput,
+      sequence: 1,
+      toolCallId: "interrupted-ask",
+      toolName: "askUserQuestion",
+      questionId: "question",
+      question: "继续？",
+      questionDetails: "确认后继续",
+      options: [{ text: "继续", recommended: true }],
+      multiple: false,
+      serverNow: "2026-08-03T00:00:00.000Z",
+      timeoutSeconds: 60,
+    });
+    const tools = allTools(
+      project([
+        awaiting,
+        tool(2, "interrupted-ask", ToolCallStatusEnum.Interrupted),
+        tool(3, "interrupted-plan", ToolCallStatusEnum.Interrupted, {
+          extension: {
+            category: TOOL_EXTENSION_CATEGORY.PLAN_APPROVAL,
+            specialRender: false,
+            content: {
+              previewFileId: 42,
+              serverNow: "2026-08-03T00:00:00.000Z",
+              approvalTimeoutAt: "2026-08-03T00:10:00.000Z",
+            },
+          },
+        }),
+        tool(4, "decided-plan", ToolCallStatusEnum.Interrupted, {
+          extension: {
+            category: TOOL_EXTENSION_CATEGORY.PLAN_APPROVAL,
+            specialRender: false,
+            content: {
+              previewFileId: 43,
+              approved: false,
+              serverNow: "2026-08-03T00:00:00.000Z",
+              approvalTimeoutAt: "2026-08-03T00:10:00.000Z",
+            },
+          },
+        }),
+      ]).items,
+    );
+    expect(tools.map(isProtectedTool)).toEqual([true, true, false]);
+  });
+
   it("已完成的历史审批、数学和脚本结果均可收纳", () => {
     const tools = allTools(
       project([

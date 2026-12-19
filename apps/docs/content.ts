@@ -5,7 +5,7 @@ export const sections = [
 本地构建 Registry 后启动服务，再在你的项目目录执行：
 
 \`\`\`sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.0/agent-chat.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-chat.json
 \`\`\`
 
 客户端与类型直接从 @lingya-ai/agents-sdk/browser 导入；Provider 和组件从安装后的源码叶子路径导入。下例的 components 路径由宿主 components.json 决定。
@@ -80,7 +80,7 @@ agent-messages、agent-composer、agent-conversations、agent-interactions、age
 agent-chat 为完整聊天组合；agent-chat-workbench 包含会话目录与工作区；agent-history 提供只读消息与事件回放；agent-client-tools 提供 AG-UI 客户端工具与宿主上下文协同能力。agent-demo 为可运行的本地模拟示例；agent-goal-demo 提供独立目标演示；agent-form-demo 提供 AG-UI 对话式填表演示。
 
 \`\`\`sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.0/agent-chat-workbench.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-chat-workbench.json
 \`\`\`
 
 条目使用完整依赖闭包，相同文件在多个条目中内容一致，路径统一落在 @components/xlt-agent。CLI 根据宿主 components.json 解析目录与 alias。升级覆盖前请审查本地修改。
@@ -108,7 +108,7 @@ XLT Agent UI 除提供标准的灵通 AI 对话与工作台 UI（AgentChat、Age
 安装轻量条目 agent-client-tools 即可在已有业务页面中启用 AG-UI 能力（受重型依赖门禁守护，不会隐式引入 PDF、Office 或 ECharts）；需要本地可运行的对话填表示例时可额外安装 agent-form-demo。
 
 \`\`\`sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.0/agent-client-tools.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.5.1/agent-client-tools.json
 \`\`\`
 
 AgentProvider 已内置 ClientToolRegistry 与 ClientToolDispatcher；0.5.0 将 agent-client-tools 组织为三层最小正交架构：L1 纯函数原语（applyMergePatch、applyCollectionOps、applyUndoStep、evaluateNavigationGuard 与 28 KiB 字节预算守卫，零框架依赖，复杂业务可直接复用）、L2 通用状态桥接 useAgentStateBridge（通吃筛选面板 mergeMode、useState、Zustand 与任意受控状态）与 L3 useAgentFormBridge（react-hook-form 薄适配，默认注册 ui_form_get_state 与 ui_form_patch_fields，显式传 toolPrefix: "form" 兼容 0.4.0）。
@@ -198,7 +198,7 @@ import {AgentLocale} from "@/components/xlt-agent/i18n/runtime";
 移植后的 useAgentMessages 返回可直接渲染的文本节点，并以 .value 读取纯字符串。插值条目保留参数签名；覆盖内容使用 {{parameter}} 占位符。无需安装 Intlayer 或注入私有租户空间 Provider。
 `},
   {slug:"versions",title:"版本与升级",body:`
-当前版本 0.5.0，使用 npm SDK 1.2.0 / 契约 1.2.0。安装无需本地 SDK 压缩包。同步来源记录在 provenance/upstream.json，包含上游路径、目标路径与双向 SHA-256；SDK 与契约来源由 scripts/capture-sdk.mjs 从公开契约仓库重建。漂移检测使用 pnpm check:upstream。0.5.0 将 AG-UI 客户端工具升级为三层正交架构（L1 纯函数原语、L2 useAgentStateBridge、L3 useAgentFormBridge 默认 ui_form_* 前缀），新增大集合 collectionOps、筛选 mergeMode、28 KiB 预算兜底与值比对无损单步撤销，迁移说明见仓库 docs/migration-0.5.0.md。
+当前版本 0.5.1，使用 npm SDK 1.2.0 / 契约 1.2.0。安装无需本地 SDK 压缩包。同步来源记录在 provenance/upstream.json，包含上游路径、目标路径与双向 SHA-256；SDK 与契约来源由 scripts/capture-sdk.mjs 从公开契约仓库重建。漂移检测使用 pnpm check:upstream。0.5.1 同步上游 3.1.9 AI 过程区排版、消息列表滚动门控与微任务批量事件加载（并移除已下线的消息视图切换器）；0.5.0 引入 AG-UI 三层正交架构（L1 纯函数原语、L2 useAgentStateBridge、L3 useAgentFormBridge 默认 ui_form_* 前缀），迁移说明见仓库 docs/migration-0.5.0.md。
 
 发布地址使用 /r/<version>/<item>.json。发布后不得覆盖同版本内容。构建器校验已有快照，文件变化时要求版本递增；REGISTRY_DEV=1 仅用于尚未发布的本地候选版本重建。
 
@@ -208,7 +208,7 @@ import {AgentLocale} from "@/components/xlt-agent/i18n/runtime";
 
 先检查迁移说明与后端兼容性，再对比本地源码修改、安装新条目、执行类型与应用构建、用真实渠道验证关键操作。新项目独立维护，不建立自动同步，也不会反向修改内部 packages/ai。
 
-0.5.0 安装路径为 /r/0.5.0/（历史 0.4.0 快照 /r/0.4.0/ 与 0.3.0 快照 /r/0.3.0/ 保持冻结不变）。真实渠道验收和源码许可确认仍需在对应环境单独完成；没有凭据时只能记录未完成，不能用模拟测试代替。
+0.5.1 安装路径为 /r/0.5.1/（历史 0.5.0、0.4.0 与 0.3.0 快照保持冻结不变）。真实渠道验收和源码许可确认仍需在对应环境单独完成；没有凭据时只能记录未完成，不能用模拟测试代替。
 `},
   {slug:"maintenance",title:"来源、许可与维护",body:`
 provenance/source.json 保存迁移来源、提交与源文件哈希；provenance/contracts.json 保存每个后端路由的位置；provenance/backend 保存用于契约核对的 Controller 快照。

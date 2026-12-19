@@ -310,18 +310,6 @@ export const messages = {
     }
   },
   "agents-chat": {
-    "storageError": {
-      "locales": {
-        "zh": "无法保存消息展示偏好",
-        "en": "Unable to save message view preference"
-      }
-    },
-    "storageErrorDescription": {
-      "locales": {
-        "zh": "已保留本次选择，刷新页面后可能恢复默认模式",
-        "en": "Your selection is kept for this session but may reset after refreshing"
-      }
-    },
     "sendMessageFailed": {
       "locales": {
         "en": "Failed to send message, please try again later",
@@ -630,24 +618,6 @@ export const messages = {
         "zh": "工作区"
       }
     },
-    "viewGroup": {
-      "locales": {
-        "en": "Message view",
-        "zh": "消息视图"
-      }
-    },
-    "compactView": {
-      "locales": {
-        "en": "Key content",
-        "zh": "重点内容"
-      }
-    },
-    "fullView": {
-      "locales": {
-        "en": "Full process",
-        "zh": "完整过程"
-      }
-    },
     "conversationGroup": {
       "locales": {
         "en": "Conversation",
@@ -938,18 +908,6 @@ export const messages = {
     }
   },
   "agents-chat-message": {
-    "storageError": {
-      "locales": {
-        "zh": "无法保存消息展示偏好",
-        "en": "Unable to save message view preference"
-      }
-    },
-    "storageErrorDescription": {
-      "locales": {
-        "zh": "已保留本次选择，刷新页面后可能恢复默认模式",
-        "en": "Your selection is kept for this session but may reset after refreshing"
-      }
-    },
     "parentTurn": {
       "locales": {
         "en": "Parent task",
@@ -4492,6 +4450,12 @@ export const messages = {
         "zh": "收起过程组",
         "en": "Collapse process group"
       }
+    },
+    "processMessageFallback": {
+      "locales": {
+        "zh": "过程说明",
+        "en": "Process note"
+      }
     }
   },
   "prompt-input": {
@@ -5497,36 +5461,6 @@ export const messages = {
       "locales": {
         "en": "Interrupted",
         "zh": "已中断"
-      }
-    },
-    "defaultError": {
-      "locales": {
-        "en": "The tool failed without additional error details",
-        "zh": "工具执行失败，未提供更多错误详情"
-      }
-    },
-    "defaultTimeout": {
-      "locales": {
-        "en": "The tool execution timed out",
-        "zh": "工具执行超时"
-      }
-    },
-    "defaultBlocked": {
-      "locales": {
-        "en": "The tool execution was blocked",
-        "zh": "工具执行已被阻止"
-      }
-    },
-    "defaultApprovalDenied": {
-      "locales": {
-        "en": "The tool execution was not approved",
-        "zh": "工具执行未获批准"
-      }
-    },
-    "defaultInterrupted": {
-      "locales": {
-        "en": "The tool execution was interrupted",
-        "zh": "工具执行已中断"
       }
     },
     "historicalAnswer": {

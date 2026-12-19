@@ -9,7 +9,6 @@ import {Tool, ToolContent, ToolHeader, ToolOutput} from "../components/tool"
 import {type SubAgentInfo, useSubAgentMessages} from "../hooks/use-chat/use-sub-agent-messages"
 import {AgentsChatMessage} from "./agents-chat-message"
 import {useAiChatContext} from "./context"
-import type {AgentsChatMessageViewMode} from "./message-disclosure-policy"
 
 const MAX_SUB_AGENT_MESSAGE_HEIGHT = 300
 
@@ -17,8 +16,6 @@ const MAX_SUB_AGENT_MESSAGE_HEIGHT = 300
 export type SubAgentBlockProps = {
   /** 子智能体调用信息。 */
   subAgentInfo: SubAgentInfo
-  /** 子智能体消息跟随父消息展示模式。 */
-  viewMode?: AgentsChatMessageViewMode
   /** 工具卡片标题。 */
   title: string
   /** 父工具当前状态。 */
@@ -44,7 +41,6 @@ export type SubAgentBlockProps = {
  */
 export function SubAgentBlock({
   subAgentInfo,
-  viewMode = "compact",
   title,
   state,
   action,
@@ -57,12 +53,7 @@ export function SubAgentBlock({
 }: SubAgentBlockProps) {
   const t = useAgentMessages("sub-agent-block")
   const {httpClient} = useAiChatContext()
-  const [localExpanded, setLocalExpanded] = useState(viewMode === "full")
-  const previouslyControlled = useRef(messagesOpen !== undefined)
-  useEffect(() => {
-    if (previouslyControlled.current && messagesOpen === undefined) setLocalExpanded(viewMode === "full")
-    previouslyControlled.current = messagesOpen !== undefined
-  }, [messagesOpen, viewMode])
+  const [localExpanded, setLocalExpanded] = useState(false)
   const expanded = messagesOpen ?? localExpanded
   const wasControlledRef = useRef(messagesOpen !== undefined)
   useEffect(() => {
@@ -72,11 +63,11 @@ export function SubAgentBlock({
       return
     }
     if (wasControlledRef.current) {
-      // 父级清除覆盖后恢复当前视图的默认开合，不保留上一次受控展开状态。
+      // 父级清除覆盖后恢复默认收起态，不保留上一次受控展开状态。
       wasControlledRef.current = false
-      setLocalExpanded(viewMode === "full")
+      setLocalExpanded(false)
     }
-  }, [messagesOpen, viewMode])
+  }, [messagesOpen])
   const handleMessagesOpenChange = (next: boolean) => {
     if (messagesOpen === undefined) setLocalExpanded(next)
     onMessagesOpenChange?.(next)
@@ -115,7 +106,7 @@ export function SubAgentBlock({
   }, [chatList, expanded])
 
   return (
-    <Tool defaultOpen={viewMode === "full"} open={open} onOpenChange={onOpenChange} className="overflow-hidden">
+    <Tool defaultOpen={false} open={open} onOpenChange={onOpenChange} className="overflow-hidden">
       <ToolHeader
         title={title}
         type={`tool-${subAgentInfo.toolName}`}
@@ -153,7 +144,6 @@ export function SubAgentBlock({
                   conversationId={subAgentInfo.conversationId}
                   conversationRole="child"
                   showMessageNavigator={false}
-                  messageView={{mode: viewMode, switchable: false}}
                 />
               ) : null}
             </div>

@@ -46,6 +46,24 @@ export interface ProcessActivitySummary {
   status: ProcessActivityStatus;
 }
 
+const PROCESS_MESSAGE_INLINE_MAX_CODE_POINTS = 60;
+const PURE_MARKDOWN_DECORATION_LINE =
+  /^(?:```[\w-]*|~~~[\w-]*|[-*_]{3,}|\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?)$/u;
+const MARKDOWN_RICH_TEXT_HINT =
+  /(?:\*\*|__|~~|`|\[[^\]]+\]\([^)]+\)|^\s*(?:#{1,6}\s|[-*+]\s|\d+\.\s|>\s|\|)|\$)/u;
+
+function cleanMarkdownPreviewLine(line: string): string {
+  const trimmed = line.trim();
+  if (!trimmed || PURE_MARKDOWN_DECORATION_LINE.test(trimmed)) return "";
+  return trimmed
+    .replace(/!\[([^\]]*)\]\([^)]*\)/gu, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/gu, "$1")
+    .replace(/^(?:#{1,6}\s+|>\s+|[-*+]\s+|\d+\.\s+)+/u, "")
+    .replace(/\*\*|__|~~|`/gu, "")
+    .replace(/\s+/gu, " ")
+    .trim();
+}
+
 /** 仅提取最新非空行用于标题；完整文本与业务输出均保持原样。 */
 export function getActivityPreview(text: string): string | undefined {
   const latestLine = text
@@ -59,6 +77,44 @@ export function getActivityPreview(text: string): string | undefined {
   return codePoints.length > 120
     ? `${codePoints.slice(0, 120).join("")}…`
     : latestLine;
+}
+
+/**
+ * 提取过程消息折叠行摘要：
+ * - 过滤纯围栏/分隔线并清洗常见 Markdown 标记；
+ * - 流式阶段取最新有效行，结束后优先取首条有效主题行。
+ */
+export function getProcessMessagePreview(
+  text: string,
+  options?: { isStreaming?: boolean },
+): string | undefined {
+  const lines = text.split(/\r?\n/u);
+  const ordered = options?.isStreaming ? [...lines].reverse() : lines;
+  const candidate = ordered
+    .map(cleanMarkdownPreviewLine)
+    .find((line) => line.length > 0);
+  if (!candidate) return undefined;
+  const codePoints = Array.from(candidate);
+  return codePoints.length > 120
+    ? `${codePoints.slice(0, 120).join("")}…`
+    : candidate;
+}
+
+/**
+ * 判断过程消息是否可直接作为轻量单行展示（避免点开后重复同一句话的伪折叠）。
+ * 仅对已结束、无换行、无富 Markdown 语法且长度适中的纯文本放行。
+ */
+export function isInlineProcessMessage(
+  text: string,
+  options?: { isStreaming?: boolean },
+): boolean {
+  if (options?.isStreaming) return false;
+  const trimmed = text.trim();
+  if (!trimmed) return false;
+  if (/[\r\n]/u.test(trimmed)) return false;
+  if (PURE_MARKDOWN_DECORATION_LINE.test(trimmed)) return false;
+  if (MARKDOWN_RICH_TEXT_HINT.test(trimmed)) return false;
+  return Array.from(trimmed).length <= PROCESS_MESSAGE_INLINE_MAX_CODE_POINTS;
 }
 
 /** 只规范化已有业务文本，不读取工具参数或原始结果。 */

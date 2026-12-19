@@ -21,7 +21,6 @@ import { ToolAwaitingInput } from "./tool-awaiting-input";
 import { ToolActivityRow } from "./tool-activity-row";
 import { ToolCodeExtension } from "./tool-code-extension";
 import type { ToolPresentation } from "./tool-presentation-projection";
-import type { AgentsChatMessageViewMode } from "./message-disclosure-policy";
 import { isProtectedTool } from "./unified-assistant-turn";
 
 /** 所有已结束的状态。 */
@@ -40,8 +39,6 @@ const COMPLETED_STATES: ReadonlySet<string> = new Set<string>([
 export type ToolEventsBlockProps = {
   /** 已经集中派生过的工具展示数据。 */
   tools: ToolPresentation[];
-  /** 工具详情默认展开策略；未传入时保持重点模式行为。 */
-  viewMode?: AgentsChatMessageViewMode;
   /** 会话 ID。 */
   conversationId?: string;
   /** 当前工具所属消息 ID。 */
@@ -73,7 +70,6 @@ export type ToolEventsBlockProps = {
  */
 export function ToolEventsBlock({
   tools,
-  viewMode = "compact",
   conversationId,
   messageId,
   messageInterrupted = false,
@@ -86,7 +82,6 @@ export function ToolEventsBlock({
   getSubAgentMessagesOpen,
   onSubAgentMessagesOpenChange,
 }: ToolEventsBlockProps) {
-  const fullProcess = viewMode === "full";
   const t = useAgentMessages("tool-events-block");
   const actionLabels: Record<string, string> = {
     [ToolAction.DEFAULT]: t.actionDefault.value,
@@ -120,13 +115,6 @@ export function ToolEventsBlock({
     [ToolCallStatusEnum.Skipped]: t.skipped.value,
     [ToolCallStatusEnum.Interrupted]: t.interrupted.value,
   };
-  const failureLabels: Partial<Record<string, string>> = {
-    [ToolCallStatusEnum.Error]: t.defaultError.value,
-    [ToolCallStatusEnum.Timeout]: t.defaultTimeout.value,
-    [ToolCallStatusEnum.Blocked]: t.defaultBlocked.value,
-    [ToolCallStatusEnum.ApprovalDenied]: t.defaultApprovalDenied.value,
-    [ToolCallStatusEnum.Interrupted]: t.defaultInterrupted.value,
-  };
 
   return (
     <div className="flex min-w-0 flex-col gap-1">
@@ -156,11 +144,8 @@ export function ToolEventsBlock({
           : display.state;
         const title =
           display.businessTitle ?? fallbackTitle(display.action, tool.toolName);
-        const errorText =
-          display.errorText ??
-          (display.failureKind
-            ? failureLabels[display.failureKind]
-            : undefined);
+        // 所有终态均不合成前端默认报错文案；后端未下发 summary 时不渲染展开区域。
+        const errorText = display.errorText;
         const showOutput =
           COMPLETED_STATES.has(derived.state) &&
           Boolean(errorText || (!hasSpecializedResult && display.output));
@@ -169,20 +154,6 @@ export function ToolEventsBlock({
         );
         // 计划审批使用专有审阅卡片：不再外包通用 Tool 壳，也不渲染“工具执行未获批准”等权限报错条。
         if (showPlanApproval && derived.planApproval && messageId) {
-          const defaultPlanOpen =
-            derived.state === ToolCallStatusEnum.AwaitingApproval ||
-            (tool.planApprovalMeta?.isLatest ?? true);
-          const resolvedDefaultOpen = fullProcess || defaultPlanOpen;
-          const resolvedPlanOpen = getToolOpen
-            ? (getToolOpen(tool.toolId) ?? resolvedDefaultOpen)
-            : fullProcess
-              ? true
-              : defaultPlanOpen;
-          const focusNonce =
-            focusedPlanTool &&
-            (!focusedPlanTool.toolId || focusedPlanTool.toolId === tool.toolId)
-              ? focusedPlanTool.nonce
-              : undefined;
           const persistedLocalDecision = planApprovalState?.getDecision(
             messageId,
             tool.toolId,
@@ -202,6 +173,28 @@ export function ToolEventsBlock({
                 }
               : undefined;
           const resolvedPlanDecision = serverDecision ?? persistedLocalDecision;
+          const planApprovalInterrupted = Boolean(
+            messageInterrupted &&
+              derived.state === ToolCallStatusEnum.AwaitingApproval &&
+              !resolvedPlanDecision,
+          );
+          const planApprovalStatus = planApprovalInterrupted
+            ? ToolCallStatusEnum.Interrupted
+            : derived.state;
+          const defaultPlanOpen =
+            planApprovalStatus === ToolCallStatusEnum.AwaitingApproval ||
+            planApprovalInterrupted ||
+            (derived.state === ToolCallStatusEnum.Interrupted &&
+              !resolvedPlanDecision) ||
+            (tool.planApprovalMeta?.isLatest ?? true);
+          const resolvedPlanOpen = getToolOpen
+            ? (getToolOpen(tool.toolId) ?? defaultPlanOpen)
+            : defaultPlanOpen;
+          const focusNonce =
+            focusedPlanTool &&
+            (!focusedPlanTool.toolId || focusedPlanTool.toolId === tool.toolId)
+              ? focusedPlanTool.nonce
+              : undefined;
 
           return (
             <PlanApprovalBlock
@@ -213,11 +206,11 @@ export function ToolEventsBlock({
               versionMeta={tool.planApprovalMeta}
               serverNow={derived.planApproval.serverNow}
               approvalTimeoutAt={derived.planApproval.approvalTimeoutAt}
-              status={derived.state}
+              status={planApprovalStatus}
               submitting={planApprovalState?.isSubmitting(messageId)}
               localDecision={resolvedPlanDecision}
               open={resolvedPlanOpen}
-              defaultOpen={resolvedDefaultOpen}
+              defaultOpen={defaultPlanOpen}
               onOpenChange={
                 onToolOpenChange
                   ? (open) => onToolOpenChange(tool.toolId, open)
@@ -253,10 +246,8 @@ export function ToolEventsBlock({
             showOutput,
         );
         const autoToolOpen =
-          tool.specialRender === true ||
-          (!messageInterrupted && isProtectedTool(tool));
-        const defaultSpecialViewOpen =
-          fullProcess || tool.specialRender === true;
+          tool.specialRender === true || isProtectedTool(tool);
+        const defaultSpecialViewOpen = tool.specialRender === true;
         const headerProps = {
           title,
           type: `tool-${tool.toolName}` as const,
@@ -269,7 +260,6 @@ export function ToolEventsBlock({
             <SubAgentBlock
               key={tool.key}
               subAgentInfo={derived.subAgentInfo}
-              viewMode={viewMode}
               messagesOpen={
                 getSubAgentMessagesOpen?.(tool.toolId) ??
                 (defaultSpecialViewOpen ? true : undefined)
@@ -322,13 +312,9 @@ export function ToolEventsBlock({
               statusLabel={statusLabels[state] ?? state}
               state={state}
               failed={failed}
-              defaultOpen={fullProcess}
+              defaultOpen={false}
               open={
-                getToolOpen
-                  ? (getToolOpen(tool.toolId) ?? fullProcess)
-                  : fullProcess
-                    ? true
-                    : undefined
+                getToolOpen ? (getToolOpen(tool.toolId) ?? false) : undefined
               }
               onOpenChange={
                 onToolOpenChange
@@ -357,13 +343,11 @@ export function ToolEventsBlock({
         return (
           <Tool
             key={tool.key}
-            defaultOpen={fullProcess || autoToolOpen}
+            defaultOpen={autoToolOpen}
             open={
               getToolOpen
-                ? (getToolOpen(tool.toolId) ?? (fullProcess || autoToolOpen))
-                : fullProcess
-                  ? true
-                  : undefined
+                ? (getToolOpen(tool.toolId) ?? autoToolOpen)
+                : undefined
             }
             onOpenChange={
               onToolOpenChange

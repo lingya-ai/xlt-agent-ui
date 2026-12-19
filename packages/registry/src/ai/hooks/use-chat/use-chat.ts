@@ -224,6 +224,9 @@ export const useChat = ({
   const messageLoadCoordinatorRef = useRef(new MessageLoadCoordinator());
   const conversationGenerationRef = useRef(0);
   const activeMessageIdRef = useRef<string | null>(null);
+  const pendingLoadMessageIdsRef = useRef<Set<string>>(new Set());
+  const pendingLoadScheduledRef = useRef(false);
+  const pendingLoadResolversRef = useRef<Array<() => void>>([]);
 
   // 分页状态
   const messagePageInfoRef = useRef({ current: 0, total: 0, hasMore: false });
@@ -525,6 +528,9 @@ export const useChat = ({
       messages: HistoryMessageMetadata[],
       generation: number,
     ) => {
+      if (typeof cid !== "string" || cid.trim().length === 0) {
+        throw new Error("批量加载历史事件缺少有效 conversationId");
+      }
       const coordinator = messageLoadCoordinatorRef.current;
       const candidates = messages.filter((message) =>
         coordinator.tryStartHistory(message.messageId),
@@ -597,6 +603,11 @@ export const useChat = ({
     queuedTasksRef.current.clear();
     promotingMessageIdsRef.current.clear();
     startedMessageIdsRef.current.clear();
+    pendingLoadMessageIdsRef.current.clear();
+    pendingLoadScheduledRef.current = false;
+    const staleResolvers = pendingLoadResolversRef.current;
+    pendingLoadResolversRef.current = [];
+    for (const resolve of staleResolvers) resolve();
 
     if (!readEnabled) {
       abortAllStreams();
@@ -1220,51 +1231,85 @@ export const useChat = ({
     readEnabled,
   ]);
 
+  const flushPendingMessageLoads = useCallback(async () => {
+    pendingLoadScheduledRef.current = false;
+    const ids = Array.from(pendingLoadMessageIdsRef.current);
+    const resolvers = pendingLoadResolversRef.current;
+    pendingLoadMessageIdsRef.current.clear();
+    pendingLoadResolversRef.current = [];
+
+    const cid = conversationIdRef.current;
+    const generation = conversationGenerationRef.current;
+    try {
+      if (!cid || ids.length === 0) return;
+
+      const historyTargets: HistoryMessageMetadata[] = [];
+      for (const messageId of ids) {
+        const existing = chatListRef.current.find(
+          (item) => item.id === messageId,
+        );
+        if (!existing || existing.loaded) continue;
+        if (
+          !existing.status ||
+          resolveMessageDispatchAction(existing.status) === "STREAM"
+        ) {
+          startMessageStream(cid, messageId, generation);
+          continue;
+        }
+        if (!hasReplayableMessageEvents(existing.status)) continue;
+        historyTargets.push({
+          ...pickMessageStatistics(existing),
+          messageId,
+          userMessage: {
+            ...existing.user,
+            text: existing.user?.text ?? "",
+            executionType: resolveConversationExecutionType(
+              existing.user,
+              existing.executionType,
+            ),
+          },
+          status: existing.status,
+        });
+      }
+
+      if (historyTargets.length > 0) {
+        try {
+          await batchLoadEvents(cid, historyTargets, generation);
+        } catch (e) {
+          console.error(
+            `批量加载消息事件失败 (${historyTargets.map((item) => item.messageId).join(",")}):`,
+            e,
+          );
+        }
+      }
+    } finally {
+      for (const resolve of resolvers) resolve();
+    }
+  }, [batchLoadEvents, chatListRef, startMessageStream]);
+
   /**
-   * 按需加载单条消息的事件内容（用于导航器点击）
+   * 按需加载单条或多条消息的事件内容（同一微任务内自动合批）
    */
   const loadMessageEvents = useCallback(
-    async (messageId: string) => {
+    (messageId: string): Promise<void> => {
+      if (!conversationIdRef.current) return Promise.resolve();
       const existing = chatListRef.current.find(
         (item) => item.id === messageId,
       );
-      if (!existing || existing.loaded || !conversationIdRef.current) return;
+      if (!existing || existing.loaded) return Promise.resolve();
 
-      const generation = conversationGenerationRef.current;
-      if (
-        !existing.status ||
-        resolveMessageDispatchAction(existing.status) === "STREAM"
-      ) {
-        startMessageStream(conversationIdRef.current, messageId, generation);
-        return;
-      }
-      if (!hasReplayableMessageEvents(existing.status)) return;
-
-      try {
-        await batchLoadEvents(
-          conversationIdRef.current,
-          [
-            {
-              ...pickMessageStatistics(existing),
-              messageId,
-              userMessage: {
-                ...existing.user,
-                text: existing.user?.text ?? "",
-                executionType: resolveConversationExecutionType(
-                  existing.user,
-                  existing.executionType,
-                ),
-              },
-              status: existing.status,
-            },
-          ],
-          generation,
-        );
-      } catch (e) {
-        console.error(`加载消息 ${messageId} 事件失败:`, e);
-      }
+      pendingLoadMessageIdsRef.current.add(messageId);
+      return new Promise<void>((resolve) => {
+        pendingLoadResolversRef.current.push(resolve);
+        if (!pendingLoadScheduledRef.current) {
+          pendingLoadScheduledRef.current = true;
+          queueMicrotask(() => {
+            void flushPendingMessageLoads();
+          });
+        }
+      });
     },
-    [batchLoadEvents, chatListRef, startMessageStream],
+    [chatListRef, flushPendingMessageLoads],
   );
 
   return {
