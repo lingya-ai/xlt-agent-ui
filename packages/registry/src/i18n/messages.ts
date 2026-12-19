@@ -307,6 +307,80 @@ export const messages = {
         "en": "No models available",
         "zh": "暂无模型"
       }
+    },
+    "thinking": {
+      "locales": {
+        "en": "Thinking",
+        "zh": "深度思考"
+      }
+    },
+    "alwaysOnBadge": {
+      "locales": {
+        "en": "Always on",
+        "zh": "常开"
+      }
+    },
+    "alwaysOnHint": {
+      "locales": {
+        "en": "Always-on reasoning model",
+        "zh": "该模型默认常开深度思考"
+      }
+    },
+    "on": {
+      "locales": {
+        "en": "On",
+        "zh": "开启"
+      }
+    },
+    "off": {
+      "locales": {
+        "en": "Off",
+        "zh": "关闭"
+      }
+    },
+    "thinkingLevelLabel": {
+      "locales": {
+        "en": "Thinking level",
+        "zh": "思考等级"
+      }
+    },
+    "levels": {
+      "MINIMAL": {
+        "locales": {
+          "en": "Minimal",
+          "zh": "极简"
+        }
+      },
+      "LOW": {
+        "locales": {
+          "en": "Low",
+          "zh": "低"
+        }
+      },
+      "MEDIUM": {
+        "locales": {
+          "en": "Medium",
+          "zh": "中"
+        }
+      },
+      "HIGH": {
+        "locales": {
+          "en": "High",
+          "zh": "高"
+        }
+      },
+      "XHIGH": {
+        "locales": {
+          "en": "Extra High",
+          "zh": "超高"
+        }
+      },
+      "MAX": {
+        "locales": {
+          "en": "Max",
+          "zh": "极限"
+        }
+      }
     }
   },
   "agents-chat": {
@@ -6667,74 +6741,6 @@ export const messages = {
       "locales": {
         "zh": "刷新子任务",
         "en": "Refresh subagents"
-      }
-    }
-  },
-  "thinking-level-control": {
-    "thinking": {
-      "locales": {
-        "zh": "深度思考",
-        "en": "Thinking"
-      }
-    },
-    "alwaysOn": {
-      "locales": {
-        "zh": "深度思考（常开）",
-        "en": "Thinking (Always On)"
-      }
-    },
-    "alwaysOnHint": {
-      "locales": {
-        "zh": "当前模型始终开启深度思考",
-        "en": "This model always uses deep thinking"
-      }
-    },
-    "off": {
-      "locales": {
-        "zh": "关闭",
-        "en": "Off"
-      }
-    },
-    "popoverTitle": {
-      "locales": {
-        "zh": "思考等级",
-        "en": "Thinking Level"
-      }
-    },
-    "levelMinimal": {
-      "locales": {
-        "zh": "极简",
-        "en": "Minimal"
-      }
-    },
-    "levelLow": {
-      "locales": {
-        "zh": "低",
-        "en": "Low"
-      }
-    },
-    "levelMedium": {
-      "locales": {
-        "zh": "中",
-        "en": "Medium"
-      }
-    },
-    "levelHigh": {
-      "locales": {
-        "zh": "高",
-        "en": "High"
-      }
-    },
-    "levelXhigh": {
-      "locales": {
-        "zh": "极高",
-        "en": "XHigh"
-      }
-    },
-    "levelMax": {
-      "locales": {
-        "zh": "极限",
-        "en": "Max"
       }
     }
   }

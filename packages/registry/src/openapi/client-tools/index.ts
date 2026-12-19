@@ -35,6 +35,8 @@ export {
   type CollectionQueryResult,
 } from "../../ai/client-tools/collection-ops";
 export {
+  DEFAULT_MAX_CONTEXT_STRING_LENGTH,
+  DEFAULT_MAX_OUTPUT_BYTES,
   applyMergePatch,
   collectLeafPaths,
   deepClone,
@@ -55,6 +57,7 @@ export {
   type ApplyMergePatchResult,
   type FieldChangeRecord,
   type FieldPermissionRules,
+  type ProjectStateForContextOptions,
 } from "../../ai/client-tools/state-patch";
 export {
   StateUndoStack,

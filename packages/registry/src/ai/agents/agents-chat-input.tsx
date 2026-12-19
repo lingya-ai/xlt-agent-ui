@@ -79,7 +79,6 @@ import type {
 import { countActiveSubagents } from "../hooks/use-chat/subagent-schema";
 import type { AgentAsyncTask } from "../hooks/use-chat/use-agent-async-tasks";
 import {
-  getDefaultModelSelectionKey,
   type AgentsSpeechConfig,
   type AttachmentExt,
 } from "../hooks/use-chat/use-agents-config";
@@ -119,11 +118,11 @@ export type {
   AgentsChatInputSuggestions,
 } from "./input-suggestion-types";
 import {
-  resolveThinkingSelectionForModel,
-  type ThinkingLevel,
-} from "../lib/thinking";
-import { ThinkingLevelControl } from "./thinking-level-control";
-import { AgentModelSelector, type SelectedModel } from "./agent-model-selector";
+  AgentModelSelector,
+  type AgentModelSelection,
+  type SelectedModel,
+} from "./agent-model-selector";
+import type { ThinkingLevel } from "../lib/thinking";
 import { AgentsChatAsyncTasks } from "./agents-chat-async-tasks";
 import { AgentsChatConversationSchedules } from "./agents-chat-conversation-schedules";
 import { AgentsChatSubagents } from "./agents-chat-subagents";
@@ -389,20 +388,32 @@ export const AgentsChatInput = ({
   const uploadFileAttachment = useUploadChatAttachment(httpClient, () =>
     access.requireAccess("attachmentWrite"),
   );
-  // 当前选中模型信息（通过 AgentModelSelector 的 onModelChange 回调更新）
-  const [selectedModel, setSelectedModel] = useState<
-    SelectedModel | undefined
-  >();
-  const defaultModelSelectionKey = getDefaultModelSelectionKey(
-    config.modelConfig.defaultModel,
-  );
-  const defaultThinking = initialThinking;
-  const defaultThinkingLevel = initialThinkingLevel ?? null;
-  // 是否开启深度思考与思考等级
-  const [thinking, setThinking] = useState<boolean>(defaultThinking);
-  const [thinkingLevel, setThinkingLevel] = useState<ThinkingLevel | null>(
-    defaultThinkingLevel,
-  );
+  const defaultThinking =
+    config.modelConfig.defaultModel?.thinking === true || initialThinking;
+  const defaultThinkingLevel =
+    config.modelConfig.defaultModel?.thinkingLevel ??
+    initialThinkingLevel ??
+    null;
+  const hasModelOrThinkingControl = showModelSelector || showThinkingToggle;
+  // 当前选中模型与思考状态（由统一组件 AgentModelSelector 原子同步更新）
+  const [modelSelection, setModelSelection] = useState<AgentModelSelection>({
+    model: undefined,
+    thinking: defaultThinking,
+    thinkingLevel: defaultThinking ? defaultThinkingLevel : null,
+  });
+  const selectedModel = hasModelOrThinkingControl
+    ? modelSelection.model
+    : undefined;
+  const thinking = hasModelOrThinkingControl
+    ? modelSelection.thinking
+    : defaultThinking;
+  const thinkingLevel = hasModelOrThinkingControl
+    ? modelSelection.thinking
+      ? modelSelection.thinkingLevel
+      : null
+    : defaultThinking
+      ? defaultThinkingLevel
+      : null;
   // 输入框文本内容
   const [text, setText] = useState<string>("");
   const goalAvailable = Boolean(
@@ -418,24 +429,6 @@ export const AgentsChatInput = ({
   const [status, setStatus] = useState<ChatStatusEnum>(ChatStatusEnum.READY);
   // 独立记录当前 POST 是否在途，避免上一条消息结束/排队消息启动的回调误清提交锁定。
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    setThinking(defaultThinking);
-    setThinkingLevel(defaultThinkingLevel);
-  }, [defaultModelSelectionKey, defaultThinking, defaultThinkingLevel]);
-
-  // 切换模型时，按目标模型思考能力自动钳位/重置 (thinking, thinkingLevel)
-  useEffect(() => {
-    if (!selectedModel) return;
-    const next = resolveThinkingSelectionForModel(selectedModel, {
-      thinking,
-      thinkingLevel,
-    });
-    if (next.thinking !== thinking) setThinking(next.thinking);
-    if (next.thinkingLevel !== thinkingLevel) {
-      setThinkingLevel(next.thinkingLevel);
-    }
-  }, [selectedModel, thinking, thinkingLevel]);
 
   // 附件上传状态：attachmentId → UploadResult
   const uploadResultsRef = useRef<Map<string, UploadResult>>(new Map());
@@ -553,8 +546,7 @@ export const AgentsChatInput = ({
   // 底部工具区的默认入口是否可见：决定模式按钮前是否需要分隔符分割。
   const hasDefaultToolActions =
     (showAttachments && Boolean(attachments?.length)) ||
-    Boolean(showWorkspace && workspaceController) ||
-    Boolean(showThinkingToggle && selectedModel?.thinkingMode);
+    Boolean(showWorkspace && workspaceController);
 
   const handleOpenWorkspace = () => {
     if (!workspaceController) return;
@@ -1858,19 +1850,6 @@ export const AgentsChatInput = ({
                           )}
                         </PromptInputButton>
                       )}
-                      {showThinkingToggle && selectedModel?.thinkingMode && (
-                        <ThinkingLevelControl
-                          thinkingMode={selectedModel.thinkingMode}
-                          thinkingConfig={selectedModel.thinkingConfig}
-                          thinking={thinking}
-                          thinkingLevel={thinkingLevel}
-                          onChange={(next) => {
-                            setThinking(next.thinking);
-                            setThinkingLevel(next.thinkingLevel);
-                          }}
-                          showLabel={showToolLabels}
-                        />
-                      )}
                       {mode !== ChatInputMode.NORMAL && (
                         <>
                           {hasDefaultToolActions && (
@@ -1920,10 +1899,13 @@ export const AgentsChatInput = ({
                       )}
                     </PromptInputTools>
                     <div className="flex min-w-fit flex-1 items-center justify-end gap-1">
-                      {showModelSelector && (
+                      {hasModelOrThinkingControl && (
                         <AgentModelSelector
-                          onModelChange={setSelectedModel}
-                          className="min-w-28 max-w-40 shrink-0"
+                          onSelectionChange={setModelSelection}
+                          showModelSelection={showModelSelector}
+                          showThinkingControl={showThinkingToggle}
+                          disabled={capabilityControlsDisabled}
+                          className="max-w-60 shrink-0"
                         />
                       )}
                       {showContextWindowUsage && hasContextUsage && (

@@ -18,6 +18,7 @@ import cc.lingya.xiaolingtong.agents.server.service.OpenApiPreSignedTokenService
 import cc.lingya.xiaolingtong.agents.server.service.OpenApiResourceAccess
 import cc.lingya.xiaolingtong.ai.AgentsFactory
 import cc.lingya.xiaolingtong.ai.ModelProviderKeyService
+import cc.lingya.xiaolingtong.ai.advisor.BuiltInAdvisorConstants
 import cc.lingya.xiaolingtong.ai.agents.context.BuiltInToolOptions
 import cc.lingya.xiaolingtong.ai.agents.engine.chat.tools.mcp.auth.McpSubjectToken
 import cc.lingya.xiaolingtong.ai.model.AgentsConfigContext
@@ -27,6 +28,8 @@ import cc.lingya.xiaolingtong.ai.model.ChatModelSpec
 import cc.lingya.xiaolingtong.ai.model.DefaultAiChatModelConfig.Companion.toConfig
 import cc.lingya.xiaolingtong.ai.model.dto.output.ModelKeyGroupOutput
 import cc.lingya.xiaolingtong.ai.model.queue.QueuedAgentMessageExecution
+import cc.lingya.xiaolingtong.ai.model_provider.BuiltInAdvisorInMemoryKeyGroupProvider
+import cc.lingya.xiaolingtong.ai.repository.PlatformBuiltInAdvisorRepository
 import cc.lingya.xiaolingtong.auth.controller.interceptor.openapi.OpenApiAuth
 import cc.lingya.xiaolingtong.common_util.context.tenant.TenantContext
 import cc.lingya.xiaolingtong.common_util.context.user.OpenApiUserInfo
@@ -43,6 +46,7 @@ import cc.lingya.xiaolingtong.knowledge.model.ReturnedReference
 import io.micrometer.core.instrument.MeterRegistry
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -57,7 +61,7 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 @OpenApiAuth
 @RequestMapping("/api/agents/channel/openapi/v1/{channelId}/chat")
-class OpenApiChannelChatController(
+class OpenApiChannelChatController @Autowired constructor(
     private val metrics: MeterRegistry,
     private val registry: OpenApiChannelRegistry,
     private val authorization: OpenApiChannelAuthorization,
@@ -71,11 +75,20 @@ class OpenApiChannelChatController(
     agentsFactory: AgentsFactory,
     @param:Value("\${xiaolingtong.openapi.client-tools.enabled:true}")
     private val clientToolsEnabled: Boolean = true,
+    @param:Autowired(required = false)
+    private val builtInAdvisorRepository: PlatformBuiltInAdvisorRepository? = null,
+    @param:Autowired(required = false)
+    private val builtInAdvisorInMemoryKeyGroupProvider: BuiltInAdvisorInMemoryKeyGroupProvider? = null,
 ) : AbstractAgentsController(agentsFactory.chatEventHandler) {
 
-    /** 配额身份来自渠道所属部署，认证和资源归属继续由渠道校验。 */
-    override fun externalRequestAgentId(pathVariables: Map<String, String>): Long =
-        resolveBinding(resolveChannelId(pathVariables)).agentId
+    /** 配额身份来自渠道所属部署；平台内置顾问渠道永久豁免 AGENT_REQUESTS 并发与 EXECUTE 门禁。 */
+    override fun externalRequestAgentId(pathVariables: Map<String, String>): Long? {
+        val channelId = resolveChannelId(pathVariables)
+        if (builtInAdvisorRepository?.findByOpenapiChannelId(channelId) != null) {
+            return null
+        }
+        return resolveBinding(channelId).agentId
+    }
 
     /**
      * OpenAPI 渠道开放会话日程控制面。
@@ -140,12 +153,15 @@ class OpenApiChannelChatController(
         .mapNotNull { (keyGroupId, models) ->
             if (keyGroupId == -1L) return@mapNotNull null
             val modelNames = models.map { it.model }.toSet()
+            val availableConfigs = if (keyGroupId == BuiltInAdvisorConstants.IN_MEMORY_KEY_GROUP_ID) {
+                builtInAdvisorInMemoryKeyGroupProvider?.findAllAvailableChatModelConfigs().orEmpty()
+            } else {
+                modelProviderKeyService.findAllChatModelConfigByKeyGroupId(keyGroupId)
+            }
             ModelKeyGroupOutput(
                 keyGroupId = keyGroupId,
                 keyGroupName = "已发布模型",
-                models =
-                modelProviderKeyService
-                    .findAllChatModelConfigByKeyGroupId(keyGroupId)
+                models = availableConfigs
                     .filter { it.modelName in modelNames }
                     .map { it.toConfig() },
             )
@@ -176,11 +192,14 @@ class OpenApiChannelChatController(
         )
         // 装配期与执行期使用同一会话身份：解析器需要它定位渠道绑定。
         val identity = parseAgentsIdentity(pathVariables)
+        val effectiveSpec = conf.chatModelSpec.withThinkingOverride(request.chatModelSpec)
         return ResolvedChatAgents(
             handle = AgentsConversationIdentityContext.runWithContext(identity) {
                 binding.runtimeInstance.getAgents(conversationId)
             },
-            chatModelSpec = conf.chatModelSpec,
+            chatModelSpec = effectiveSpec,
+            // 模型、密钥组与采样参数始终由 conf.chatModelSpec 锁定，仅允许单轮覆盖思考开关与思考等级。
+            chatOptionsOverride = conf.chatModelSpec.thinkingOverrideOrNull(request.chatModelSpec),
         )
     }
 

@@ -49,3 +49,28 @@ export function tokenizeSearchText(value: string): string[] {
   flush();
   return tokens;
 }
+
+const TECHNICAL_COMPOUND_PATTERN =
+  /[a-z0-9]+(?:[:._/-][a-z0-9]+)+/g;
+
+/**
+ * 面向技术文档与倒排索引的分词器：
+ * 保留基础中英文切分结果，同时完整保留权限键（`studio:mcp:read`）、错误码（`auth.permission_required`）、
+ * 环境变量（`JWT_BEARER_ASSERTION`）与路由路径（`/api/mcp/agent`）等复合技术词元。
+ */
+export function tokenizeTechnicalSearchText(value: string): string[] {
+  const baseTokens = tokenizeSearchText(value);
+  const normalized = normalizeSearchText(value);
+  const extras: string[] = [];
+  const seen = new Set(baseTokens);
+
+  for (const match of normalized.matchAll(TECHNICAL_COMPOUND_PATTERN)) {
+    const compound = match[0];
+    if (compound && !seen.has(compound)) {
+      seen.add(compound);
+      extras.push(compound);
+    }
+  }
+
+  return extras.length > 0 ? [...baseTokens, ...extras] : baseTokens;
+}

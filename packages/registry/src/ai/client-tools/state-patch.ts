@@ -8,7 +8,15 @@ import { UI_TOOL_ERROR_CODES } from "./ui-contract";
 const FORBIDDEN_SEGMENTS = new Set(["__proto__", "constructor", "prototype"]);
 const DEFAULT_MAX_INLINE_ITEMS = 20;
 export const DEFAULT_MAX_OUTPUT_BYTES = 28 * 1024;
+export const DEFAULT_MAX_CONTEXT_STRING_LENGTH = 320;
 const DEFAULT_LABEL_FIELDS = ["label", "name", "title"];
+
+export interface ProjectStateForContextOptions {
+  /** 上下文快照中单条字符串最大内联字符数（默认 320）；设为 `<= 0` 或 `Infinity` 时不做长度截断。 */
+  maxContextStringLength?: number;
+  /** 上下文快照中按路径折叠长正文的点路径规则（支持 `*` 通配，如 `systemPromptConfig.sections.*.content`）。 */
+  contextOmitContentPaths?: readonly string[];
+}
 
 export interface FieldPermissionRules {
   excludeFields?: readonly string[];
@@ -449,58 +457,126 @@ export function applyMergePatch<T extends Record<string, unknown>>(
   };
 }
 
+function foldStringsForContext(
+  value: unknown,
+  path: string,
+  maxStringLength: number,
+  omitContentPaths: readonly string[],
+): unknown {
+  if (typeof value === "string") {
+    if (
+      path &&
+      value.length > 0 &&
+      omitContentPaths.some((rule) => matchesFieldRule(path, rule))
+    ) {
+      return {
+        __omitted: true,
+        length: value.length,
+        preview: value.length > 80 ? `${value.slice(0, 80)}…` : value,
+        hint: `正文已折叠，如需阅读完整原文请调用 get_state 并传入 fields: ["${path}"]`,
+      };
+    }
+    if (
+      maxStringLength > 0 &&
+      Number.isFinite(maxStringLength) &&
+      value.length > maxStringLength
+    ) {
+      const readHint = path
+        ? `；如需原文请调用 get_state 并传入 fields: ["${path}"]`
+        : "";
+      return `${value.slice(0, maxStringLength)}…[已截断，共 ${value.length} 字符${readHint}]`;
+    }
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item, idx) =>
+      foldStringsForContext(
+        item,
+        path ? `${path}.${idx}` : String(idx),
+        maxStringLength,
+        omitContentPaths,
+      ),
+    );
+  }
+  if (isPlainObject(value)) {
+    // 已由集合摘要投影生成的哨兵节点保留原结构，只对内部条目应用字符串折叠
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      const nextPath = path ? `${path}.${k}` : k;
+      out[k] = foldStringsForContext(
+        v,
+        nextPath,
+        maxStringLength,
+        omitContentPaths,
+      );
+    }
+    return out;
+  }
+  return value;
+}
+
 /**
- * 脱敏并按 `collectionFields` 对大集合执行摘要投影（默认超 20 条裁剪），控制上下文体积。
+ * 脱敏、按 `collectionFields` 对大集合执行摘要投影（默认超 20 条裁剪），并对长文本与显式折叠路径做上下文瘦身。
  */
 export function projectStateForContext(
   state: Record<string, unknown>,
   collectionFields?: Record<string, CollectionFieldConfig>,
   excludeFields: readonly string[] = [],
+  options?: ProjectStateForContextOptions,
 ): Record<string, unknown> {
   const sanitized = omitExcludedFields(state, excludeFields);
-  if (!collectionFields) return sanitized;
 
-  for (const [fieldName, config] of Object.entries(collectionFields)) {
-    const raw = sanitized[fieldName];
-    if (!Array.isArray(raw)) continue;
-    const maxInline = config.maxInlineItems ?? DEFAULT_MAX_INLINE_ITEMS;
-    if (raw.length <= maxInline) continue;
+  if (collectionFields) {
+    for (const [fieldName, config] of Object.entries(collectionFields)) {
+      const raw = sanitized[fieldName];
+      if (!Array.isArray(raw)) continue;
+      const maxInline = config.maxInlineItems ?? DEFAULT_MAX_INLINE_ITEMS;
+      if (raw.length <= maxInline) continue;
 
-    const labelFields =
-      config.labelFields && config.labelFields.length > 0
-        ? config.labelFields
-        : DEFAULT_LABEL_FIELDS;
-    const summaryKeys = new Set<string>([
-      ...(config.keyField ? [config.keyField] : []),
-      ...labelFields,
-      ...(config.summaryFields ?? []),
-    ]);
+      const labelFields =
+        config.labelFields && config.labelFields.length > 0
+          ? config.labelFields
+          : DEFAULT_LABEL_FIELDS;
+      const summaryKeys = new Set<string>([
+        ...(config.keyField ? [config.keyField] : []),
+        ...labelFields,
+        ...(config.summaryFields ?? []),
+      ]);
 
-    sanitized[fieldName] = {
-      __projected: true,
-      totalCount: raw.length,
-      shownCount: maxInline,
-      truncated: true,
-      items: raw.slice(0, maxInline).map((entry, idx) => {
-        if (!entry || typeof entry !== "object") {
-          return { index: idx, value: entry };
-        }
-        const record = entry as Record<string, unknown>;
-        const projectedItem: Record<string, unknown> = { index: idx };
-        for (const key of summaryKeys) {
-          if (
-            Object.prototype.hasOwnProperty.call(record, key) &&
-            record[key] !== undefined
-          ) {
-            projectedItem[key] = record[key];
+      sanitized[fieldName] = {
+        __projected: true,
+        totalCount: raw.length,
+        shownCount: maxInline,
+        truncated: true,
+        items: raw.slice(0, maxInline).map((entry, idx) => {
+          if (!entry || typeof entry !== "object") {
+            return { index: idx, value: entry };
           }
-        }
-        return projectedItem;
-      }),
-    };
+          const record = entry as Record<string, unknown>;
+          const projectedItem: Record<string, unknown> = { index: idx };
+          for (const key of summaryKeys) {
+            if (
+              Object.prototype.hasOwnProperty.call(record, key) &&
+              record[key] !== undefined
+            ) {
+              projectedItem[key] = record[key];
+            }
+          }
+          return projectedItem;
+        }),
+      };
+    }
   }
 
-  return sanitized;
+  const maxStringLength =
+    options?.maxContextStringLength ?? DEFAULT_MAX_CONTEXT_STRING_LENGTH;
+  const omitContentPaths = options?.contextOmitContentPaths ?? [];
+  return foldStringsForContext(
+    sanitized,
+    "",
+    maxStringLength,
+    omitContentPaths,
+  ) as Record<string, unknown>;
 }
 
 const utf8Encoder = new TextEncoder();

@@ -424,11 +424,13 @@ abstract class AbstractAgentsController(
      * 默认实现适用于直接使用请求模型或当前默认模型的入口；运行时会忽略、冻结或规范化请求配置的入口应覆写本方法。
      */
     protected open fun getAgentsForChat(request: AgentsResolutionRequest): ResolvedChatAgents {
+        val normalizedRequest = request.chatModelSpec?.normalizedThinking()
         val effectiveModel =
-            request.chatModelSpec ?: getAgentsConfigContext(request.pathVariables).defaultModel as? ChatModelSpec
+            normalizedRequest ?: getAgentsConfigContext(request.pathVariables).defaultModel as? ChatModelSpec
         return ResolvedChatAgents(
             handle = getAgents(request),
             chatModelSpec = effectiveModel,
+            chatOptionsOverride = normalizedRequest,
         )
     }
 
@@ -494,6 +496,7 @@ abstract class AbstractAgentsController(
                         keyGroupId = it.keyGroupId,
                         model = it.model,
                         thinking = (it as? ChatModelSpec)?.thinking,
+                        thinkingLevel = (it as? ChatModelSpec)?.thinkingLevel,
                     )
                 },
                 modelKeyGroups = modelKeyGroups,
@@ -731,7 +734,7 @@ abstract class AbstractAgentsController(
                         conversationId = conversationId,
                         conversationIdSource = conversationIdSource,
                         messageId = messageId,
-                        requestedChatModelSpec = input.chatModelSpec,
+                        requestedChatModelSpec = input.chatModelSpec?.normalizedThinking(),
                     )
                 binding?.let { requireBindingSource(it, pathVariables, conversationId) }
                 val authoringPayload =
@@ -776,7 +779,9 @@ abstract class AbstractAgentsController(
                                     conversationId = conversationId,
                                     messageId = messageId,
                                     userMessage = userMessage,
-                                    requestedChatModelSpec = binding?.effectiveModel ?: input.chatModelSpec,
+                                    requestedChatModelSpec =
+                                    binding?.effectiveModel
+                                        ?: input.chatModelSpec?.normalizedThinking(),
                                     executionType = AgentExecutionType.USER_MESSAGE,
                                 )
                             }
@@ -823,7 +828,9 @@ abstract class AbstractAgentsController(
                             pathVariables = pathVariables,
                             conversationId = conversationId,
                             conversationIdSource = conversationIdSource,
-                            requestedChatModelSpec = binding?.effectiveModel ?: input.chatModelSpec,
+                            requestedChatModelSpec =
+                            binding?.effectiveModel
+                                ?: input.chatModelSpec?.normalizedThinking(),
                             agentOptions = agentOptions,
                             userMessage = userMessage,
                             authoringBinding = binding,
@@ -1128,7 +1135,7 @@ abstract class AbstractAgentsController(
         clientInteraction: ClientInteractionPayload? = null,
     ): AiChatSubmissionOutput {
         val messageId = AgentRequestSubmissionContext.getOrNull()?.messageId ?: SessionMessageHelper.generateMessageId()
-        val requestedModel = executorPayload?.requestedChatModelSpec ?: input.chatModelSpec
+        val requestedModel = (executorPayload?.requestedChatModelSpec ?: input.chatModelSpec)?.normalizedThinking()
         val basePayload =
             executorPayload ?: buildQueuedControllerPayload(
                 pathVariables = pathVariables,
@@ -1206,7 +1213,7 @@ abstract class AbstractAgentsController(
                 pathVariables = pathVariables,
                 executionConversationId = conversationId,
                 conversationIdSource = conversationIdSource,
-                chatModelSpec = requestedChatModelSpec,
+                chatModelSpec = requestedChatModelSpec?.normalizedThinking(),
             )
         val resolve = {
             resolveChatAgents(
@@ -1299,7 +1306,7 @@ abstract class AbstractAgentsController(
                 AgentAsyncTaskExecutionContext.runWithContext(executionRoute) {
                     AgentsConversationIdentityContext.runWithContext(identity) {
                         EffectiveChatModelSpecContext.runWithContext(resolvedAgents.chatModelSpec) {
-                            ChatOptionsContext.runWithContext(requestedChatModelSpec) {
+                            ChatOptionsContext.runWithContext(resolvedAgents.chatOptionsOverride) {
                                 AgentOptionsContext.runWithContext(agentOptions) {
                                     // 目标领域需要知道可恢复的执行入口，才能在创建后跨实例唤醒目标轮。
                                     // 这里复用同一条执行路由，避免出现第二份路由定义。
@@ -1634,11 +1641,13 @@ abstract class AbstractAgentsController(
     open fun interruptByConversation(
         @PathVariable pathVariables: Map<String, String>,
         @PathVariable conversationId: String,
-    ) = ControlOperationDeadline.request {
-        val identity = parseAgentsIdentity(pathVariables)
-        assertConversationInterruptAccess(pathVariables, identity, conversationId)
-        agentsConversationService.assertConversationBelongsToIdentity(identity, conversationId)
-        agentsStateMachineFactory.forConversation(conversationId).interrupt(CancelReason.USER_INTERRUPT)
+    ) {
+        ControlOperationDeadline.request {
+            val identity = parseAgentsIdentity(pathVariables)
+            assertConversationInterruptAccess(pathVariables, identity, conversationId)
+            agentsConversationService.assertConversationBelongsToIdentity(identity, conversationId)
+            agentsStateMachineFactory.forConversation(conversationId).interrupt(CancelReason.USER_INTERRUPT)
+        }
     }
 
     /** 允许宿主在共享会话归属校验前补充业务资源检查，不加载 Agent 配置。 */
@@ -2474,6 +2483,7 @@ abstract class AbstractAgentsController(
      * `accepted=false, code=EXPIRED_OR_ALREADY_SUBMITTED`。
      */
     @PostMapping("/client-tool/result")
+    @ResponseStatus(HttpStatus.OK)
     fun submitClientToolResult(@Valid @RequestBody input: ClientToolResultInput): ClientToolResultOutput {
         assertClientToolsSupported()
         assertInteractionAccess(input.conversationId, input.messageId)

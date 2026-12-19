@@ -67,6 +67,27 @@ function parseDownloadFileName(contentDisposition: string | null): string | unde
   return fileNameMatch?.[1]?.trim() || fileNameMatch?.[2]?.trim();
 }
 
+/** 将任意标准 `HeadersInit` 合并到普通头对象中，避免对 `Headers` 实例做对象展开导致头丢失。 */
+function assignHeadersInit(
+  target: Record<string, string>,
+  source: HeadersInit | undefined
+): void {
+  if (!source) return;
+  if (source instanceof Headers) {
+    source.forEach((value, key) => {
+      target[key] = value;
+    });
+    return;
+  }
+  if (Array.isArray(source)) {
+    for (const [key, value] of source) {
+      target[key] = value;
+    }
+    return;
+  }
+  Object.assign(target, source);
+}
+
 /** 默认中文错误消息 */
 const DEFAULT_MESSAGES: Required<ClientMessages> = {
   sseInvalidContentType: '无效的 SSE 响应：Content-Type 不是 text/event-stream',
@@ -256,15 +277,14 @@ export class HttpClient {
         }, responseHeadersTimeoutMs);
       }
 
-      // 发起 SSE 请求
+      // 发起 SSE 请求：使用 Headers 合并，兼容拦截器返回 Headers 实例/二维数组/普通对象
+      const sseHeaders = new Headers(finalConfig.headers);
+      sseHeaders.set('Accept', 'text/event-stream');
+      sseHeaders.set('Cache-Control', 'no-cache');
       const response = await (this.config.request ?? fetch)(url, {
         ...finalConfig,
         method: method,
-        headers: {
-          ...finalConfig.headers,
-          Accept: 'text/event-stream',
-          'Cache-Control': 'no-cache',
-        },
+        headers: sseHeaders,
         signal: controller.signal,
       });
 
@@ -822,8 +842,8 @@ export class HttpClient {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       ...this.config.headers,
-      ...((config?.headers as Record<string, string>) || {}),
     };
+    assignHeadersInit(headers, config?.headers);
 
     // 添加认证 token
     if (!config?.skipAuth) {

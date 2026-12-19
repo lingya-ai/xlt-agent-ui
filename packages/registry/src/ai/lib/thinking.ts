@@ -1,16 +1,18 @@
 import { z } from "zod";
 
 /**
- * 平台统一标准逻辑思考等级（按推理强度从低到高有序排列，与后端 `ThinkingLevel` 完全对齐）。
+ * 平台统一标准逻辑思考等级（按推理强度从低到高有序排列，与后端 `ThinkingLevel` 及 SDK 1.3.0 完全对齐）。
  */
-export enum ThinkingLevel {
-  MINIMAL = "MINIMAL",
-  LOW = "LOW",
-  MEDIUM = "MEDIUM",
-  HIGH = "HIGH",
-  XHIGH = "XHIGH",
-  MAX = "MAX",
-}
+export const ThinkingLevel = {
+  MINIMAL: "MINIMAL",
+  LOW: "LOW",
+  MEDIUM: "MEDIUM",
+  HIGH: "HIGH",
+  XHIGH: "XHIGH",
+  MAX: "MAX",
+} as const;
+
+export type ThinkingLevel = (typeof ThinkingLevel)[keyof typeof ThinkingLevel];
 
 export const THINKING_LEVEL_ORDER: readonly ThinkingLevel[] = [
   ThinkingLevel.MINIMAL,
@@ -24,40 +26,21 @@ export const THINKING_LEVEL_ORDER: readonly ThinkingLevel[] = [
 export const thinkingLevelSchema = z.nativeEnum(ThinkingLevel);
 
 /**
- * 思考线协议形态（与后端 `ThinkingWireProtocol` 完全对齐）。
+ * 聊天模型思考能力配置输入 Schema（仅 3 个业务字段，供表单与 zodResolver 使用）。
  */
-export enum ThinkingWireProtocol {
-  AUTO = "AUTO",
-  THINKING_TOGGLE = "THINKING_TOGGLE",
-  OPENAI_REASONING_EFFORT = "OPENAI_REASONING_EFFORT",
-  DEEPSEEK_THINKING_AND_EFFORT = "DEEPSEEK_THINKING_AND_EFFORT",
-  OPENROUTER_REASONING = "OPENROUTER_REASONING",
-  ANTHROPIC_ADAPTIVE_EFFORT = "ANTHROPIC_ADAPTIVE_EFFORT",
-  DASHSCOPE_REASONING_EFFORT = "DASHSCOPE_REASONING_EFFORT",
-  ANTHROPIC_BUDGET = "ANTHROPIC_BUDGET",
-  DASHSCOPE_THINKING_BUDGET = "DASHSCOPE_THINKING_BUDGET",
-}
-
-export const thinkingWireProtocolSchema = z.nativeEnum(ThinkingWireProtocol);
-
-const WIRE_VALUE_REGEX = /^[a-zA-Z0-9._-]{1,32}$/;
+export const thinkingCapabilityConfigInputSchema = z.object({
+  alwaysOn: z.boolean(),
+  supportedLevels: z.array(thinkingLevelSchema),
+  defaultLevel: thinkingLevelSchema.nullable().optional(),
+});
 
 /**
- * 聊天模型思考能力与线协议配置 Schema（与后端 `ThinkingCapabilityConfig` 完全对齐）。
+ * 聊天模型思考能力配置输出 Schema（非 strict，兼容历史库中残留的废弃协议字段，与后端 `ThinkingCapabilityConfig` 对齐）。
  */
 export const thinkingCapabilityConfigSchema = z.object({
   alwaysOn: z.boolean().default(false),
   supportedLevels: z.array(thinkingLevelSchema).default([]),
   defaultLevel: thinkingLevelSchema.nullable().optional(),
-  wireProtocol: thinkingWireProtocolSchema.default(ThinkingWireProtocol.AUTO),
-  disabledWireValue: z
-    .string()
-    .trim()
-    .regex(WIRE_VALUE_REGEX)
-    .nullable()
-    .optional(),
-  levelWireValues: z.record(z.string(), z.string()).default({}),
-  levelBudgetTokens: z.record(z.string(), z.number().int().positive()).default({}),
 });
 
 export type ThinkingCapabilityConfig = z.infer<
@@ -86,6 +69,62 @@ const LEVEL_INDEX: Record<ThinkingLevel, number> = {
   [ThinkingLevel.XHIGH]: 4,
   [ThinkingLevel.MAX]: 5,
 };
+
+const ALL_SIX_LEVELS: readonly ThinkingLevel[] = [
+  ThinkingLevel.MINIMAL,
+  ThinkingLevel.LOW,
+  ThinkingLevel.MEDIUM,
+  ThinkingLevel.HIGH,
+  ThinkingLevel.XHIGH,
+  ThinkingLevel.MAX,
+];
+
+const FIVE_LEVELS_LOW_TO_MAX: readonly ThinkingLevel[] = [
+  ThinkingLevel.LOW,
+  ThinkingLevel.MEDIUM,
+  ThinkingLevel.HIGH,
+  ThinkingLevel.XHIGH,
+  ThinkingLevel.MAX,
+];
+
+const THREE_LEVELS_LOW_HIGH_MAX: readonly ThinkingLevel[] = [
+  ThinkingLevel.LOW,
+  ThinkingLevel.HIGH,
+  ThinkingLevel.MAX,
+];
+
+/**
+ * 各供应商官方支持的全量标准思考等级（与后端 `ChatModelConfigValidator` 严格同源）。
+ */
+const SUPPORTED_THINKING_LEVELS_BY_MAKER: Readonly<
+  Record<string, readonly ThinkingLevel[]>
+> = {
+  OPENAI: ALL_SIX_LEVELS,
+  OPENAI_COMPATIBLE: ALL_SIX_LEVELS,
+  ANTHROPIC: FIVE_LEVELS_LOW_TO_MAX,
+  ANTHROPIC_COMPATIBLE: FIVE_LEVELS_LOW_TO_MAX,
+  DASHSCOPE: FIVE_LEVELS_LOW_TO_MAX,
+  MINI_MAX: FIVE_LEVELS_LOW_TO_MAX,
+  DEEPSEEK: THREE_LEVELS_LOW_HIGH_MAX,
+  ZHI_PU: THREE_LEVELS_LOW_HIGH_MAX,
+  ZHI_PU_CODING: THREE_LEVELS_LOW_HIGH_MAX,
+  MOONSHOT: THREE_LEVELS_LOW_HIGH_MAX,
+};
+
+/** 返回指定供应商官方全量标准思考等级数组（按强度从低到高有序）；不支持思考等级时返回空数组。 */
+export function getMakerSupportedThinkingLevels(
+  maker: string | undefined,
+): ThinkingLevel[] {
+  if (!maker) return [];
+  const levels = SUPPORTED_THINKING_LEVELS_BY_MAKER[maker];
+  return levels ? [...levels] : [];
+}
+
+/** 判断指定供应商是否允许配置思考模式。 */
+export function canMakerEnableThinking(maker: string | undefined): boolean {
+  if (!maker) return false;
+  return maker in SUPPORTED_THINKING_LEVELS_BY_MAKER;
+}
 
 /** 返回按强度有序去重后的支持思考等级数组。 */
 export function getSupportedLevelsOrdered(
@@ -125,51 +164,53 @@ export function clampThinkingLevel(
   return best;
 }
 
-/** 规范化思考能力配置（供前端渲染与表单状态归一化使用）。 */
+/**
+ * 在显式开启思考或常开模型缺少 `defaultLevel` 时的标准兜底档位
+ * （与后端 `ThinkingCapabilityConfig.fallbackEnabledLevel` 同构：优先 `MEDIUM` → `HIGH` → 最低档）。
+ */
+export function getFallbackEnabledThinkingLevel(
+  supported: readonly ThinkingLevel[],
+): ThinkingLevel | null {
+  if (!supported.length) return null;
+  const ordered = THINKING_LEVEL_ORDER.filter((level) =>
+    supported.includes(level),
+  );
+  if (!ordered.length) return null;
+  if (ordered.includes(ThinkingLevel.MEDIUM)) return ThinkingLevel.MEDIUM;
+  if (ordered.includes(ThinkingLevel.HIGH)) return ThinkingLevel.HIGH;
+  return ordered[0]!;
+}
+
+/** 返回归一化后的思考能力配置（与后端 `ThinkingCapabilityConfig.normalized()` 同构）。 */
 export function normalizeThinkingCapabilityConfig(
   config: Partial<ThinkingCapabilityConfig> | null | undefined,
 ): ThinkingCapabilityConfig {
   const alwaysOn = Boolean(config?.alwaysOn);
-  const supportedLevels = getSupportedLevelsOrdered(config);
-  const wireProtocol = config?.wireProtocol ?? ThinkingWireProtocol.AUTO;
-  const defaultLevel =
-    supportedLevels.length > 0
-      ? config?.defaultLevel && supportedLevels.includes(config.defaultLevel)
-        ? config.defaultLevel
-        : supportedLevels[0] ?? null
-      : null;
+  const orderedLevels = getSupportedLevelsOrdered(config);
 
-  const levelWireValues: Record<string, string> = {};
-  if (config?.levelWireValues) {
-    for (const level of supportedLevels) {
-      const value = config.levelWireValues[level]?.trim();
-      if (value) levelWireValues[level] = value;
-    }
+  if (orderedLevels.length === 0) {
+    return {
+      alwaysOn,
+      supportedLevels: [],
+      defaultLevel: null,
+    };
   }
 
-  const levelBudgetTokens: Record<string, number> = {};
-  if (config?.levelBudgetTokens) {
-    for (const level of supportedLevels) {
-      const budget = config.levelBudgetTokens[level];
-      if (typeof budget === "number" && Number.isFinite(budget) && budget > 0) {
-        levelBudgetTokens[level] = Math.trunc(budget);
-      }
-    }
+  let defaultLevel: ThinkingLevel | null;
+  if (config?.defaultLevel && orderedLevels.includes(config.defaultLevel)) {
+    defaultLevel = config.defaultLevel;
+  } else if (config?.defaultLevel) {
+    defaultLevel = clampThinkingLevel(config.defaultLevel, orderedLevels);
+  } else if (!alwaysOn) {
+    defaultLevel = null;
+  } else {
+    defaultLevel = getFallbackEnabledThinkingLevel(orderedLevels);
   }
-
-  const rawDisabled =
-    !alwaysOn && config?.disabledWireValue?.trim()
-      ? config.disabledWireValue.trim()
-      : undefined;
 
   return {
     alwaysOn,
-    supportedLevels,
+    supportedLevels: orderedLevels,
     defaultLevel,
-    wireProtocol,
-    ...(rawDisabled ? { disabledWireValue: rawDisabled } : {}),
-    levelWireValues,
-    levelBudgetTokens,
   };
 }
 
@@ -189,6 +230,12 @@ export function getThinkingControlMode(
 
 /**
  * 按目标模型能力钳位并归一当前的 `(thinking, thinkingLevel)` 选择状态。
+ *
+ * 三态语义：
+ * - `thinking === false`：显式关闭（常开模型忽略关闭并回退至默认/兜底档位）；
+ * - `thinking === true` 或 `thinkingLevel != null`：显式开启并按模型支持集合钳位；
+ * - `thinking == null && thinkingLevel == null`（未指定 / 跟随模型默认）：
+ *   严格遵循模型自身默认态（`alwaysOn` 或 `defaultLevel != null` 时开启并取 `defaultLevel`，否则关闭）。
  */
 export function resolveThinkingSelectionForModel(
   model: {
@@ -205,23 +252,31 @@ export function resolveThinkingSelectionForModel(
   }
   const normalized = normalizeThinkingCapabilityConfig(model.thinkingConfig);
   const levels = normalized.supportedLevels;
-  const fallbackLevel = normalized.defaultLevel ?? levels[0] ?? null;
+  const enabledFallbackLevel =
+    normalized.defaultLevel ?? getFallbackEnabledThinkingLevel(levels);
 
   if (normalized.alwaysOn) {
     const level = levels.length
-      ? (clampThinkingLevel(current?.thinkingLevel, levels) ?? fallbackLevel)
+      ? (clampThinkingLevel(current?.thinkingLevel, levels) ??
+        enabledFallbackLevel)
       : null;
     return { thinking: true, thinkingLevel: level };
   }
 
-  const requestedThinking =
-    current?.thinking ?? (current?.thinkingLevel != null ? true : false);
-  if (!requestedThinking) {
+  if (current?.thinking === false) {
     return { thinking: false, thinkingLevel: null };
   }
 
-  const level = levels.length
-    ? (clampThinkingLevel(current?.thinkingLevel, levels) ?? fallbackLevel)
-    : null;
-  return { thinking: true, thinkingLevel: level };
+  if (current?.thinking === true || current?.thinkingLevel != null) {
+    const level = levels.length
+      ? (clampThinkingLevel(current?.thinkingLevel, levels) ??
+        enabledFallbackLevel)
+      : null;
+    return { thinking: true, thinkingLevel: level };
+  }
+
+  if (normalized.defaultLevel != null) {
+    return { thinking: true, thinkingLevel: normalized.defaultLevel };
+  }
+  return { thinking: false, thinkingLevel: null };
 }

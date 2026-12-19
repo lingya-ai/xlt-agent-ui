@@ -248,12 +248,22 @@ export interface UseAgentStateBridgeOptions<
   collectionFields?: Record<string, CollectionFieldConfig>;
   /** 可选 Zod 校验 Schema。 */
   zodSchema?: ZodTypeAny;
+  /**
+   * 仅校验本次补丁涉及字段（默认 `false` 保持向后兼容）：
+   * - `true` 时，草稿中其他无关未填字段或数组内未被触及的历史半成品条目不阻断本次合法修改；
+   * - `mergeMode === "replace"`、跨字段根路径错误（`issue.path.length === 0`）及集合级约束（`issue.path.length === 1`）仍始终拦截。
+   */
+  validatePatchedFieldsOnly?: boolean;
   /** 敏感字段黑名单：既不进入上下文/检索/候选，也禁止写入。 */
   excludeFields?: string[];
   /** 只读字段列表：对 AI 可见但禁止修改。 */
   readOnlyFields?: string[];
   /** 可选可写字段白名单。 */
   allowedFields?: string[];
+  /** 上下文快照中单条字符串最大内联字符数（默认 320）；长文本可通过 `get_state` 精准按路径读取原文。 */
+  maxContextStringLength?: number;
+  /** 上下文快照中按路径折叠正文的规则列表（支持 `*` 通配，如 `systemPromptConfig.sections.*.content`）。 */
+  contextOmitContentPaths?: string[];
   /** 可选外部脏字段路径读取器（递归展平路径）。 */
   getDirtyFieldNames?: () => string[];
   /** 可选顶层脏字段名读取器（向后兼容 `dirtyFields`）。 */
@@ -500,9 +510,12 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
   fieldSchema,
   collectionFields,
   zodSchema,
+  validatePatchedFieldsOnly = false,
   excludeFields = EMPTY_STRING_LIST,
   readOnlyFields = EMPTY_STRING_LIST,
   allowedFields,
+  maxContextStringLength,
+  contextOmitContentPaths = EMPTY_STRING_LIST,
   getDirtyFieldNames,
   getTopLevelDirtyFields,
   getErrors,
@@ -542,6 +555,10 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
   readOnlyFieldsRef.current = readOnlyFields;
   const allowedFieldsRef = useRef(allowedFields);
   allowedFieldsRef.current = allowedFields;
+  const maxContextStringLengthRef = useRef(maxContextStringLength);
+  maxContextStringLengthRef.current = maxContextStringLength;
+  const contextOmitContentPathsRef = useRef(contextOmitContentPaths);
+  contextOmitContentPathsRef.current = contextOmitContentPaths;
   const getDirtyFieldNamesRef = useRef(getDirtyFieldNames);
   getDirtyFieldNamesRef.current = getDirtyFieldNames;
   const getTopLevelDirtyFieldsRef = useRef(getTopLevelDirtyFields);
@@ -552,10 +569,17 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
   confirmBeforeApplyRef.current = confirmBeforeApply;
   const zodSchemaRef = useRef(zodSchema);
   zodSchemaRef.current = zodSchema;
+  const validatePatchedFieldsOnlyRef = useRef(validatePatchedFieldsOnly);
+  validatePatchedFieldsOnlyRef.current = validatePatchedFieldsOnly;
+
+  const registry = useOptionalClientToolRegistry();
+  const contextId = `${contextType}:${stateName}`;
 
   const effectiveWriteAuthorize = authorizeWrite ?? authorize;
   const hasWriteAccess = !readOnly && evaluateAuthSafely(effectiveWriteAuthorize);
   const hasReadAccess = evaluateAuthSafely(authorizeRead);
+  const writeToolEnabledRef = useRef(enabled && hasWriteAccess);
+  writeToolEnabledRef.current = enabled && hasWriteAccess;
 
   const bumpRevision = useCallback(() => {
     revisionNumRef.current += 1;
@@ -614,6 +638,10 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
         sourceState,
         collectionFieldsRef.current,
         currentExclude,
+        {
+          maxContextStringLength: maxContextStringLengthRef.current,
+          contextOmitContentPaths: contextOmitContentPathsRef.current,
+        },
       );
       const errors = getErrorsRef.current?.() ?? {};
       const dirtyFieldNames =
@@ -632,6 +660,7 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
         );
 
       const statePayload = guardPayloadBudget({
+        dataBoundary: "EDITING_TARGET_DATA_ONLY",
         formName: stateName,
         stateName,
         values: projectedValues,
@@ -642,7 +671,10 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
         ...(currentReadOnly.length > 0
           ? { readOnlyFields: currentReadOnly }
           : {}),
-        ...(currentFieldSchema ? { fieldSchema: currentFieldSchema } : {}),
+        // 写工具已启用时，fieldSchema 已挂入 `${toolPrefix}_patch_fields.inputSchema`，避免在 `<client-context>` 中双份重复传输
+        ...(currentFieldSchema && !writeToolEnabledRef.current
+          ? { fieldSchema: currentFieldSchema }
+          : {}),
       });
 
       return {
@@ -655,6 +687,14 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
     [stateName, contextType, summary, resolveInitialBaseline],
   );
 
+  const resolveMergedContext = useCallback(
+    (slice: ClientContextInput): ClientContextInput => {
+      if (!registry) return slice;
+      return registry.resolveContext({ [contextId]: slice }) ?? slice;
+    },
+    [registry, contextId],
+  );
+
   const buildCurrentContext = useCallback((): ClientContextInput => {
     syncExternalUserChanges();
     return buildSanitizedContextFromState(
@@ -664,7 +704,7 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
   }, [syncExternalUserChanges, buildSanitizedContextFromState]);
 
   useAgentClientContext({
-    id: `${contextType}:${stateName}`,
+    id: contextId,
     enabled: enabled && hasReadAccess,
     getContext: buildCurrentContext,
   });
@@ -796,9 +836,8 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
           status: "ERROR",
           errorMessage:
             '必须提供 fields、unsetFields、collectionOps 或 ops 之一（或使用 mergeMode: "replace"）',
-          updatedContext: buildSanitizedContextFromState(
-            currentSnapshot,
-            currentRevision,
+          updatedContext: resolveMergedContext(
+            buildSanitizedContextFromState(currentSnapshot, currentRevision),
           ),
         };
       }
@@ -812,9 +851,8 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
             return {
               status: "ERROR",
               errorMessage: `非法 JSON Pointer 路径: ${String(op.path)}`,
-              updatedContext: buildSanitizedContextFromState(
-                currentSnapshot,
-                currentRevision,
+              updatedContext: resolveMergedContext(
+                buildSanitizedContextFromState(currentSnapshot, currentRevision),
               ),
             };
           }
@@ -833,9 +871,8 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
               status: "ERROR",
               errorMessage: excl.message,
               output: { code: excl.code, currentRevision },
-              updatedContext: buildSanitizedContextFromState(
-                currentSnapshot,
-                currentRevision,
+              updatedContext: resolveMergedContext(
+                buildSanitizedContextFromState(currentSnapshot, currentRevision),
               ),
             };
           }
@@ -851,9 +888,8 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
                 code: UI_TOOL_ERROR_CODES.EXCLUSIVE_PARAMS,
                 currentRevision,
               },
-              updatedContext: buildSanitizedContextFromState(
-                currentSnapshot,
-                currentRevision,
+              updatedContext: resolveMergedContext(
+                buildSanitizedContextFromState(currentSnapshot, currentRevision),
               ),
             };
           }
@@ -889,9 +925,8 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
             forbiddenFields: permCheck.forbiddenFields,
             currentRevision,
           },
-          updatedContext: buildSanitizedContextFromState(
-            currentSnapshot,
-            currentRevision,
+          updatedContext: resolveMergedContext(
+            buildSanitizedContextFromState(currentSnapshot, currentRevision),
           ),
         };
       }
@@ -956,9 +991,8 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
             conflictFields: uniqueConflicts,
             currentRevision,
           },
-          updatedContext: buildSanitizedContextFromState(
-            currentSnapshot,
-            currentRevision,
+          updatedContext: resolveMergedContext(
+            buildSanitizedContextFromState(currentSnapshot, currentRevision),
           ),
         };
       }
@@ -978,9 +1012,8 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
             status: "REJECTED",
             errorMessage: "用户取消了本次修改操作",
             output: { rejected: true, currentRevision },
-            updatedContext: buildSanitizedContextFromState(
-              currentSnapshot,
-              currentRevision,
+            updatedContext: resolveMergedContext(
+              buildSanitizedContextFromState(currentSnapshot, currentRevision),
             ),
           };
         }
@@ -1007,9 +1040,8 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
             status: "ERROR",
             errorMessage: mergeRes.message,
             output: { code: mergeRes.code, currentRevision },
-            updatedContext: buildSanitizedContextFromState(
-              currentSnapshot,
-              currentRevision,
+            updatedContext: resolveMergedContext(
+              buildSanitizedContextFromState(currentSnapshot, currentRevision),
             ),
           };
         }
@@ -1028,9 +1060,8 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
               .map((e) => `${e.path}: ${e.message}`)
               .join("；"),
             output: { patchErrors: jpRes.errors, currentRevision },
-            updatedContext: buildSanitizedContextFromState(
-              currentSnapshot,
-              currentRevision,
+            updatedContext: resolveMergedContext(
+              buildSanitizedContextFromState(currentSnapshot, currentRevision),
             ),
           };
         }
@@ -1065,9 +1096,8 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
               status: "ERROR",
               errorMessage: `字段 "${colName}" 不是数组集合，无法执行 collectionOps`,
               output: { currentRevision },
-              updatedContext: buildSanitizedContextFromState(
-                currentSnapshot,
-                currentRevision,
+              updatedContext: resolveMergedContext(
+                buildSanitizedContextFromState(currentSnapshot, currentRevision),
               ),
             };
           }
@@ -1096,9 +1126,8 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
                   : {}),
                 currentRevision,
               }),
-              updatedContext: buildSanitizedContextFromState(
-                currentSnapshot,
-                currentRevision,
+              updatedContext: resolveMergedContext(
+                buildSanitizedContextFromState(currentSnapshot, currentRevision),
               ),
             };
           }
@@ -1112,24 +1141,81 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
         }
       }
 
+      const ignoredUnrelatedValidationErrors: Array<{
+        path: string;
+        message: string;
+      }> = [];
       if (zodSchemaRef.current) {
         const parsed = zodSchemaRef.current.safeParse(working);
         if (!parsed.success) {
-          const validationErrors = parsed.error.issues.map((issue) => ({
-            path: issue.path.join("."),
-            message: issue.message,
-          }));
-          return {
-            status: "ERROR",
-            errorMessage: validationErrors
-              .map((e) => `${e.path || "state"}: ${e.message}`)
-              .join("；"),
-            output: { validationErrors, currentRevision },
-            updatedContext: buildSanitizedContextFromState(
-              currentSnapshot,
-              currentRevision,
-            ),
-          };
+          const shouldFilterPatchedOnly =
+            validatePatchedFieldsOnlyRef.current && mergeMode !== "replace";
+          const blockingErrors: Array<{ path: string; message: string }> = [];
+
+          for (const issue of parsed.error.issues) {
+            const issuePath = issue.path.map(String).join(".");
+            const formatted = {
+              path: issuePath,
+              message: issue.message,
+            };
+            if (!shouldFilterPatchedOnly) {
+              blockingErrors.push(formatted);
+              continue;
+            }
+            if (issue.path.length === 0) {
+              blockingErrors.push(formatted);
+              continue;
+            }
+            const hitsScalarTarget = scalarTargets.some(
+              (target) =>
+                matchesFieldRule(issuePath, target) ||
+                matchesFieldRule(target, issuePath),
+            );
+            if (hitsScalarTarget) {
+              blockingErrors.push(formatted);
+              continue;
+            }
+            const rootKey = String(issue.path[0]);
+            const colSummary = collectionSummaries[rootKey];
+            if (colSummary) {
+              if (issue.path.length === 1) {
+                blockingErrors.push(formatted);
+                continue;
+              }
+              const idx =
+                typeof issue.path[1] === "number"
+                  ? issue.path[1]
+                  : Number(issue.path[1]);
+              if (
+                Number.isInteger(idx) &&
+                colSummary.changedIndices.includes(idx)
+              ) {
+                blockingErrors.push(formatted);
+                continue;
+              }
+            }
+            const isExcludedSensitive = currentExclude.some(
+              (rule) =>
+                matchesFieldRule(issuePath, rule) ||
+                matchesFieldRule(rule, issuePath),
+            );
+            if (!isExcludedSensitive) {
+              ignoredUnrelatedValidationErrors.push(formatted);
+            }
+          }
+
+          if (blockingErrors.length > 0) {
+            return {
+              status: "ERROR",
+              errorMessage: blockingErrors
+                .map((e) => `${e.path || "state"}: ${e.message}`)
+                .join("；"),
+              output: { validationErrors: blockingErrors, currentRevision },
+              updatedContext: resolveMergedContext(
+                buildSanitizedContextFromState(currentSnapshot, currentRevision),
+              ),
+            };
+          }
         }
       }
 
@@ -1174,10 +1260,9 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
       historyRef.current = [...historyRef.current, stepRecord];
       setHistory(historyRef.current);
 
-      // 关键不变量：直接基于本次算出的 `working` 构造 updatedContext，绝不回读可能陈旧的异步 useState
-      const updatedContext = buildSanitizedContextFromState(
-        working,
-        revisionAfter,
+      // 关键不变量：直接基于本次算出的 `working` 构造切片，再经注册表合成完整上下文（保留兄弟节点且绝不回读陈旧异步 useState）
+      const updatedContext = resolveMergedContext(
+        buildSanitizedContextFromState(working, revisionAfter),
       );
 
       return {
@@ -1186,6 +1271,9 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
           applied: Array.from(new Set(appliedPaths)),
           ...(Object.keys(collectionSummaries).length > 0
             ? { collections: collectionSummaries }
+            : {}),
+          ...(ignoredUnrelatedValidationErrors.length > 0
+            ? { ignoredUnrelatedValidationErrors }
             : {}),
           currentRevision: revisionAfter,
         }),
@@ -1200,6 +1288,7 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
       resolveInitialBaseline,
       bumpRevision,
       buildSanitizedContextFromState,
+      resolveMergedContext,
     ],
   );
 
@@ -1221,7 +1310,8 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
         fields: {
           type: "array",
           items: { type: "string" },
-          description: "可选，仅返回指定点路径字段的值。",
+          description:
+            '可选，仅返回指定点路径字段的完整原始值（可用于按需展开上下文中被折叠或截断的长文本，如 ["systemPromptConfig.sections.0.content"]）。',
         },
         ...(collectionNames.length > 0
           ? {
@@ -1269,6 +1359,7 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
         currentSnapshot,
         currentRevision,
       );
+      const mergedCtx = resolveMergedContext(ctx);
 
       const collectionField =
         typeof args.collectionField === "string" &&
@@ -1283,7 +1374,7 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
             status: "ERROR",
             errorMessage: `字段 "${collectionField}" 不是数组集合`,
             output: { code: UI_TOOL_ERROR_CODES.NOT_FOUND, currentRevision },
-            updatedContext: ctx,
+            updatedContext: mergedCtx,
           };
         }
         const queryRes = queryCollectionItems(
@@ -1306,12 +1397,17 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
             collectionField,
             ...queryRes,
           }),
-          updatedContext: ctx,
+          updatedContext: mergedCtx,
         };
       }
 
-      const requestedFields = Array.isArray(args.fields)
-        ? args.fields.filter(
+      const rawRequestedFields = Array.isArray(args.fields)
+        ? args.fields
+        : Array.isArray(args.fieldPaths)
+          ? args.fieldPaths
+          : undefined;
+      const requestedFields = rawRequestedFields
+        ? rawRequestedFields.filter(
             (f): f is string => typeof f === "string" && f.length > 0,
           )
         : undefined;
@@ -1338,7 +1434,7 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
             hasUnsavedChanges: (ctx.state as Record<string, unknown>)
               .hasUnsavedChanges,
           }),
-          updatedContext: ctx,
+          updatedContext: mergedCtx,
         };
       }
 
@@ -1348,7 +1444,7 @@ export function useAgentStateBridge<TState extends Record<string, unknown>>({
           revision: ctx.revision,
           ...(ctx.state ?? {}),
         }),
-        updatedContext: ctx,
+        updatedContext: mergedCtx,
       };
     },
   });

@@ -56,12 +56,18 @@ export interface UseAgentFormBridgeOptions<TFieldValues extends FieldValues> {
   collectionFields?: Record<string, CollectionFieldConfig>;
   /** 可选 Zod 校验 Schema，用于在应用 Patch 前校验整张表单并把精准字段错误回传给模型。 */
   zodSchema?: ZodTypeAny;
+  /** 仅校验本次补丁涉及的字段及集合变更索引，不因无关未填草稿字段阻断写入（默认 `false`）。 */
+  validatePatchedFieldsOnly?: boolean;
   /** 敏感字段黑名单（如 `password`、`secretToken`）：既不进入上下文快照，也禁止 AI 写入。 */
   excludeFields?: string[];
   /** 只读字段列表：对 AI 可见但禁止修改。 */
   readOnlyFields?: string[];
   /** 可选可写字段白名单：设置后仅允许修改列表内的字段。 */
   allowedFields?: string[];
+  /** 上下文快照中单条字符串最大内联字符数（默认 320）。 */
+  maxContextStringLength?: number;
+  /** 上下文快照中按路径折叠正文的规则列表（支持 `*` 通配，如 `systemPromptConfig.sections.*.content`）。 */
+  contextOmitContentPaths?: string[];
   /** `mergeMode: "replace"` 时的重置基线（缺省自动取 `form.formState.defaultValues`）。 */
   initialState?: Partial<TFieldValues>;
   /** 是否启用注册，默认 true。 */
@@ -133,9 +139,12 @@ export function useAgentFormBridge<TFieldValues extends FieldValues>({
   fieldSchema,
   collectionFields,
   zodSchema,
+  validatePatchedFieldsOnly = false,
   excludeFields = [],
   readOnlyFields = [],
   allowedFields,
+  maxContextStringLength,
+  contextOmitContentPaths,
   initialState,
   enabled = true,
   readOnly = false,
@@ -259,9 +268,12 @@ export function useAgentFormBridge<TFieldValues extends FieldValues>({
     fieldSchema,
     collectionFields,
     zodSchema,
+    validatePatchedFieldsOnly,
     excludeFields,
     readOnlyFields,
     allowedFields,
+    maxContextStringLength,
+    contextOmitContentPaths,
     getDirtyFieldNames,
     getTopLevelDirtyFields,
     getErrors,

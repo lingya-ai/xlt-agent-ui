@@ -15,7 +15,7 @@
 | 核心协议 | OpenAPI 对话流、会话管理、目标/日程/工作区接口 | OpenAPI 1.2.0 `clientTools` / `clientContext`、`tool-execution-awaiting-client-action`、`GET /client-tool/{callId}/status` 与 `POST /client-tool/result` |
 | 代表条目 | `agent-chat`、`agent-chat-workbench`、`agent-goal`、`agent-files`、`agent-sql` | `agent-client-tools`、`agent-form-demo` |
 
-该能力基于小灵通 OpenAPI 1.2.0 与 `@lingya-ai/agents-sdk@1.2.0` 原生实现，直接复用同一套渠道地址、服务端 HMAC 签名与一次性 `X-OpenAPI-Token` 认证体系，**无需额外部署第三方 AG-UI 网关**，完整覆盖四类 AG-UI 核心范式：
+该能力基于小灵通 OpenAPI 1.2.0+ 与 `@lingya-ai/agents-sdk@1.3.0` 原生实现，直接复用同一套渠道地址、服务端 HMAC 签名与一次性 `X-OpenAPI-Token` 认证体系，**无需额外部署第三方 AG-UI 网关**，完整覆盖四类 AG-UI 核心范式：
 
 1. **共享状态（Shared State）**：通过 `clientContext` 随消息与工具回执上报脱敏后的页面内存态、脏字段路径、校验错误与单调修订号（`revision`），支持多上下文自动聚合为 `composite` 快照。
 2. **前端工具调用（Frontend Tools）**：通过 `clientTools` 动态声明页面可用工具及其 JSON Schema；模型调用时由服务端下发 `tool-execution-awaiting-client-action` 事件，前端本地执行并回传结果。
@@ -64,9 +64,9 @@ sequenceDiagram
 `agent-client-tools` 受重型依赖门禁守护，不会隐式引入 PDF、Office 或 ECharts：
 
 ```sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.6.0/agent-client-tools.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.7.0/agent-client-tools.json
 # 可选：安装本地模拟的 AG-UI 对话式填表与筛选演示
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.6.0/agent-form-demo.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.7.0/agent-form-demo.json
 ```
 
 `AgentProvider` 已内置挂载 `ClientToolProvider`、`ClientToolRegistry` 与 `ClientToolDispatcher`，并暴露两个可选属性用于跨子树共享或审计监控：

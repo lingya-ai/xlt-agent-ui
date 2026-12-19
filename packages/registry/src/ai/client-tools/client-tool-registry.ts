@@ -140,10 +140,13 @@ export class ClientToolRegistry {
     return result;
   }
 
-  public resolveContext(): ClientContextInput | null {
+  public resolveContext(
+    overrides?: Record<string, ClientContextInput>,
+  ): ClientContextInput | null {
     const snapshots: Array<{ id: string; context: ClientContextInput }> = [];
     for (const { provider } of this.contexts.values()) {
-      const snapshot = provider.getContext();
+      const override = overrides?.[provider.id];
+      const snapshot = override !== undefined ? override : provider.getContext();
       if (snapshot) {
         snapshots.push({
           id: provider.id,

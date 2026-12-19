@@ -14,8 +14,8 @@ describe("用户提问接口响应契约", () => {
       question: "请选择发布环境",
       questionDetails: "发布环境会影响后续执行目标。",
       options: [
-        "测试环境",
-        "生产环境",
+        { text: "测试环境", recommended: true },
+        { text: "生产环境", recommended: false },
       ],
       multiple: false,
     })).toEqual({
@@ -23,8 +23,8 @@ describe("用户提问接口响应契约", () => {
       question: "请选择发布环境",
       questionDetails: "发布环境会影响后续执行目标。",
       options: [
-        "测试环境",
-        "生产环境",
+        { text: "测试环境", recommended: true },
+        { text: "生产环境", recommended: false },
       ],
       multiple: false,
     })
@@ -50,7 +50,7 @@ describe("用户提问接口响应契约", () => {
     expect(UserInputStatusFromJSON({
       pending: true,
       question: "请选择发布环境",
-      options: ["测试环境"],
+      options: [{ text: "测试环境" }],
       multiple: false,
     }).questionDetails).toBeUndefined()
   })

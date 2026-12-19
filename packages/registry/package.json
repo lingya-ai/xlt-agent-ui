@@ -1,6 +1,6 @@
 {
   "name": "@xlt/registry",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -434,7 +434,6 @@
     "./ai/client-tools/ui-contract": "./src/ai/client-tools/ui-contract.ts",
     "./ai/client-tools/undo-stack": "./src/ai/client-tools/undo-stack.ts",
     "./ai/lib/json-patch": "./src/ai/lib/json-patch.ts",
-    "./ai/agents/thinking-level-control": "./src/ai/agents/thinking-level-control.tsx",
     "./ai/lib/thinking": "./src/ai/lib/thinking.ts"
   },
   "peerDependencies": {
@@ -496,7 +495,7 @@
     "pdfjs-dist": "^3.11.174",
     "viewerjs": "^1.11.7",
     "echarts": "6.1.0",
-    "@lingya-ai/agents-sdk": "1.2.0",
+    "@lingya-ai/agents-sdk": "1.3.0",
     "@radix-ui/react-context-menu": "^2.2.16",
     "@radix-ui/react-switch": "^1.2.6",
     "minisearch": "^7.2.0",
