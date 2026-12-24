@@ -4,8 +4,8 @@
   "backendCommit": "5fe2879f0",
   "sdk": {
     "package": "@lingya-ai/agents-sdk",
-    "version": "1.3.0",
-    "contract": "1.3.0"
+    "version": "1.4.0",
+    "contract": "1.4.0"
   },
   "entries": [
     {
@@ -1916,7 +1916,7 @@
         "agents-client"
       ],
       "sourceSha256": "3f7292c5a9127595414c81c8e495ee6b3c186d46935734977897f0323d1e0fd7",
-      "targetSha256": "1dfe51d2075f7a64dfc3681a6d58f8434d162c056d2f90811f96194fc2798619"
+      "targetSha256": "f9d9f9e9da3d180440c3a60568eb8fb011a07b094876774c30a5866992394452"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/consume-chat-event.test.ts",
@@ -2146,7 +2146,7 @@
         "agents-client"
       ],
       "sourceSha256": "79d2e5c741df81a5f92bcb4177ace47f29b8a17475c5f0b368554711f84647c6",
-      "targetSha256": "54dec8f3a85f64b27bc51c5c418d0e978d4768ca2178923cd7be99165f448d5a"
+      "targetSha256": "5d188e45afa34ae6ec836a35905482f9759e3c0d68e506379a9b705454c726fb"
     },
     {
       "source": "packages/ai/src/hooks/use-chat/subagent-schema.ts",

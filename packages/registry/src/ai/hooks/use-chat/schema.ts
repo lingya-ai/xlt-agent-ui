@@ -14,9 +14,10 @@ export type {
   AiChatErrorBriefEvent as AiChatErrorEvent,
   AiChatMessageBriefEvent as AiChatMessageEvent,
   AiChatThinkBriefEvent as AiChatThinkEvent,
+  AiChatEndBriefEvent as AiChatEndEvent,
+  KnowledgeEndCitationItem,
   ReturnedReference as KnowledgeCitation,
   KnowledgeCitation as KnowledgeCitationItem,
-  SubchunkMatch,
   UnknownKnowledgeCitation,
   NormalizedMaskBox,
   ImageEditIntent,
@@ -67,7 +68,6 @@ export type {
 } from "@lingya-ai/agents-sdk/browser";
 import {z} from "zod";
 import type {
-  AiChatEndBriefEvent,
   ChartSpec,
   ChartNumberFormat,
   ChartSeries,
@@ -91,7 +91,7 @@ export const knowledgeCitationValidationStatusSchema = z.nativeEnum(
 );
 
 /**
- * 回合终态事件携带的权威知识引用白名单项（与后端 KnowledgeEndCitationItem 对齐）
+ * 回合终态事件携带的权威知识引用白名单项校验 Schema（类型直接复用 SDK 1.4.0 `KnowledgeEndCitationItem`）
  */
 export const knowledgeEndCitationItemSchema = z.object({
   type: z.string(),
@@ -100,19 +100,6 @@ export const knowledgeEndCitationItemSchema = z.object({
   knowledgeBaseId: z.number().nullable().optional(),
   versionId: z.number().nullable().optional(),
 });
-export type KnowledgeEndCitationItem = z.infer<
-  typeof knowledgeEndCitationItemSchema
->;
-
-/** 结束事件（在 SDK 公开结构上兼容终态知识引用白名单字段）。 */
-export type AiChatEndEvent = AiChatEndBriefEvent & {
-  /** 回合终态权威知识引用白名单（方案 A）；未触发知识校验时为 null/undefined */
-  knowledgeCitations?: KnowledgeEndCitationItem[] | null;
-  /** 知识引用白名单校验状态（PASSED / NORMALIZED / SANITIZED） */
-  citationValidationStatus?: KnowledgeCitationValidationStatusEnum | null;
-  /** 本轮检出的非法/幻觉引用数量 */
-  invalidCitationCount?: number | null;
-};
 
 /** 知识引用详情（在 SDK 多态结构上兼容文档名、章节路径与多跳溯源扩展字段）。 */
 export type KnowledgeCitationDetail =

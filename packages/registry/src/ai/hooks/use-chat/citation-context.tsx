@@ -95,7 +95,7 @@ export interface CitationContextType {
   /** 当前助手回复是否仍处于流式输出阶段 */
   isStreaming?: boolean;
   /** 回合终态引用白名单校验状态 */
-  citationValidationStatus?: KnowledgeCitationValidationStatusEnum | null;
+  citationValidationStatus?: KnowledgeCitationValidationStatusEnum | string | null;
   /** 本轮过滤的非法/幻觉引用数 */
   invalidCitationCount?: number | null;
   /** 打开当前助手回复的引用列表，并标记本处引用 */
