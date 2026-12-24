@@ -168,6 +168,10 @@ export interface ConversationListProps {
     conversationId: string,
     pinned: boolean,
   ) => void | Promise<void>;
+  /** 外部协作只读锁：锁定会话增删改与新建操作，保留点击查看/旁观能力。 */
+  interactionLock?: { locked: boolean; reason?: string };
+  /** 当前正在后台执行的会话 ID 集合，用于展示脉冲「执行中」标识。 */
+  runningConversationIds?: ReadonlySet<string>;
   className?: string;
 }
 
@@ -188,10 +192,13 @@ export function ConversationList({
   showNewConversationButton = true,
   formatRelativeTime: formatRelativeTimeOverride,
   onTogglePinned,
+  interactionLock,
+  runningConversationIds,
   className,
 }: ConversationListProps) {
   const access = useAiChatAccess();
-  const canManage = access.canWrite && access.canExecute;
+  const interactionLocked = Boolean(interactionLock?.locked);
+  const canManage = access.canWrite && access.canExecute && !interactionLocked;
   const t = useAgentMessages("ai-conversation-list");
   const archiveContent = useAgentMessages("ai-conversation-archive-controls");
   const [statusFilter, setStatusFilter] = useState(
@@ -733,6 +740,8 @@ export function ConversationList({
           <Button
             type="button"
             variant="outline"
+            disabled={interactionLocked}
+            title={interactionLocked ? interactionLock?.reason : undefined}
             className="h-9 w-full border-sidebar-border bg-sidebar-accent text-sidebar-foreground hover:bg-sidebar-accent/80"
             onClick={() => handleNewConversation()}
           >
@@ -792,7 +801,11 @@ export function ConversationList({
                   dragConversation: resolvedLabels.dragConversation,
                   loadMore: resolvedLabels.loadMore,
                 }}
-                onCreateGroup={() => setCreateGroupDialogOpen(true)}
+                onCreateGroup={() => {
+                  if (!canManage) return;
+                  setCreateGroupDialogOpen(true);
+                }}
+                renderCreateGroupButton={canManage ? undefined : () => null}
                 onMove={(conversationId, groupId) =>
                   void handleMove(conversationId, groupId)
                 }
@@ -841,6 +854,9 @@ export function ConversationList({
                     key={item.conversationId}
                     item={item}
                     canManage={canManage}
+                    isRunning={Boolean(
+                      runningConversationIds?.has(item.conversationId),
+                    )}
                     dragRef={drag.ref}
                     archiving={statusMutation.loading}
                     onArchive={() =>
@@ -994,10 +1010,12 @@ function ConversationItemRow({
   onTogglePinned,
   onArchive,
   canManage,
+  isRunning,
   archiving,
   dragRef,
 }: {
   canManage: boolean;
+  isRunning: boolean;
   onArchive: () => void;
   archiving: boolean;
   dragRef: (element: Element | null) => void;
@@ -1050,6 +1068,15 @@ function ConversationItemRow({
         >
           {title}
         </button>
+        {isRunning && (
+          <span
+            data-testid="conversation-running-badge"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300"
+          >
+            <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+            执行中
+          </span>
+        )}
         {!pendingDraft && (
           <time
             dateTime={item.lastUpdateTime.toISOString()}

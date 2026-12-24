@@ -75,6 +75,8 @@ export function AgentsChatQueue({
         return t.notRunning;
       case AgentMessageSteerFailure.NOT_STEERABLE:
         return t.steerNotSteerable;
+      case AgentMessageSteerFailure.AWAITING_USER_ACTION:
+        return t.steerAwaitingUserAction;
       default:
         return t.steerFailed;
     }
@@ -130,8 +132,15 @@ export function AgentsChatQueue({
     try {
       await onSteer(messageId);
     } catch (error) {
-      console.error("插入排队消息失败", error);
-      toast.error(steerFailureMessage(error));
+      if (
+        resolveAgentMessageSteerFailure(error) ===
+        AgentMessageSteerFailure.AWAITING_USER_ACTION
+      ) {
+        toast.warning(steerFailureMessage(error));
+      } else {
+        console.error("插入排队消息失败", error);
+        toast.error(steerFailureMessage(error));
+      }
     } finally {
       setSteeringMessageIds((current) => {
         const next = new Set(current);

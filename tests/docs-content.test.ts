@@ -13,7 +13,7 @@ describe("文档内容和导航", () => {
   it("核心组件与导航地址唯一，安装使用固定版本", () => {
     expect(componentDocs).toHaveLength(10);
     expect(new Set(navigation.map(page => page.href)).size).toBe(navigation.length);
-    expect(version).toBe("0.7.0");
+    expect(version).toBe("0.8.0");
     expect(registryCommand("agent-chat")).toContain(`/r/${version}/agent-chat.json`);
     expect(registryCommand("agent-client-tools")).toContain(`/r/${version}/agent-client-tools.json`);
     expect(componentDocs.every(page => page.code.includes(`import {${page.symbol}}`))).toBe(true);

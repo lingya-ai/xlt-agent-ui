@@ -15,6 +15,7 @@ import {
   PauseIcon,
   TriangleAlertIcon,
 } from "lucide-react";
+import { useEventEmitter } from "ahooks";
 import { useAgentMessages } from "../../i18n/runtime";
 
 import { useApiRequest } from "../../api/hooks/use-api-request";
@@ -42,6 +43,12 @@ import {
 } from "../hooks/use-chat/use-hitl";
 import type { AskUserQuestionAnswer } from "../lib/ask-user-question";
 import { useAiChatContext } from "./context";
+import {
+  type UserInputAnswerEvent,
+  useOptionalAiChatContextEvent,
+} from "./events";
+
+const FOCUS_HIGHLIGHT_MS = 1800;
 
 type AskQuestionViewStatus =
   | "checking"
@@ -67,6 +74,12 @@ export type ToolAwaitingInputProps = {
   onAnswer?: (answer: AskUserQuestionAnswer) => Promise<UserInputAnswerOutput>;
   selectedOptions?: string[];
   customInput?: string | null;
+  /** 会话级内存中已记录的本地回答（免疫虚拟列表滚出卸载，防止重挂后误显为已过期）。 */
+  localAnswer?: AskUserQuestionAnswer;
+  /** 跨入口共享的提交锁状态（例如底部输入框正在提交同一道提问）。 */
+  externalSubmitting?: boolean;
+  /** 定位聚焦触发序号；每次递增时滚动卡片到视口并短暂高亮。 */
+  focusNonce?: number;
 };
 
 /** 工具等待用户输入交互组件。 */
@@ -84,15 +97,31 @@ export function ToolAwaitingInput({
   onAnswer,
   selectedOptions: completedSelectedOptions,
   customInput: completedCustomInput,
+  localAnswer,
+  externalSubmitting = false,
+  focusNonce,
 }: ToolAwaitingInputProps) {
   const t = useAgentMessages("tool-awaiting-input");
   const { httpClient } = useAiChatContext();
+  const chatEvents = useOptionalAiChatContextEvent();
+  const fallbackUserInputAnswerEvent = useEventEmitter<UserInputAnswerEvent>();
+  const resolvedUserInputAnswerEvent =
+    chatEvents?.userInputAnswerEvent ?? fallbackUserInputAnswerEvent;
   const fetchUserInputStatus = useFetchUserInputStatus(httpClient);
   const { runAsync: fetchStatus } = useApiRequest(fetchUserInputStatus, {
     manual: true,
     disableErrorNotification: true,
   });
-  const hasCompletedAnswer = completedSelectedOptions !== undefined;
+  const effectiveCompletedSelectedOptions =
+    completedSelectedOptions ?? localAnswer?.selectedOptions;
+  const effectiveCompletedCustomInput =
+    completedSelectedOptions !== undefined
+      ? completedCustomInput
+      : localAnswer?.customInput;
+  const hasCompletedAnswer = effectiveCompletedSelectedOptions !== undefined;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const lastFocusNonceRef = useRef<number | undefined>(undefined);
+  const [highlighted, setHighlighted] = useState(false);
   const fetchStatusRef = useRef(fetchStatus);
   const onAnswerRef = useRef(onAnswer);
   const submittingRef = useRef(false);
@@ -112,10 +141,10 @@ export function ToolAwaitingInput({
   const [currentMultiple, setCurrentMultiple] = useState(multiple);
   const selectionModeLabel = currentMultiple ? t.multipleChoice : t.singleChoice;
   const [answeredSelectedOptions, setAnsweredSelectedOptions] = useState(
-    completedSelectedOptions ?? [],
+    effectiveCompletedSelectedOptions ?? [],
   );
   const [answeredCustomInput, setAnsweredCustomInput] = useState(
-    completedCustomInput?.trim() ?? "",
+    effectiveCompletedCustomInput?.trim() ?? "",
   );
 
   useEffect(() => {
@@ -130,8 +159,8 @@ export function ToolAwaitingInput({
 
     if (hasCompletedAnswer) {
       answeredRef.current = true;
-      setAnsweredSelectedOptions(completedSelectedOptions ?? []);
-      setAnsweredCustomInput(completedCustomInput?.trim() ?? "");
+      setAnsweredSelectedOptions(effectiveCompletedSelectedOptions ?? []);
+      setAnsweredCustomInput(effectiveCompletedCustomInput?.trim() ?? "");
       setViewStatus("answered");
       return;
     }
@@ -170,9 +199,9 @@ export function ToolAwaitingInput({
       setViewStatus("failed");
     }
   }, [
-    completedCustomInput,
-    completedSelectedOptions,
     conversationId,
+    effectiveCompletedCustomInput,
+    effectiveCompletedSelectedOptions,
     hasCompletedAnswer,
     interrupted,
     messageId,
@@ -186,6 +215,43 @@ export function ToolAwaitingInput({
     };
   }, [applyStatus]);
 
+  // 底部输入框提交回答成功后，实时将提问卡片切换为已回答态并回显结果。
+  resolvedUserInputAnswerEvent.useSubscription((event) => {
+    if (event.questionId !== questionId) return;
+    if (
+      conversationId &&
+      event.conversationId &&
+      event.conversationId !== conversationId
+    ) {
+      return;
+    }
+    if (messageId && event.messageId && event.messageId !== messageId) return;
+    answeredRef.current = true;
+    statusCheckIdRef.current += 1;
+    setAnsweredSelectedOptions(event.selectedOptions ?? []);
+    setAnsweredCustomInput(event.customInput?.trim() ?? "");
+    setViewStatus("answered");
+  });
+
+  // 响应底部提问贴片的「定位到提问」操作：滚动卡片至视口并短暂高亮。
+  useEffect(() => {
+    if (focusNonce === undefined || focusNonce === lastFocusNonceRef.current) {
+      return;
+    }
+    lastFocusNonceRef.current = focusNonce;
+    const frame = window.requestAnimationFrame(() => {
+      rootRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    setHighlighted(true);
+    const timer = window.setTimeout(() => {
+      setHighlighted(false);
+    }, FOCUS_HIGHLIGHT_MS);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+    };
+  }, [focusNonce]);
+
   const handleAnswer = useCallback(
     async (answer: AskUserQuestionAnswer) => {
       const submitAnswer = onAnswerRef.current;
@@ -193,7 +259,8 @@ export function ToolAwaitingInput({
         !submitAnswer ||
         !conversationId ||
         !messageId ||
-        submittingRef.current
+        submittingRef.current ||
+        externalSubmitting
       )
         return;
       submittingRef.current = true;
@@ -223,128 +290,175 @@ export function ToolAwaitingInput({
         submittingRef.current = false;
       }
     },
-    [applyStatus, conversationId, messageId, t.submitFailed, t.unavailable],
+    [
+      applyStatus,
+      conversationId,
+      externalSubmitting,
+      messageId,
+      t.submitFailed,
+      t.unavailable,
+    ],
   );
+
+  const highlightClassName = highlighted ? "ring-2 ring-primary/50" : undefined;
 
   if (viewStatus === "answered") {
     return (
-      <Alert className="not-prose flex w-full min-w-0 max-w-full flex-col gap-2">
-        <QuestionHeading
-          question={currentQuestion}
-          questionDetails={currentQuestionDetails}
-          selectionModeLabel={selectionModeLabel}
-        />
-        <ReadonlyQuestionOptions
-          options={options}
-          selectedOptions={answeredSelectedOptions}
-          recommendedLabel={t.recommended}
-        />
-        {answeredCustomInput && (
-          <div className="flex items-center gap-2 rounded-md border border-success/40 bg-muted px-3 py-2 text-sm">
-            <CheckCircleIcon className="size-4 shrink-0 text-success" />
-            <span className="min-w-0 whitespace-pre-wrap break-words">
-              {answeredCustomInput}
-            </span>
-          </div>
-        )}
-      </Alert>
+      <div ref={rootRef} className="w-full min-w-0 max-w-full">
+        <Alert
+          className={cn(
+            "not-prose flex w-full min-w-0 max-w-full flex-col gap-2 transition-shadow",
+            highlightClassName,
+          )}
+        >
+          <QuestionHeading
+            question={currentQuestion}
+            questionDetails={currentQuestionDetails}
+            selectionModeLabel={selectionModeLabel}
+          />
+          <ReadonlyQuestionOptions
+            options={options}
+            selectedOptions={answeredSelectedOptions}
+            recommendedLabel={t.recommended}
+          />
+          {answeredCustomInput && (
+            <div className="flex items-center gap-2 rounded-md border border-success/40 bg-muted px-3 py-2 text-sm">
+              <CheckCircleIcon className="size-4 shrink-0 text-success" />
+              <span className="min-w-0 whitespace-pre-wrap break-words">
+                {answeredCustomInput}
+              </span>
+            </div>
+          )}
+        </Alert>
+      </div>
     );
   }
 
   if (viewStatus === "interrupted") {
     return (
-      <Alert className="not-prose flex w-full min-w-0 max-w-full flex-col gap-2">
-        <QuestionHeading
-          question={currentQuestion}
-          questionDetails={currentQuestionDetails}
-          selectionModeLabel={selectionModeLabel}
-        />
-        <ReadonlyQuestionOptions
-          options={options}
-          selectedOptions={[]}
-          recommendedLabel={t.recommended}
-        />
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <PauseIcon className="size-4 shrink-0" />
-          <span>{t.interrupted}</span>
-        </div>
-      </Alert>
+      <div ref={rootRef} className="w-full min-w-0 max-w-full">
+        <Alert
+          className={cn(
+            "not-prose flex w-full min-w-0 max-w-full flex-col gap-2 transition-shadow",
+            highlightClassName,
+          )}
+        >
+          <QuestionHeading
+            question={currentQuestion}
+            questionDetails={currentQuestionDetails}
+            selectionModeLabel={selectionModeLabel}
+          />
+          <ReadonlyQuestionOptions
+            options={options}
+            selectedOptions={[]}
+            recommendedLabel={t.recommended}
+          />
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <PauseIcon className="size-4 shrink-0" />
+            <span>{t.interrupted}</span>
+          </div>
+        </Alert>
+      </div>
     );
   }
 
   if (viewStatus === "checking") {
     return (
-      <Alert className="not-prose flex w-full min-w-0 max-w-full flex-col gap-2">
-        <QuestionHeading
-          question={currentQuestion}
-          questionDetails={currentQuestionDetails}
-          selectionModeLabel={selectionModeLabel}
-        />
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" />
-          <span>{t.checkingStatus}</span>
-        </div>
-      </Alert>
+      <div ref={rootRef} className="w-full min-w-0 max-w-full">
+        <Alert
+          className={cn(
+            "not-prose flex w-full min-w-0 max-w-full flex-col gap-2 transition-shadow",
+            highlightClassName,
+          )}
+        >
+          <QuestionHeading
+            question={currentQuestion}
+            questionDetails={currentQuestionDetails}
+            selectionModeLabel={selectionModeLabel}
+          />
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="size-4 animate-spin" />
+            <span>{t.checkingStatus}</span>
+          </div>
+        </Alert>
+      </div>
     );
   }
 
   if (viewStatus === "expired") {
     return (
-      <Alert className="not-prose flex w-full min-w-0 max-w-full flex-col gap-2">
-        <QuestionHeading
-          question={currentQuestion}
-          questionDetails={currentQuestionDetails}
-          selectionModeLabel={selectionModeLabel}
-        />
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <ClockIcon className="size-4 shrink-0" />
-          <span>{t.unavailable}</span>
-        </div>
-      </Alert>
+      <div ref={rootRef} className="w-full min-w-0 max-w-full">
+        <Alert
+          className={cn(
+            "not-prose flex w-full min-w-0 max-w-full flex-col gap-2 transition-shadow",
+            highlightClassName,
+          )}
+        >
+          <QuestionHeading
+            question={currentQuestion}
+            questionDetails={currentQuestionDetails}
+            selectionModeLabel={selectionModeLabel}
+          />
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <ClockIcon className="size-4 shrink-0" />
+            <span>{t.unavailable}</span>
+          </div>
+        </Alert>
+      </div>
     );
   }
 
   if (viewStatus === "failed") {
     return (
-      <Alert className="not-prose flex w-full min-w-0 max-w-full flex-col gap-2">
-        <QuestionHeading
-          question={currentQuestion}
-          questionDetails={currentQuestionDetails}
-          selectionModeLabel={selectionModeLabel}
-        />
-        <div className="flex items-center gap-2 text-sm text-destructive">
-          <TriangleAlertIcon className="size-4 shrink-0" />
-          <span>{t.statusFailed}</span>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="w-fit"
-          onClick={() => void applyStatus()}
+      <div ref={rootRef} className="w-full min-w-0 max-w-full">
+        <Alert
+          className={cn(
+            "not-prose flex w-full min-w-0 max-w-full flex-col gap-2 transition-shadow",
+            highlightClassName,
+          )}
         >
-          {t.retryStatus}
-        </Button>
-      </Alert>
+          <QuestionHeading
+            question={currentQuestion}
+            questionDetails={currentQuestionDetails}
+            selectionModeLabel={selectionModeLabel}
+          />
+          <div className="flex items-center gap-2 text-sm text-destructive">
+            <TriangleAlertIcon className="size-4 shrink-0" />
+            <span>{t.statusFailed}</span>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-fit"
+            onClick={() => void applyStatus()}
+          >
+            {t.retryStatus}
+          </Button>
+        </Alert>
+      </div>
     );
   }
 
   return (
-    <Ask
-      question={currentQuestion}
-      questionDetails={currentQuestionDetails}
-      options={currentOptions}
-      multiple={currentMultiple}
-      serverNow={serverNow}
-      timeoutSeconds={timeoutSeconds}
-      onAnswer={handleAnswer}
-      loading={viewStatus === "submitting"}
-    >
-      <AskTitle />
-      <AskDetails />
-      <AskOptions />
-      <AskFooter />
-    </Ask>
+    <div ref={rootRef} className="w-full min-w-0 max-w-full">
+      <Ask
+        className={cn("transition-shadow", highlightClassName)}
+        question={currentQuestion}
+        questionDetails={currentQuestionDetails}
+        options={currentOptions}
+        multiple={currentMultiple}
+        serverNow={serverNow}
+        timeoutSeconds={timeoutSeconds}
+        onAnswer={handleAnswer}
+        loading={viewStatus === "submitting" || externalSubmitting}
+      >
+        <AskTitle />
+        <AskDetails />
+        <AskOptions />
+        <AskFooter />
+      </Ask>
+    </div>
   );
 }
 

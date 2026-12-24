@@ -21,6 +21,8 @@ export interface PendingPlanApprovalInfo {
   toolId?: string;
   serverNow?: Date | string;
   approvalTimeoutAt?: Date | string;
+  /** 立即向服务端复核当前待审批计划状态（用于 409 自愈，不等 1s 轮询周期）。 */
+  refresh?: () => void;
 }
 
 /** 仅检查活跃消息中的待审批计划，返回定位、提交与倒计时所需的完整上下文。 */
@@ -104,6 +106,12 @@ export function usePendingPlanApproval({
       data?.pending,
   );
 
+  const refresh = useCallback(() => {
+    if (conversationId && messageId) {
+      run(conversationId, messageId);
+    }
+  }, [conversationId, messageId, run]);
+
   return useMemo<PendingPlanApprovalInfo>(
     () =>
       pending && target
@@ -113,8 +121,9 @@ export function usePendingPlanApproval({
             toolId: target.toolId,
             serverNow: target.serverNow,
             approvalTimeoutAt: target.approvalTimeoutAt,
+            refresh,
           }
-        : { pending: false },
-    [pending, target],
+        : { pending: false, refresh },
+    [pending, refresh, target],
   );
 }

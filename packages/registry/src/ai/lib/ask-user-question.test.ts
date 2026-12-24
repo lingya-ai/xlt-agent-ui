@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildAskUserQuestionAnswer,
+  buildAskUserQuestionAnswerFromChatInput,
   getRecommendedOptions,
   isValidAskUserQuestionAnswer,
   isValidSelectedOptions,
@@ -91,5 +92,54 @@ describe("ask user question selection", () => {
         true,
       ),
     ).toBe(false);
+  });
+
+  it("底部聊天框输入精确或折叠空白唯一匹配候选项时映射为预设选项，否则映射为自定义输入", () => {
+    const richOptions = [
+      { text: "选项 A：按待推列求和", recommended: true },
+      { text: "选项 B：按原需求列统计", recommended: false },
+    ];
+
+    expect(
+      buildAskUserQuestionAnswerFromChatInput(
+        "  选项 A：按待推列求和 \n",
+        richOptions,
+      ),
+    ).toEqual({
+      selectedOptions: ["选项 A：按待推列求和"],
+      customInput: null,
+    });
+
+    expect(
+      buildAskUserQuestionAnswerFromChatInput(
+        "选项   B：按原需求列统计",
+        richOptions,
+      ),
+    ).toEqual({
+      selectedOptions: ["选项 B：按原需求列统计"],
+      customInput: null,
+    });
+
+    expect(
+      buildAskUserQuestionAnswerFromChatInput("只导入上海和南京门店", richOptions),
+    ).toEqual({
+      selectedOptions: [],
+      customInput: "只导入上海和南京门店",
+    });
+
+    expect(
+      buildAskUserQuestionAnswerFromChatInput("   \n ", richOptions),
+    ).toEqual({
+      selectedOptions: [],
+      customInput: null,
+    });
+
+    // 多个候选项在空白折叠后冲突时，不猜测选项，安全降级为 customInput
+    expect(
+      buildAskUserQuestionAnswerFromChatInput("a b", ["a  b", "a   b"]),
+    ).toEqual({
+      selectedOptions: [],
+      customInput: "a b",
+    });
   });
 });

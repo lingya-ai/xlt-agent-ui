@@ -57,8 +57,10 @@ import { isTerminalMessageStatus } from "../hooks/use-chat/conversation-message-
 import { describeExecution } from "../hooks/use-chat/conversation-execution-type";
 import type { ConversationExecutionContext } from "../hooks/use-chat/conversation-execution-type";
 import {
+  type AiChatEndEvent,
   AiChatEventTypeEnum,
   CompactorWarningLevelEnum,
+  KnowledgeCitationValidationStatusEnum,
   type AiChatUserSteerEvent,
 } from "../hooks/use-chat/schema";
 import type { AssistantChatMessage, ChatItem } from "../hooks/use-chat/types";
@@ -76,6 +78,7 @@ import { ExecutionOriginNotice } from "./execution-origin-notice";
 import {
   AiChatContextEventProvider,
   type ScrollToPlanApprovalEvent,
+  type ScrollToUserInputEvent,
   useAiChatContextEvent,
   useAiChatContextEventValue,
   useOptionalAiChatContextEvent,
@@ -92,6 +95,7 @@ import {
   type MessageDisclosureState,
 } from "./use-message-disclosure-state";
 import type { PlanApprovalStateView } from "./use-plan-approval-state";
+import type { UserInputStateView } from "./use-user-input-state";
 import { TurnExecutionStats } from "./turn-execution-stats";
 import { UserMessageAttachments } from "./user-message-attachments";
 import { UserMessageImageIntents } from "./image-editor/user-message-image-intents";
@@ -133,6 +137,9 @@ export type AgentsChatMessageProps = {
 
   /** 会话级计划审批提交锁与本地决策回显状态 */
   planApprovalState?: PlanApprovalStateView;
+
+  /** 会话级工具提问提交锁与本地已回答回显状态 */
+  userInputState?: UserInputStateView;
 
   /** 是否还有更早的消息可加载 */
   hasOlderMessages?: boolean;
@@ -285,6 +292,7 @@ function AgentsChatMessageContent({
   onUserInputAnswer,
   onPlanApproval,
   planApprovalState,
+  userInputState,
   hasOlderMessages,
   isLoadingOlder,
   onLoadOlderMessages,
@@ -309,15 +317,28 @@ function AgentsChatMessageContent({
     scrollRootRef,
   );
 
-  const { scrollToPlanApprovalEvent, messageLoadRequestEvent } =
-    useAiChatContextEvent();
+  const {
+    scrollToPlanApprovalEvent,
+    scrollToUserInputEvent,
+    messageLoadRequestEvent,
+  } = useAiChatContextEvent();
   const fallbackScrollToPlanEvent = useEventEmitter<ScrollToPlanApprovalEvent>();
   const resolvedScrollToPlanEvent =
     scrollToPlanApprovalEvent ?? fallbackScrollToPlanEvent;
+  const fallbackScrollToUserInputEvent =
+    useEventEmitter<ScrollToUserInputEvent>();
+  const resolvedScrollToUserInputEvent =
+    scrollToUserInputEvent ?? fallbackScrollToUserInputEvent;
   const focusNonceRef = useRef(0);
   const [focusedPlanTarget, setFocusedPlanTarget] = useState<{
     messageId: string;
     toolId?: string;
+    nonce: number;
+  } | null>(null);
+  const [focusedUserInputTarget, setFocusedUserInputTarget] = useState<{
+    messageId: string;
+    toolId?: string;
+    questionId?: string;
     nonce: number;
   } | null>(null);
   const [scrollToMessageRequest, setScrollToMessageRequest] = useState<{
@@ -351,6 +372,33 @@ function AgentsChatMessageContent({
     });
   });
 
+  resolvedScrollToUserInputEvent.useSubscription((event) => {
+    if (
+      event.conversationId &&
+      conversationId &&
+      event.conversationId !== conversationId
+    ) {
+      return;
+    }
+    focusNonceRef.current += 1;
+    const nonce = focusNonceRef.current;
+    if (event.toolId) {
+      disclosure.set(
+        event.messageId,
+        DisclosureScope.Tool,
+        event.toolId,
+        true,
+      );
+    }
+    setScrollToMessageRequest({ messageId: event.messageId, nonce });
+    setFocusedUserInputTarget({
+      messageId: event.messageId,
+      toolId: event.toolId,
+      questionId: event.questionId,
+      nonce,
+    });
+  });
+
   const handleLoadMessageEvents = useCallback(
     (messageIds: string[]) => {
       if (!conversationId) return;
@@ -378,6 +426,16 @@ function AgentsChatMessageContent({
               }
             : undefined
         }
+        userInputState={userInputState}
+        focusedUserInputTool={
+          focusedUserInputTarget && focusedUserInputTarget.messageId === item.id
+            ? {
+                toolId: focusedUserInputTarget.toolId,
+                questionId: focusedUserInputTarget.questionId,
+                nonce: focusedUserInputTarget.nonce,
+              }
+            : undefined
+        }
         showWorkingIndicator={showWorkingIndicator}
         disclosure={disclosure}
         formatMessageTime={resolvedFormatMessageTime}
@@ -399,6 +457,8 @@ function AgentsChatMessageContent({
       onPlanApproval,
       planApprovalState,
       focusedPlanTarget,
+      userInputState,
+      focusedUserInputTarget,
       onUserInputAnswer,
       showWorkingIndicator,
       resolvedFormatMessageTime,
@@ -455,6 +515,8 @@ const ChatMessageRow = memo(function ChatMessageRow({
   onPlanApproval,
   planApprovalState,
   focusedPlanTool,
+  userInputState,
+  focusedUserInputTool,
   showWorkingIndicator,
   disclosure,
   onCancelQueuedMessage,
@@ -477,6 +539,8 @@ const ChatMessageRow = memo(function ChatMessageRow({
   ) => PlanApprovalHandlerResult;
   planApprovalState?: PlanApprovalStateView;
   focusedPlanTool?: { toolId?: string; nonce: number };
+  userInputState?: UserInputStateView;
+  focusedUserInputTool?: { toolId?: string; questionId?: string; nonce: number };
   showWorkingIndicator: boolean;
   disclosure: MessageDisclosureState;
   onCancelQueuedMessage?: (messageId: string) => Promise<void>;
@@ -550,6 +614,8 @@ const ChatMessageRow = memo(function ChatMessageRow({
         return t.notRunning;
       case AgentMessageSteerFailure.NOT_STEERABLE:
         return t.steerNotSteerable;
+      case AgentMessageSteerFailure.AWAITING_USER_ACTION:
+        return t.steerAwaitingUserAction;
       default:
         return t.steerFailed;
     }
@@ -562,8 +628,15 @@ const ChatMessageRow = memo(function ChatMessageRow({
     try {
       await onSteerQueuedMessage(id);
     } catch (error) {
-      console.error("插入排队消息失败", error);
-      toast.error(steerFailureMessage(error));
+      if (
+        resolveAgentMessageSteerFailure(error) ===
+        AgentMessageSteerFailure.AWAITING_USER_ACTION
+      ) {
+        toast.warning(steerFailureMessage(error));
+      } else {
+        console.error("插入排队消息失败", error);
+        toast.error(steerFailureMessage(error));
+      }
     } finally {
       setSteeringQueue(false);
     }
@@ -732,6 +805,8 @@ const ChatMessageRow = memo(function ChatMessageRow({
             onPlanApproval={onPlanApproval}
             planApprovalState={planApprovalState}
             focusedPlanTool={focusedPlanTool}
+            userInputState={userInputState}
+            focusedUserInputTool={focusedUserInputTool}
             chatItem={item}
             disclosure={disclosure}
             formatMessageTime={formatMessageTime}
@@ -1014,6 +1089,8 @@ function AssistantMessageBlock({
   onPlanApproval,
   planApprovalState,
   focusedPlanTool,
+  userInputState,
+  focusedUserInputTool,
   footer,
   statsActions,
   chatItem,
@@ -1034,6 +1111,8 @@ function AssistantMessageBlock({
   ) => PlanApprovalHandlerResult;
   planApprovalState?: PlanApprovalStateView;
   focusedPlanTool?: { toolId?: string; nonce: number };
+  userInputState?: UserInputStateView;
+  focusedUserInputTool?: { toolId?: string; questionId?: string; nonce: number };
   footer?: React.ReactNode;
   statsActions?: React.ReactNode;
   chatItem: ChatItem;
@@ -1057,10 +1136,22 @@ function AssistantMessageBlock({
     setCitationSheetOpen(true);
   };
 
+  const endEvent = [...assistant]
+    .reverse()
+    .find(
+      (event): event is AiChatEndEvent =>
+        !("rawJson" in event) && event.type === AiChatEventTypeEnum.End,
+    );
+  const isStreaming =
+    !endEvent &&
+    (chatItem.loading || status === ConversationMessageStatus.PENDING) &&
+    (status === undefined || !isTerminalMessageStatus(status));
+
   const citationValue = useCitationData(
     assistant,
     fetchMetadata,
     openCitationSheet,
+    { isStreaming },
   );
   const assistantText = projection.items
     .flatMap((item) =>
@@ -1077,9 +1168,12 @@ function AssistantMessageBlock({
   const showInterruptIndicator =
     status === ConversationMessageStatus.INTERRUPTED &&
     !hasManualInterruptEvent;
-  const endEvent = [...assistant]
-    .reverse()
-    .find((event): event is import("@lingya-ai/agents-sdk/browser").AiChatEndBriefEvent => !("rawJson" in event) && event.type === AiChatEventTypeEnum.End);
+  const sanitizedCitationCount =
+    endEvent?.citationValidationStatus ===
+      KnowledgeCitationValidationStatusEnum.SANITIZED &&
+    (endEvent.invalidCitationCount ?? 0) > 0
+      ? endEvent.invalidCitationCount
+      : null;
   const executionStats = (
     <TurnExecutionStats
       item={chatItem}
@@ -1095,12 +1189,7 @@ function AssistantMessageBlock({
       <Message from="assistant" className="gap-3">
         <AssistantTurnProcess
           projection={projection}
-          executing={
-            !endEvent &&
-            (chatItem.loading ||
-              status === ConversationMessageStatus.PENDING) &&
-            (status === undefined || !isTerminalMessageStatus(status))
-          }
+          executing={isStreaming}
           messageId={messageId}
           disclosure={disclosure}
           toolProps={{
@@ -1111,6 +1200,8 @@ function AssistantMessageBlock({
             onPlanApproval,
             planApprovalState,
             focusedPlanTool,
+            userInputState,
+            focusedUserInputTool,
           }}
           renderStandalone={(event) => (
             <AssistantMessageContent
@@ -1157,6 +1248,13 @@ function AssistantMessageBlock({
           </div>
         )}
         {!endEvent && executionStats}
+        {sanitizedCitationCount != null && (
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span>
+              {t.sanitizedCitationsAudit({ count: sanitizedCitationCount })}
+            </span>
+          </div>
+        )}
         {footer}
       </Message>
       <KnowledgeCitationSheet

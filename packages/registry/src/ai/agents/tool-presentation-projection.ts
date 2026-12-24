@@ -109,6 +109,13 @@ const FAILED_TOOL_STATES: ReadonlySet<string> = new Set<string>([
   ToolCallStatusEnum.Interrupted,
 ]);
 
+/** 工具仍处于可等待用户回答的非终态集合，排除超时/中断/失败等终态以免误锁输入框或空转轮询。 */
+const AWAITING_USER_INPUT_ACTIVE_STATES: ReadonlySet<string> = new Set<string>([
+  ToolCallStatusEnum.Pending,
+  ToolCallStatusEnum.Running,
+  ToolCallStatusEnum.AwaitingApproval,
+]);
+
 /**
  * 将一个连续工具事件段集中派生为工具详情、关键结果和待处理状态。
  * 这里是工具状态的唯一识别入口，渲染组件不再重复调用 deriveToolStates()。
@@ -184,7 +191,8 @@ export function buildToolSegmentProjection(
     const attention: ToolAttention = {
       awaitingUserInput:
         derived.awaitingInput !== undefined &&
-        derived.askUserSelectedOptions === undefined,
+        derived.askUserSelectedOptions === undefined &&
+        AWAITING_USER_INPUT_ACTIVE_STATES.has(derived.state),
       awaitingPlanApproval:
         derived.planApproval !== undefined &&
         derived.state === ToolCallStatusEnum.AwaitingApproval,

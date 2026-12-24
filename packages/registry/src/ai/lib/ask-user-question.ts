@@ -82,3 +82,44 @@ export function isValidSelectedOptions(
     return false;
   return multiple || ordered.length === 1;
 }
+
+function getOptionText(option: AskUserQuestionOption | string): string {
+  return typeof option === "string" ? option : option.text;
+}
+
+function collapseWhitespace(value: string): string {
+  return value.trim().replace(/\s+/g, " ");
+}
+
+/**
+ * 将底部聊天框输入的纯文本映射为标准 `AskUserQuestionAnswer`：
+ * - 与唯一候选项精确匹配（允许首尾空白或空白折叠容错）时，按预设选项提交；
+ * - 否则按自由文本 `customInput` 提交。
+ * 返回值始终满足预设选项与自定义输入互斥的协议约束。
+ */
+export function buildAskUserQuestionAnswerFromChatInput(
+  text: string,
+  options: readonly (AskUserQuestionOption | string)[],
+): AskUserQuestionAnswer {
+  const trimmed = text.trim();
+  if (!trimmed) {
+    return { selectedOptions: [], customInput: null };
+  }
+
+  for (const option of options) {
+    const optionText = getOptionText(option);
+    if (optionText.trim() === trimmed) {
+      return { selectedOptions: [optionText], customInput: null };
+    }
+  }
+
+  const normalizedInput = collapseWhitespace(trimmed);
+  const collapsedMatches = options
+    .map(getOptionText)
+    .filter((optionText) => collapseWhitespace(optionText) === normalizedInput);
+  if (collapsedMatches.length === 1 && collapsedMatches[0] !== undefined) {
+    return { selectedOptions: [collapsedMatches[0]], customInput: null };
+  }
+
+  return { selectedOptions: [], customInput: trimmed };
+}

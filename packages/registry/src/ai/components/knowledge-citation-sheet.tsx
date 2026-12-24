@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
+  ArchiveIcon,
   BookOpenTextIcon,
   FileTextIcon,
   LightbulbIcon,
@@ -29,7 +30,10 @@ import {
   citationKeyToReference,
   useCitationContext,
 } from "../hooks/use-chat/citation-context";
-import { KnowledgeCitationType } from "../hooks/use-chat/schema";
+import {
+  type KnowledgeCitationDetail,
+  KnowledgeCitationType,
+} from "../hooks/use-chat/schema";
 
 export interface KnowledgeCitationSheetProps {
   open: boolean;
@@ -96,23 +100,55 @@ function CitationReferenceCard({
   citationKey,
   number,
   metadata,
+  citation,
+  fetchCompleted,
   active,
 }: {
   citationKey: CitationKey;
   number: number;
   metadata?: CitationMetadata;
+  citation?: KnowledgeCitationDetail;
+  fetchCompleted: boolean;
   active: boolean;
 }): React.ReactElement {
   const t = useAgentMessages("knowledge-citation-sheet");
   const [typeValue] = citationKey.split(":");
   const type = typeValue!.toUpperCase() as KnowledgeCitationType;
   const Icon = TYPE_ICON[type];
+
+  const isLegacyCommunity = type === KnowledgeCitationType.COMMUNITY;
+  const isArchivedTombstone =
+    isLegacyCommunity ||
+    metadata?.tombstone === true ||
+    metadata?.deleted === true ||
+    (fetchCompleted && !metadata);
+  // 来源知识库已软删除时后端返回 sourceDeleted 墓碑元数据。
+  const isSourceDeleted = !isArchivedTombstone && metadata?.sourceDeleted === true;
+  const isTombstoneCard = isArchivedTombstone || isSourceDeleted;
+
+  const chunkCitation =
+    citation?.type === KnowledgeCitationType.CHUNK ? citation : undefined;
+  const documentName =
+    type === KnowledgeCitationType.CHUNK
+      ? (metadata?.documentName ?? chunkCitation?.documentName ?? null)
+      : null;
+  const headingPath =
+    type === KnowledgeCitationType.CHUNK
+      ? (metadata?.headingPath ?? chunkCitation?.headingPath ?? null)
+      : null;
+  const multiHop =
+    type === KnowledgeCitationType.CHUNK
+      ? (metadata?.hop ?? chunkCitation?.hop ?? null)
+      : null;
+  const triggerTerm =
+    type === KnowledgeCitationType.CHUNK
+      ? (metadata?.triggerTerm ?? chunkCitation?.triggerTerm ?? null)
+      : null;
+
   const showTitle =
     type !== KnowledgeCitationType.CHUNK &&
     type !== KnowledgeCitationType.CLAIM;
-  // 来源已删除时后端只返回墓碑元数据，不再展示标题与任何原文片段。
-  const sourceDeleted = metadata?.sourceDeleted === true;
-  const showMetadataTitle = showTitle && !sourceDeleted;
+  const showMetadataTitle = showTitle && !isTombstoneCard;
 
   return (
     <article
@@ -120,7 +156,7 @@ function CitationReferenceCard({
       className={cn(
         "rounded-lg border bg-background p-4 transition-colors",
         active ? "border-primary bg-muted" : "border-border",
-        sourceDeleted && "border-dashed",
+        isTombstoneCard && "border-dashed bg-muted/30",
       )}
     >
       <div className="flex items-start gap-3">
@@ -136,15 +172,37 @@ function CitationReferenceCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">
-              <Icon aria-hidden="true" className="size-3.5" />
+              {isArchivedTombstone ? (
+                <ArchiveIcon aria-hidden="true" className="size-3.5" />
+              ) : (
+                <Icon aria-hidden="true" className="size-3.5" />
+              )}
               <CitationTypeLabel type={type} />
             </span>
-            {sourceDeleted && (
+            {isArchivedTombstone && (
+              <Badge
+                variant="outline"
+                className="border-dashed text-muted-foreground"
+              >
+                {t.tombstoneLabel}
+              </Badge>
+            )}
+            {isSourceDeleted && (
               <Badge
                 variant="outline"
                 className="border-dashed text-muted-foreground"
               >
                 {t.sourceDeletedLabel}
+              </Badge>
+            )}
+            {!isTombstoneCard && multiHop != null && (
+              <Badge variant="secondary" className="text-xs">
+                {t.multiHopLabel({ hop: multiHop })}
+              </Badge>
+            )}
+            {!isTombstoneCard && triggerTerm && (
+              <Badge variant="outline" className="text-xs">
+                {triggerTerm}
               </Badge>
             )}
             {active && (
@@ -153,20 +211,41 @@ function CitationReferenceCard({
               </Badge>
             )}
           </div>
+
+          {!isTombstoneCard && (documentName || headingPath) && (
+            <div className="mt-2 space-y-0.5">
+              {documentName && (
+                <div className="break-words text-sm font-medium text-foreground">
+                  {documentName}
+                </div>
+              )}
+              {headingPath && (
+                <div className="break-words text-xs text-muted-foreground">
+                  {headingPath}
+                </div>
+              )}
+            </div>
+          )}
+
           {showMetadataTitle && (
             <h3 className="mt-2 break-words text-sm font-semibold leading-5 text-foreground">
               {metadata?.title || t.fallbackTitle({ number })}
             </h3>
           )}
+
           <p
             className={cn(
               "whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground",
-              showMetadataTitle ? "mt-1.5" : "mt-2",
+              showMetadataTitle || (!isTombstoneCard && (documentName || headingPath))
+                ? "mt-1.5"
+                : "mt-2",
             )}
           >
-            {sourceDeleted
-              ? t.sourceDeletedDescription
-              : metadata?.description || t.detailUnavailable}
+            {isArchivedTombstone
+              ? t.tombstoneDescription
+              : isSourceDeleted
+                ? t.sourceDeletedDescription
+                : metadata?.description || t.detailUnavailable}
           </p>
         </div>
       </div>
@@ -180,14 +259,18 @@ function CitationSection({
   active,
   allKeys,
   metadataMap,
+  citationMap,
   citationNumberMap,
+  fetchCompleted,
 }: {
   title: React.ReactNode;
   keys: CitationKey[];
   active: boolean;
   allKeys: CitationKey[];
   metadataMap: Map<CitationKey, CitationMetadata>;
+  citationMap: Map<CitationKey, KnowledgeCitationDetail>;
   citationNumberMap: Map<CitationKey, number>;
+  fetchCompleted: boolean;
 }): React.ReactElement | null {
   if (keys.length === 0) {
     return null;
@@ -204,6 +287,8 @@ function CitationSection({
           citationKey={key}
           number={citationNumberMap.get(key) ?? allKeys.indexOf(key) + 1}
           metadata={metadataMap.get(key)}
+          citation={citationMap.get(key)}
+          fetchCompleted={fetchCompleted}
           active={active}
         />
       ))}
@@ -222,11 +307,13 @@ export function KnowledgeCitationSheet({
   onOpenChange,
 }: KnowledgeCitationSheetProps): React.ReactElement {
   const t = useAgentMessages("knowledge-citation-sheet");
-  const { citationNumberMap, fetchMetadata } = useCitationContext();
+  const { citationMap, citationNumberMap, fetchMetadata } =
+    useCitationContext();
   const [metadataMap, setMetadataMap] = useState<
     Map<CitationKey, CitationMetadata>
   >(new Map());
   const [loading, setLoading] = useState(false);
+  const [fetchCompleted, setFetchCompleted] = useState(false);
 
   const allKeys = Array.from(
     new Set([...citationNumberMap.keys(), ...activeKeys]),
@@ -244,11 +331,13 @@ export function KnowledgeCitationSheet({
     if (keys.length === 0) {
       setMetadataMap(new Map());
       setLoading(false);
+      setFetchCompleted(true);
       return;
     }
 
     let cancelled = false;
     setLoading(true);
+    setFetchCompleted(false);
 
     const loadMetadata = async () => {
       try {
@@ -269,12 +358,13 @@ export function KnowledgeCitationSheet({
         setMetadataMap(nextMetadataMap);
       } catch {
         if (!cancelled) {
-          // 保留引用编号与类型，单条详情降级为“暂不可用”。
+          // 404 或元数据缺失时静默降级为墓碑占位卡片，不崩溃也不弹错误提示。
           setMetadataMap(new Map());
         }
       } finally {
         if (!cancelled) {
           setLoading(false);
+          setFetchCompleted(true);
         }
       }
     };
@@ -332,7 +422,9 @@ export function KnowledgeCitationSheet({
                   active
                   allKeys={allKeys}
                   metadataMap={metadataMap}
+                  citationMap={citationMap}
                   citationNumberMap={citationNumberMap}
+                  fetchCompleted={fetchCompleted}
                 />
                 <CitationSection
                   title={t.otherSection}
@@ -340,7 +432,9 @@ export function KnowledgeCitationSheet({
                   active={false}
                   allKeys={allKeys}
                   metadataMap={metadataMap}
+                  citationMap={citationMap}
                   citationNumberMap={citationNumberMap}
+                  fetchCompleted={fetchCompleted}
                 />
               </>
             )}

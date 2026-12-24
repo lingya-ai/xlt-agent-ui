@@ -1,6 +1,6 @@
 {
   "name": "@xlt/registry",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -434,7 +434,10 @@
     "./ai/client-tools/ui-contract": "./src/ai/client-tools/ui-contract.ts",
     "./ai/client-tools/undo-stack": "./src/ai/client-tools/undo-stack.ts",
     "./ai/lib/json-patch": "./src/ai/lib/json-patch.ts",
-    "./ai/lib/thinking": "./src/ai/lib/thinking.ts"
+    "./ai/lib/thinking": "./src/ai/lib/thinking.ts",
+    "./ai/agents/use-pending-user-input": "./src/ai/agents/use-pending-user-input.ts",
+    "./ai/agents/use-user-input-state": "./src/ai/agents/use-user-input-state.ts",
+    "./ai/agents/user-input-dock": "./src/ai/agents/user-input-dock.tsx"
   },
   "peerDependencies": {
     "react": "^19.0.0",

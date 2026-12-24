@@ -31,6 +31,8 @@ export enum AgentMessageSteerFailure {
   NOT_RUNNING = "ai.agent_message_not_running",
   /** 消息已被认领、已终态或不属于普通排队。 */
   NOT_STEERABLE = "ai.agent_message_not_steerable",
+  /** 会话正在等待人类回答或计划审批，不能插入当前执行。 */
+  AWAITING_USER_ACTION = "conversation.execution.awaiting_user_action",
 }
 
 /**
@@ -77,5 +79,8 @@ export function resolveAgentMessageSteerFailure(
   const code = getApiBusinessCode(error);
   if (code === AgentMessageSteerFailure.NOT_RUNNING) return AgentMessageSteerFailure.NOT_RUNNING;
   if (code === AgentMessageSteerFailure.NOT_STEERABLE) return AgentMessageSteerFailure.NOT_STEERABLE;
+  if (code === AgentMessageSteerFailure.AWAITING_USER_ACTION) {
+    return AgentMessageSteerFailure.AWAITING_USER_ACTION;
+  }
   return null;
 }

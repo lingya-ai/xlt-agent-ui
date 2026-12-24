@@ -13,6 +13,7 @@ import type {
 } from "../hooks/use-chat/use-hitl";
 import { PlanApprovalBlock } from "./plan-approval-block";
 import type { PlanApprovalStateView } from "./use-plan-approval-state";
+import type { UserInputStateView } from "./use-user-input-state";
 import { SqlChartResult } from "./sql-chart-result";
 import { SqlQueryResult } from "./sql-query-result";
 import { SubAgentBlock } from "./sub-agent-block";
@@ -57,6 +58,10 @@ export type ToolEventsBlockProps = {
   planApprovalState?: PlanApprovalStateView;
   /** 从底部审批贴片触发的一次性计划定位聚焦目标。 */
   focusedPlanTool?: { toolId?: string; nonce: number };
+  /** 会话级工具提问提交锁与本地已回答回显状态。 */
+  userInputState?: UserInputStateView;
+  /** 从底部提问贴片触发的一次性提问定位聚焦目标。 */
+  focusedUserInputTool?: { toolId?: string; questionId?: string; nonce: number };
   /** 虚拟卸载后恢复单个工具详情的开合选择。 */
   getToolOpen?: (toolId: string) => boolean | undefined;
   onToolOpenChange?: (toolId: string, open: boolean) => void;
@@ -77,6 +82,8 @@ export function ToolEventsBlock({
   onPlanApproval,
   planApprovalState,
   focusedPlanTool,
+  userInputState,
+  focusedUserInputTool,
   getToolOpen,
   onToolOpenChange,
   getSubAgentMessagesOpen,
@@ -468,6 +475,22 @@ export function ToolEventsBlock({
                   interrupted={awaitingInputInterrupted}
                   selectedOptions={derived.askUserSelectedOptions}
                   customInput={derived.askUserCustomInput}
+                  localAnswer={userInputState?.getAnswer(
+                    awaitingInput.questionId,
+                  )}
+                  externalSubmitting={userInputState?.isSubmitting(
+                    awaitingInput.questionId,
+                  )}
+                  focusNonce={
+                    focusedUserInputTool &&
+                    ((!focusedUserInputTool.toolId &&
+                      !focusedUserInputTool.questionId) ||
+                      focusedUserInputTool.toolId === tool.toolId ||
+                      focusedUserInputTool.questionId ===
+                        awaitingInput.questionId)
+                      ? focusedUserInputTool.nonce
+                      : undefined
+                  }
                   onAnswer={
                     onUserInputAnswer && messageId
                       ? (answer) =>

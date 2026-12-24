@@ -32,7 +32,7 @@ export interface TextToImagePreviewProps {
 /**
  * 生图结果画廊与单图预览组件。
  *
- * - 1 张图沿用单卡展示，2..4 张图采用响应式双列网格画廊；
+ * - 1 张图沿用单卡展示并约束最大宽高（`sm:max-w-[30rem]`、`max-h-[min(26rem,50vh)]`），避免高清/竖图撑满对话列，点击图片可进入 `FilePreviewSheet` 查看原图；2..4 张图采用响应式双列网格画廊；
  * - 真实文件名与扩展名下载；
  * - 结合当前会话 `imageToolsetCapabilities`（及扩展快照兜底）自适应展示「引用微调」与「局部重绘 / 修改图片」按钮。
  */
@@ -200,16 +200,16 @@ function GeneratedImageTile({
           className={
             isMulti
               ? "aspect-square w-full cursor-pointer object-cover"
-              : "h-auto max-w-full cursor-pointer rounded-md"
+              : "block h-auto max-h-[min(26rem,50vh)] w-auto max-w-full cursor-pointer rounded-md object-contain sm:max-w-[30rem]"
           }
           loading="lazy"
           onClick={openSheet}
         />
-        <div className="absolute top-2 right-2 flex flex-wrap justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+        <div className="pointer-events-none absolute top-2 right-2 left-2 flex flex-wrap justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
           {canRegionEdit && (
             <button
               type="button"
-              className="flex h-7 items-center gap-1 rounded-md bg-black/65 px-2 text-xs text-white transition-colors hover:bg-black/85"
+              className="pointer-events-auto flex h-7 items-center gap-1 rounded-md bg-black/65 px-2 text-xs text-white transition-colors hover:bg-black/85"
               onClick={handleOpenEditor}
               title={
                 strategy === "PIXEL_MASK"
@@ -232,7 +232,7 @@ function GeneratedImageTile({
           {canReferenceEdit && (
             <button
               type="button"
-              className="flex h-7 items-center gap-1 rounded-md bg-black/65 px-2 text-xs text-white transition-colors hover:bg-black/85"
+              className="pointer-events-auto flex h-7 items-center gap-1 rounded-md bg-black/65 px-2 text-xs text-white transition-colors hover:bg-black/85"
               onClick={handleAppendReference}
               title={t.referenceEdit.value}
             >
@@ -242,7 +242,7 @@ function GeneratedImageTile({
           )}
           <button
             type="button"
-            className="flex size-7 items-center justify-center rounded-md bg-black/65 text-white transition-colors hover:bg-black/85"
+            className="pointer-events-auto flex size-7 items-center justify-center rounded-md bg-black/65 text-white transition-colors hover:bg-black/85"
             onClick={openSheet}
             title={t.fullscreenImage.value}
           >
@@ -250,7 +250,7 @@ function GeneratedImageTile({
           </button>
           <button
             type="button"
-            className="flex size-7 items-center justify-center rounded-md bg-black/65 text-white transition-colors hover:bg-black/85"
+            className="pointer-events-auto flex size-7 items-center justify-center rounded-md bg-black/65 text-white transition-colors hover:bg-black/85"
             onClick={handleDownload}
             title={t.downloadImage.value}
           >

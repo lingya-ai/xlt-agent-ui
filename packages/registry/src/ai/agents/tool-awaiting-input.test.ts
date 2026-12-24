@@ -16,6 +16,10 @@ import {
   ToolAwaitingInput,
   type ToolAwaitingInputProps,
 } from "./tool-awaiting-input";
+import {
+  AiChatContextEventProvider,
+  useAiChatContextEventValue,
+} from "./events";
 
 const mocks = vi.hoisted(() => ({
   fetchStatus: vi.fn(),
@@ -54,14 +58,17 @@ vi.mock("./context", () => ({
 vi.mock("../components/ask", () => ({
   Ask: ({
     onAnswer,
+    loading,
   }: {
     children?: ReactNode;
     onAnswer: (answer: AskUserQuestionAnswer) => Promise<void> | void;
+    loading?: boolean;
   }) =>
     createElement(
       "button",
       {
         type: "button",
+        disabled: Boolean(loading),
         onClick: () =>
           void onAnswer({
             selectedOptions: ["选项A：继续测试"],
@@ -258,5 +265,87 @@ describe("工具等待用户输入终态", () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByText("已中断")).toBeNull();
+  });
+
+  it("传入会话级 localAnswer 时免于重查并直接展示已回答态（免疫虚拟列表重挂）", () => {
+    render(
+      createElement(ToolAwaitingInput, {
+        ...baseProps,
+        localAnswer: {
+          selectedOptions: [],
+          customInput: "通过底部输入框提交的自定义回答",
+        },
+      }),
+    );
+
+    expect(
+      screen.getByText("通过底部输入框提交的自定义回答"),
+    ).toBeTruthy();
+    expect(mocks.fetchStatus).not.toHaveBeenCalled();
+  });
+
+  it("收到同 questionId 的 userInputAnswerEvent 后实时切换为已回答态", async () => {
+    mocks.fetchStatus.mockResolvedValue({
+      pending: true,
+      question: baseProps.question,
+      questionDetails: baseProps.questionDetails,
+      options,
+      multiple: false,
+    });
+
+    let emitAnswer: (() => void) | undefined;
+    function Harness() {
+      const eventValue = useAiChatContextEventValue("conversation-1");
+      emitAnswer = () =>
+        eventValue.userInputAnswerEvent.emit({
+          conversationId: "conversation-1",
+          messageId: "message-1",
+          questionId: "question-1",
+          selectedOptions: ["选项B：结束测试"],
+          customInput: null,
+        });
+      return createElement(
+        AiChatContextEventProvider,
+        { value: eventValue },
+        createElement(ToolAwaitingInput, baseProps),
+      );
+    }
+
+    render(createElement(Harness));
+    expect(
+      await screen.findByRole("button", { name: "提交测试答案" }),
+    ).toBeTruthy();
+
+    act(() => {
+      emitAnswer?.();
+    });
+
+    expect(screen.queryByRole("button", { name: "提交测试答案" })).toBeNull();
+    expect(
+      screen
+        .getByText("选项B：结束测试")
+        .parentElement?.getAttribute("data-selected"),
+    ).toBe("true");
+  });
+
+  it("externalSubmitting 为 true 时同步锁定卡片内提交按钮", async () => {
+    mocks.fetchStatus.mockResolvedValue({
+      pending: true,
+      question: baseProps.question,
+      questionDetails: baseProps.questionDetails,
+      options,
+      multiple: false,
+    });
+    render(
+      createElement(ToolAwaitingInput, {
+        ...baseProps,
+        externalSubmitting: true,
+      }),
+    );
+
+    const submitButton = await screen.findByRole<HTMLButtonElement>("button", {
+      name: "提交测试答案",
+    });
+    expect(submitButton.disabled).toBe(true);
   });
 });

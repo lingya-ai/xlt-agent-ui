@@ -1,7 +1,7 @@
 import {AiChatToolExecutionBriefEventFromJSON} from "@lingya-ai/agents-sdk/browser";
 // @vitest-environment jsdom
 import { expect, it, vi } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import {AgentsClient} from "@lingya-ai/agents-sdk/browser";
 import {
   findPendingPlanApprovalMessage,
@@ -47,7 +47,10 @@ it("重连向服务端复核旧审批，已过期不进入待审批态", async (
   );
   await waitFor(() => expect(get).toHaveBeenCalled());
   expect(get.mock.calls[0]?.slice(0,2)).toEqual(["c1","m1"]);
-  expect(result.current).toEqual({ pending: false });
+  expect(result.current).toEqual({
+    pending: false,
+    refresh: expect.any(Function),
+  });
   unmount();
 });
 
@@ -72,10 +75,22 @@ it("服务端确认待审批后返回完整目标上下文，切换会话立即�
     toolId: "approval",
     serverNow: new Date("2026-10-08T00:00:00Z"),
     approvalTimeoutAt: new Date("2026-10-08T00:30:00Z"),
+    refresh: expect.any(Function),
   });
+
+  // 手动调用 refresh 立即触发一次额外状态复核
+  const callsBeforeRefresh = get.mock.calls.length;
+  act(() => {
+    result.current.refresh?.();
+  });
+  await waitFor(() => expect(get.mock.calls.length).toBeGreaterThan(callsBeforeRefresh));
+
   get.mockImplementation(() => new Promise(() => {}));
   rerender({ conversationId: "c2" });
-  expect(result.current).toEqual({ pending: false });
+  expect(result.current).toEqual({
+    pending: false,
+    refresh: expect.any(Function),
+  });
   unmount();
 });
 

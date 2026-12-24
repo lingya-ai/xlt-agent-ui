@@ -162,11 +162,16 @@ import {
   type TaskProgressTurnStatus,
 } from "./task-progress-panel";
 import { PlanApprovalDock } from "./plan-approval-dock";
+import { UserInputDock } from "./user-input-dock";
 import type { PendingPlanApprovalInfo } from "./use-pending-plan-approval";
+import type { PendingUserInputInfo } from "./use-pending-user-input";
+import { buildAskUserQuestionAnswerFromChatInput } from "../lib/ask-user-question";
 import type {
   PlanApprovalHandlerResult,
   PlanApprovalMessageParams,
   PlanApprovalOutput,
+  UserInputAnswerMessageParams,
+  UserInputAnswerOutput,
 } from "../hooks/use-chat/use-hitl";
 import { ChatInputMode, useChatInputMode } from "./use-chat-input-mode";
 import { prepareChatAttachmentFiles } from "./chat-attachment-file-name";
@@ -227,6 +232,16 @@ export type AgentsChatInputProps = {
   awaitingPlanApproval?: boolean;
   /** 服务端确认的待审批计划结构化上下文（用于底部常驻贴片与直达修改意见）。 */
   pendingPlanApproval?: PendingPlanApprovalInfo;
+  /** 服务端确认当前消息仍在等待 `askUserQuestion` 回答时的结构化上下文。 */
+  pendingUserInput?: PendingUserInputInfo;
+  /** 当前待回答提问是否正在提交中（与提问卡片共享互斥锁）。 */
+  userInputSubmitting?: boolean;
+  /** 底部输入框直达提交工具提问回答的回调。 */
+  onUserInputAnswer?: (
+    params: UserInputAnswerMessageParams,
+  ) => Promise<UserInputAnswerOutput>;
+  /** 点击底部提问贴片「定位到提问」时的回调。 */
+  onLocateUserInput?: () => void;
   /** 当前待审批计划是否正在提交中（与计划卡片共享互斥锁）。 */
   planApprovalSubmitting?: boolean;
   /** 底部贴片与直达修改意见输入框复用的计划审批提交回调。 */
@@ -249,6 +264,10 @@ export type AgentsChatInputProps = {
   showContextWindowUsage?: boolean;
   /** 是否在统一菜单中显示通用上下文压缩命令，默认显示。 */
   showContextCompactionCommand?: boolean;
+  /** 是否在 `/` 菜单中显示「计划 / 目标」协作模式开关，默认显示。 */
+  showMessageModes?: boolean;
+  /** 是否启用 `@` 引用历史会话语法与候选查询，默认启用。 */
+  showConversationReferences?: boolean;
   /** 停止生成时的回调 */
   onStop?: () => void | Promise<void>;
   stopPending?: boolean;
@@ -319,6 +338,8 @@ export type AgentsChatInputProps = {
   workspaceLabel?: string;
   /** 输入框当前模型/深度思考/计划模式变更回调（供编程式 submitMessage 复用）。 */
   onConfigChange?: (config: AgentsChatConfig) => void;
+  /** 外部协作只读锁（禁用全部写操作与提交，但保留观察流且不提示 RBAC 缺权）。 */
+  interactionLock?: { locked: boolean; reason?: string };
 };
 
 /**
@@ -332,6 +353,10 @@ export const AgentsChatInput = ({
   serverPlanMode,
   awaitingPlanApproval = false,
   pendingPlanApproval,
+  pendingUserInput,
+  userInputSubmitting = false,
+  onUserInputAnswer,
+  onLocateUserInput,
   planApprovalSubmitting = false,
   onPlanApproval,
   onLocatePlanApproval,
@@ -342,6 +367,8 @@ export const AgentsChatInput = ({
   inputSuggestions,
   showContextWindowUsage = false,
   showContextCompactionCommand = true,
+  showMessageModes = true,
+  showConversationReferences = true,
   onStop,
   stopPending = false,
   stopState = ChatStopState.Idle,
@@ -370,7 +397,10 @@ export const AgentsChatInput = ({
   showWorkspace = true,
   workspaceLabel,
   onConfigChange,
+  interactionLock,
 }: AgentsChatInputProps) => {
+  const interactionLocked = Boolean(interactionLock?.locked);
+  const interactionLockReason = interactionLock?.reason?.trim();
   const t = useAgentMessages("agents-chat-input");
   const { httpClient } = useAiChatContext();
   const access = useAiChatAccess();
@@ -542,7 +572,8 @@ export const AgentsChatInput = ({
   const compactingContextRef = useRef(false);
   const { footerRef, toolsRef, showToolLabels } = usePromptInputFooterLayout();
   const isGenerating = isSubmitting || status === ChatStatusEnum.SUBMITTED;
-  const capabilityControlsDisabled = isGenerating || !access.canWrite;
+  const capabilityControlsDisabled =
+    isGenerating || !access.canWrite || interactionLocked;
   // 底部工具区的默认入口是否可见：决定模式按钮前是否需要分隔符分割。
   const hasDefaultToolActions =
     (showAttachments && Boolean(attachments?.length)) ||
@@ -602,7 +633,9 @@ export const AgentsChatInput = ({
       : [];
 
   // `@` 独占引用会话：触发符之外的 query 一律不查询候选接口。
-  const referenceSyntax = findActiveInputSyntax(text, cursor.start, cursor.end);
+  const referenceSyntax = showConversationReferences
+    ? findActiveInputSyntax(text, cursor.start, cursor.end)
+    : null;
   const referenceQuery =
     referenceSyntax?.trigger === "@" ? referenceSyntax.query : null;
   const referenceKeyword = referenceQuery?.trim() ?? "";
@@ -698,42 +731,46 @@ export const AgentsChatInput = ({
 
   const suggestionGroups: AgentsChatInputSuggestionGroup[] = [
     ...(referenceSuggestionGroup ? [referenceSuggestionGroup] : []),
-    {
-      id: "message-mode",
-      label: t.modeForNextMessage,
-      triggers: ["/"],
-      items: [
-        {
-          id: "mode-plan",
-          label: t.planMode,
-          description: t.planModeDescription.value,
-          searchText: `${t.planMode.value} plan mode`,
-          icon: <ClipboardListIcon aria-hidden="true" />,
-          selected: mode === ChatInputMode.PLAN,
-          disabled: !access.canWrite,
-          onSelect: () =>
-            selectMode(
-              mode === ChatInputMode.PLAN
-                ? ChatInputMode.NORMAL
-                : ChatInputMode.PLAN,
-            ),
-        },
-        {
-          id: "mode-goal",
-          label: t.goalMode,
-          searchText: `${t.goalMode.value} goal mode`,
-          icon: <TargetIcon aria-hidden="true" />,
-          selected: mode === ChatInputMode.GOAL,
-          disabled: !access.canWrite || !goalAvailable,
-          onSelect: () =>
-            selectMode(
-              mode === ChatInputMode.GOAL
-                ? ChatInputMode.NORMAL
-                : ChatInputMode.GOAL,
-            ),
-        },
-      ],
-    },
+    ...(showMessageModes
+      ? [
+          {
+            id: "message-mode",
+            label: t.modeForNextMessage,
+            triggers: ["/" as const],
+            items: [
+              {
+                id: "mode-plan",
+                label: t.planMode,
+                description: t.planModeDescription.value,
+                searchText: `${t.planMode.value} plan mode`,
+                icon: <ClipboardListIcon aria-hidden="true" />,
+                selected: mode === ChatInputMode.PLAN,
+                disabled: !access.canWrite,
+                onSelect: () =>
+                  selectMode(
+                    mode === ChatInputMode.PLAN
+                      ? ChatInputMode.NORMAL
+                      : ChatInputMode.PLAN,
+                  ),
+              },
+              {
+                id: "mode-goal",
+                label: t.goalMode,
+                searchText: `${t.goalMode.value} goal mode`,
+                icon: <TargetIcon aria-hidden="true" />,
+                selected: mode === ChatInputMode.GOAL,
+                disabled: !access.canWrite || !goalAvailable,
+                onSelect: () =>
+                  selectMode(
+                    mode === ChatInputMode.GOAL
+                      ? ChatInputMode.NORMAL
+                      : ChatInputMode.GOAL,
+                  ),
+              },
+            ],
+          },
+        ]
+      : []),
     ...contextSuggestionGroups,
     ...(showNewConversation && onNewConversation
       ? [
@@ -776,6 +813,10 @@ export const AgentsChatInput = ({
       })),
     })),
   ];
+  const disabledMenuTriggers = useMemo(
+    () => (showConversationReferences ? undefined : (["@"] as const)),
+    [showConversationReferences],
+  );
   const menu = useInputSuggestionMenu({
     groups: suggestionGroups,
     text,
@@ -784,6 +825,7 @@ export const AgentsChatInput = ({
     onCursorChange: setCursor,
     textareaRef,
     conversationId,
+    disabledTriggers: disabledMenuTriggers,
   });
   const contextRefreshKey =
     menu.open && menu.trigger === "/" && conversationId
@@ -993,6 +1035,14 @@ export const AgentsChatInput = ({
   const effectiveAwaitingPlanApproval = Boolean(
     pendingPlanApproval?.pending ?? awaitingPlanApproval,
   );
+  const effectiveAwaitingUserInput = Boolean(
+    !effectiveAwaitingPlanApproval &&
+      pendingUserInput?.pending &&
+      pendingUserInput.questionId &&
+      pendingUserInput.messageId,
+  );
+  const effectiveHitlComposerMode =
+    effectiveAwaitingPlanApproval || effectiveAwaitingUserInput;
   // 计划修改意见独立草稿缓冲区：与常规对话 text 严格隔离，审批退出后无损恢复原有未发送草稿。
   const [planFeedbackDraft, setPlanFeedbackDraft] = useState("");
   const planFeedbackDraftRef = useRef("");
@@ -1001,6 +1051,19 @@ export const AgentsChatInput = ({
   const prevPlanApprovalScopeRef = useRef(planApprovalScopeKey);
   const wasAwaitingApprovalRef = useRef(effectiveAwaitingPlanApproval);
   const approvalSubmittedCleanlyRef = useRef(false);
+
+  // 工具提问回答独立草稿缓冲区：与常规对话 text、附件及引用严格隔离，避免清空或误拦未发草稿。
+  const [userInputAnswerDraft, setUserInputAnswerDraft] = useState("");
+  const userInputAnswerDraftRef = useRef("");
+  userInputAnswerDraftRef.current = userInputAnswerDraft;
+  const [localUserInputSubmitting, setLocalUserInputSubmitting] =
+    useState(false);
+  const effectiveUserInputSubmitting =
+    userInputSubmitting || localUserInputSubmitting;
+  const userInputScopeKey = `${conversationId ?? "__new__"}:${pendingUserInput?.messageId ?? ""}:${pendingUserInput?.questionId ?? ""}`;
+  const prevUserInputScopeRef = useRef(userInputScopeKey);
+  const wasAwaitingUserInputRef = useRef(effectiveAwaitingUserInput);
+  const userInputSubmittedCleanlyRef = useRef(false);
 
   useEffect(() => {
     const wasAwaiting = wasAwaitingApprovalRef.current;
@@ -1027,6 +1090,31 @@ export const AgentsChatInput = ({
     }
   }, [effectiveAwaitingPlanApproval, planApprovalScopeKey, t.planApprovalEndedNotice]);
 
+  useEffect(() => {
+    const wasAwaiting = wasAwaitingUserInputRef.current;
+    wasAwaitingUserInputRef.current = effectiveAwaitingUserInput;
+
+    if (prevUserInputScopeRef.current !== userInputScopeKey) {
+      prevUserInputScopeRef.current = userInputScopeKey;
+      if (effectiveAwaitingUserInput) {
+        userInputSubmittedCleanlyRef.current = false;
+        setUserInputAnswerDraft("");
+      }
+    }
+
+    // 竞态容错：在待回答态已输入未提交文本时，若后端超时/中断或已在上方卡片完成回答，保留文本不丢字。
+    if (wasAwaiting && !effectiveAwaitingUserInput) {
+      const unsentAnswer = userInputAnswerDraftRef.current.trim();
+      const submittedCleanly = userInputSubmittedCleanlyRef.current;
+      userInputSubmittedCleanlyRef.current = false;
+      setUserInputAnswerDraft("");
+      if (!submittedCleanly && unsentAnswer) {
+        setText((prev) => (prev.trim() ? prev : unsentAnswer));
+        toast.info(t.userInputEndedNotice);
+      }
+    }
+  }, [effectiveAwaitingUserInput, t.userInputEndedNotice, userInputScopeKey]);
+
   const handleTextChange = useCallback(
     (event: React.ChangeEvent<HTMLTextAreaElement>) => {
       if (effectiveAwaitingPlanApproval) {
@@ -1034,10 +1122,15 @@ export const AgentsChatInput = ({
         updateCursor(event.currentTarget);
         return;
       }
+      if (effectiveAwaitingUserInput) {
+        setUserInputAnswerDraft(event.currentTarget.value);
+        updateCursor(event.currentTarget);
+        return;
+      }
       setText(event.currentTarget.value);
       updateCursor(event.currentTarget);
     },
-    [effectiveAwaitingPlanApproval, updateCursor],
+    [effectiveAwaitingPlanApproval, effectiveAwaitingUserInput, updateCursor],
   );
 
   const handleTextSelection = useCallback(
@@ -1123,6 +1216,15 @@ export const AgentsChatInput = ({
     // 切回键盘后由输入框接管焦点，用户不必再点一次才能打字。
     requestAnimationFrame(() => textareaRef.current?.focus());
   }, [cancelVoice, releaseVoice]);
+
+  // 进入计划审批或待回答提问接管态时自动退出录音态，避免文本输入框保持隐藏。
+  useEffect(() => {
+    if (effectiveHitlComposerMode && voiceMode) {
+      cancelVoice();
+      releaseVoice();
+      setVoiceMode(false);
+    }
+  }, [cancelVoice, effectiveHitlComposerMode, releaseVoice, voiceMode]);
   // 防重复提交标记（ref 同步读取，避免 React 批量更新期间多次触发）
   const submittingRef = useRef(false);
   /**
@@ -1142,6 +1244,7 @@ export const AgentsChatInput = ({
     steerNextSubmitRef.current = false;
 
     if (effectiveAwaitingPlanApproval) {
+      if (interactionLocked) return false;
       access.requireAccess("execute");
       const feedbackText = planFeedbackDraft.trim();
       const targetMessageId = pendingPlanApproval?.messageId;
@@ -1179,6 +1282,58 @@ export const AgentsChatInput = ({
       return false;
     }
 
+    if (effectiveAwaitingUserInput) {
+      if (interactionLocked) return false;
+      access.requireAccess("execute");
+      const answerText = userInputAnswerDraft.trim();
+      const targetQuestionId = pendingUserInput?.questionId;
+      const targetMessageId = pendingUserInput?.messageId;
+      if (
+        !answerText ||
+        !onUserInputAnswer ||
+        !targetQuestionId ||
+        !targetMessageId ||
+        effectiveUserInputSubmitting ||
+        submittingRef.current
+      ) {
+        return false;
+      }
+      submittingRef.current = true;
+      setLocalUserInputSubmitting(true);
+      try {
+        const answer = buildAskUserQuestionAnswerFromChatInput(
+          answerText,
+          pendingUserInput?.options ?? [],
+        );
+        const result = await onUserInputAnswer({
+          questionId: targetQuestionId,
+          messageId: targetMessageId,
+          selectedOptions: answer.selectedOptions,
+          customInput: answer.customInput,
+        });
+        if (result.success) {
+          userInputSubmittedCleanlyRef.current = true;
+          setUserInputAnswerDraft("");
+          if (textareaRef.current) {
+            textareaRef.current.value = "";
+          }
+        } else if (result.message?.trim()) {
+          toast.warning(result.message);
+        }
+      } catch (error) {
+        const errorMessage =
+          error instanceof Error && error.message.trim()
+            ? error.message
+            : t.userInputSubmitFailed.value;
+        toast.error(errorMessage);
+      } finally {
+        submittingRef.current = false;
+        setLocalUserInputSubmitting(false);
+      }
+      return false;
+    }
+
+    if (interactionLocked) return false;
     access.requireAccess("submit");
     if (submissionBlocked) return false;
     if (submittingRef.current) return;
@@ -1315,16 +1470,28 @@ export const AgentsChatInput = ({
   const shouldShowStop = isResponding && !hasDraftContent && Boolean(onStop);
   const isSubmitDisabled = useMemo(
     () =>
+      interactionLocked ||
       submissionBlocked ||
       !access.canSubmit ||
       isGenerating ||
       !hasDraftContent ||
       isUploading,
-    [submissionBlocked, access.canSubmit, isGenerating, hasDraftContent, isUploading],
+    [
+      interactionLocked,
+      submissionBlocked,
+      access.canSubmit,
+      isGenerating,
+      hasDraftContent,
+      isUploading,
+    ],
   );
 
-  // 插队属于 execute 动作；宿主可用 canSteer 关闭。
-  const canSteerSubmitted = canSteer && access.canExecute;
+  // 插队属于 execute 动作；宿主可用 canSteer 关闭。HITL 接管态下禁用插队快捷键。
+  const canSteerSubmitted =
+    canSteer &&
+    access.canExecute &&
+    !interactionLocked &&
+    !effectiveHitlComposerMode;
 
   /**
    * 输入框键盘入口：菜单优先，其次处理「Ctrl/Cmd+Enter 发送并请求插入当前执行」。
@@ -1361,7 +1528,9 @@ export const AgentsChatInput = ({
   const handlePrepareAttachmentFiles: NonNullable<
     React.ComponentProps<typeof PromptInput>["prepareFiles"]
   > = (files, source) => {
-    if (!access.canUpload) return [];
+    if (!access.canUpload || interactionLocked || effectiveHitlComposerMode) {
+      return [];
+    }
     const prepared = prepareChatAttachmentFiles(files, source);
     for (const file of prepared.rejected) {
       toast.warning(t.attachmentFileNameTooLong, {
@@ -1408,6 +1577,7 @@ export const AgentsChatInput = ({
   );
   const hasStatusPanel =
     effectiveAwaitingPlanApproval ||
+    effectiveAwaitingUserInput ||
     hasSchedules ||
     hasQueuedMessages ||
     hasAsyncTasks ||
@@ -1428,8 +1598,9 @@ export const AgentsChatInput = ({
   const canEditQueuedMessage =
     access.canExecute &&
     access.canWrite &&
+    !interactionLocked &&
     !submissionBlocked &&
-    !effectiveAwaitingPlanApproval;
+    !effectiveHitlComposerMode;
 
   const handleCancelQueuedMessage = useCallback(
     async (messageId: string) => {
@@ -1587,18 +1758,33 @@ export const AgentsChatInput = ({
     planApprovalSubmitting,
   ]);
 
-  const effectivePlaceholder = effectiveAwaitingPlanApproval
-    ? t.planApprovalFeedbackPlaceholder.value
-    : planMode
-      ? t.planModePlaceholder.value
-      : placeholder;
+  const effectivePlaceholder =
+    interactionLocked && interactionLockReason
+      ? interactionLockReason
+      : effectiveAwaitingPlanApproval
+        ? t.planApprovalFeedbackPlaceholder.value
+        : effectiveAwaitingUserInput
+          ? t.userInputAnswerPlaceholder.value
+          : planMode
+            ? t.planModePlaceholder.value
+            : placeholder;
 
   const isPlanFeedbackSubmitDisabled =
+    interactionLocked ||
     !access.canExecute ||
     planApprovalSubmitting ||
     !planFeedbackDraft.trim() ||
     !onPlanApproval ||
     !pendingPlanApproval?.messageId;
+
+  const isUserInputSubmitDisabled =
+    interactionLocked ||
+    !access.canExecute ||
+    effectiveUserInputSubmitting ||
+    !userInputAnswerDraft.trim() ||
+    !onUserInputAnswer ||
+    !pendingUserInput?.questionId ||
+    !pendingUserInput?.messageId;
 
   return (
     <div ref={inputContainerRef} className="min-w-0 w-full">
@@ -1624,6 +1810,22 @@ export const AgentsChatInput = ({
           />
         )}
         {effectiveAwaitingPlanApproval && hasNonApprovalStatusPanel && (
+          <Separator />
+        )}
+        {effectiveAwaitingUserInput && (
+          <UserInputDock
+            question={pendingUserInput?.question}
+            serverNow={pendingUserInput?.serverNow}
+            timeoutSeconds={pendingUserInput?.timeoutSeconds}
+            canExecute={access.canExecute}
+            interactionLocked={interactionLocked}
+            onLocate={onLocateUserInput}
+            isResponding={isResponding}
+            stopPending={stopPending}
+            onStop={onStop}
+          />
+        )}
+        {effectiveAwaitingUserInput && hasNonApprovalStatusPanel && (
           <Separator />
         )}
         <AgentsChatConversationSchedules />
@@ -1680,11 +1882,11 @@ export const AgentsChatInput = ({
           hasQueuedMessages && <Separator />}
         <AgentsChatQueue
           messages={queuedMessages}
-          canCancel={access.canExecute}
+          canCancel={access.canExecute && !interactionLocked}
           onCancel={onCancelQueuedMessage ? handleCancelQueuedMessage : undefined}
           canEdit={canEditQueuedMessage}
           onEdit={onCancelQueuedMessage ? handleEditQueuedMessage : undefined}
-          canSteer={canSteer}
+          canSteer={canSteer && !interactionLocked}
           onSteer={onSteerQueuedMessage}
           variant="embedded"
         />
@@ -1692,7 +1894,7 @@ export const AgentsChatInput = ({
       <div>
         <Popover
           modal={false}
-          open={menu.open && !effectiveAwaitingPlanApproval}
+          open={menu.open && !effectiveHitlComposerMode}
         >
           <PopoverAnchor asChild>
             <div className="min-w-0">
@@ -1700,7 +1902,7 @@ export const AgentsChatInput = ({
                 ref={promptInputRef}
                 className={cn(
                   hasStatusPanel && "relative -mt-2 rounded-md bg-background",
-                  effectiveAwaitingPlanApproval && "ring-1 ring-primary/50",
+                  effectiveHitlComposerMode && "ring-1 ring-primary/50",
                 )}
                 globalDrop
                 multiple
@@ -1746,22 +1948,36 @@ export const AgentsChatInput = ({
                   disabled={capabilityControlsDisabled}
                 />
                 {renderHeader?.({
-                  disabled: isGenerating || !access.canWrite,
+                  disabled: isGenerating || !access.canWrite || interactionLocked,
                   insertText: applyInsertedText,
                 })}
+                {interactionLocked && (
+                  <div
+                    role="status"
+                    data-testid="agents-chat-interaction-lock-banner"
+                    className="mx-3 mt-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-800 dark:text-amber-300"
+                  >
+                    {interactionLockReason || "当前处于协作只读模式"}
+                  </div>
+                )}
                 <PromptInputBody>
                   <PromptInputTextarea
                     maxHeight={200}
                     placeholder={effectivePlaceholder}
                     ref={textareaRef}
                     hidden={voiceMode}
+                    disabled={interactionLocked}
                     onChange={handleTextChange}
                     onClick={handleTextSelection}
                     onKeyDown={handleTextareaKeyDown}
                     onKeyUp={handleTextSelection}
                     onSelect={handleTextSelection}
                     value={
-                      effectiveAwaitingPlanApproval ? planFeedbackDraft : text
+                      effectiveAwaitingPlanApproval
+                        ? planFeedbackDraft
+                        : effectiveAwaitingUserInput
+                          ? userInputAnswerDraft
+                          : text
                     }
                     role="combobox"
                     aria-autocomplete="list"
@@ -1807,11 +2023,11 @@ export const AgentsChatInput = ({
                         title={t.openMenu.value}
                         aria-haspopup="listbox"
                         aria-expanded={
-                          menu.open && !effectiveAwaitingPlanApproval
+                          menu.open && !effectiveHitlComposerMode
                         }
                         aria-controls={menu.open ? menu.listId : undefined}
                         data-input-menu-trigger
-                        disabled={effectiveAwaitingPlanApproval}
+                        disabled={effectiveHitlComposerMode || interactionLocked}
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={menu.toggle}
                       >
@@ -1824,7 +2040,9 @@ export const AgentsChatInput = ({
                           aria-label={t.addAttachment.value}
                           title={t.addAttachment.value}
                           disabled={
-                            effectiveAwaitingPlanApproval || !access.canUpload
+                            effectiveHitlComposerMode ||
+                            !access.canUpload ||
+                            interactionLocked
                           }
                           onClick={() => {
                             access.requireAccess("attachmentWrite");
@@ -1934,6 +2152,22 @@ export const AgentsChatInput = ({
                           )}
                           <span>{t.planApprovalSendFeedback}</span>
                         </Button>
+                      ) : effectiveAwaitingUserInput ? (
+                        <Button
+                          type="submit"
+                          size="sm"
+                          variant="secondary"
+                          disabled={isUserInputSubmitDisabled}
+                          aria-label={t.userInputSendAnswer.value}
+                        >
+                          {effectiveUserInputSubmitting && (
+                            <Loader2Icon
+                              className="size-3.5 animate-spin"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>{t.userInputSendAnswer}</span>
+                        </Button>
                       ) : voiceMode ? (
                         // 录音态占住原语音入口的位置：点这里的键盘按钮即退出录音态回到文字输入。
                         <VoiceKeyboardButton
@@ -1957,7 +2191,11 @@ export const AgentsChatInput = ({
                                 ? t.stopSubmitted.value
                                 : t.stopGeneration.value
                           }
-                          disabled={!access.canExecute || stopPending}
+                          disabled={
+                            !access.canExecute ||
+                            stopPending ||
+                            interactionLocked
+                          }
                           aria-busy={stopPending}
                           onClick={() => {
                             access.requireAccess("execute");
@@ -1977,7 +2215,7 @@ export const AgentsChatInput = ({
                       ) : !hasDraftContent && speechAvailable ? (
                         <VoiceInputButton
                           label={t.voiceInput.value}
-                          disabled={!access.canExecute}
+                          disabled={!access.canExecute || interactionLocked}
                           onClick={() => {
                             void handleEnterVoiceMode();
                           }}

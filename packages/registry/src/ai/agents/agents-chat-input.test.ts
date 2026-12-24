@@ -61,15 +61,26 @@ vi.mock("../../i18n/runtime", () => ({
             value: String(key),
           };
           return key === "compactContextDescription" ||
-            key === "planApprovalDockRemaining"
+            key === "planApprovalDockRemaining" ||
+            key === "userInputDockRemaining"
             ? () => node
             : node;
         },
       },
     ),
 }));
+const referenceCandidateGet = vi.hoisted(() =>
+  vi.fn(async () => ({ items: [] })),
+);
 vi.mock("./context.tsx", () => ({
-  useAiChatContext: () => ({ httpClient: {} }),
+  useAiChatContext: () => ({
+    httpClient: {
+      conversations: {
+        listConversationReferenceCandidates: referenceCandidateGet,
+      },
+    },
+  }),
+  useAiChatRequestSignal: () => undefined,
 }));
 vi.mock("./config", () => ({
   useAiChatConfigContext: () => ({
@@ -881,4 +892,207 @@ it.skip("生成中空草稿停止，有草稿继续发送，新对话复用停�
       screen.getByText("newConversation"),
   );
   expect(restart).toHaveBeenCalledTimes(1);
+});
+
+it("关闭 showMessageModes 与 showConversationReferences 后不展示协作模式且不触发 @ 会话引用", async () => {
+  const onSelect = vi.fn();
+  render(
+    createElement(AgentsChatInput, {
+      onSubmit: vi.fn(async () => undefined),
+      enableSpeech: false,
+      showContextCompactionCommand: false,
+      showMessageModes: false,
+      showConversationReferences: false,
+      inputSuggestions: {
+        groups: [
+          {
+            id: "tools",
+            label: "内部工具",
+            triggers: ["/"],
+            items: [
+              {
+                id: "tool:excel",
+                label: "Excel 工具",
+                searchText: "Excel 工具",
+                onSelect,
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  );
+
+  // 点击 + 菜单只展示业务注入的能力，不展示计划/目标协作模式
+  fireEvent.click(screen.getByRole("button", { name: "openMenu" }));
+  expect(screen.getByText("Excel 工具")).toBeTruthy();
+  expect(screen.queryByText("planMode")).toBeNull();
+  expect(screen.queryByText("goalMode")).toBeNull();
+  fireEvent.click(screen.getByText("Excel 工具"));
+  expect(onSelect).toHaveBeenCalledTimes(1);
+
+  // 输入 @ 既不打开建议菜单，也不请求历史会话候选接口
+  changeDraft("@demo");
+  expect(screen.queryByRole("listbox")).toBeNull();
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  expect(referenceCandidateGet).not.toHaveBeenCalled();
+});
+
+it("待回答提问态下独立隔离草稿、直达 onUserInputAnswer 且保留定位与停止入口", async () => {
+  const onSubmit = vi.fn(async () => undefined);
+  const onUserInputAnswer = vi.fn(async () => ({ success: true }));
+  const onLocateUserInput = vi.fn();
+  const onStop = vi.fn();
+
+  const pendingUserInput = {
+    pending: true as const,
+    messageId: "msg-ask-1",
+    toolId: "tool-ask-1",
+    questionId: "q-101",
+    question: "请确认缺口列口径",
+    questionDetails: "",
+    options: [
+      { text: "按待推列求和", recommended: true },
+      { text: "按原需求列统计", recommended: false },
+    ],
+    multiple: false,
+    serverNow: "2026-10-08T00:00:00Z",
+    timeoutSeconds: 1800,
+  };
+
+  const view = render(
+    createElement(AgentsChatInput, {
+      conversationId: "conv-ask",
+      onSubmit,
+      enableSpeech: false,
+      isResponding: true,
+      onStop,
+      attachments: [{ ext: ".txt", media: "text/plain" }],
+    }),
+  );
+
+  // 进入待回答前先写一段常规草稿，确认不会被覆盖或清空
+  changeDraft("下一轮要发的常规问题");
+  expect(draft().value).toBe("下一轮要发的常规问题");
+
+  // 切换到待回答提问态
+  view.rerender(
+    createElement(AgentsChatInput, {
+      conversationId: "conv-ask",
+      onSubmit,
+      enableSpeech: false,
+      isResponding: true,
+      onStop,
+      attachments: [{ ext: ".txt", media: "text/plain" }],
+      pendingUserInput,
+      onUserInputAnswer,
+      onLocateUserInput,
+    }),
+  );
+
+  // 文本区切到独立回答缓冲区，不污染常规草稿
+  expect(draft().value).toBe("");
+  // Dock 展示问题、定位与停止按钮；菜单与附件按钮均禁用
+  expect(screen.getByText("请确认缺口列口径")).toBeTruthy();
+  expect(
+    screen.getByRole<HTMLButtonElement>("button", { name: "openMenu" })
+      .disabled,
+  ).toBe(true);
+  expect(
+    screen.getByRole<HTMLButtonElement>("button", { name: "addAttachment" })
+      .disabled,
+  ).toBe(true);
+
+  fireEvent.click(screen.getByRole("button", { name: "userInputDockLocate" }));
+  expect(onLocateUserInput).toHaveBeenCalledTimes(1);
+
+  fireEvent.click(screen.getByRole("button", { name: "stopGeneration" }));
+  expect(onStop).toHaveBeenCalledTimes(1);
+
+  // 输入与候选项一致的文本提交：应直达 onUserInputAnswer，绝不调用 onSubmit
+  changeDraft("  按待推列求和 ");
+  fireEvent.click(screen.getByRole("button", { name: "userInputSendAnswer" }));
+
+  await waitFor(() => expect(onUserInputAnswer).toHaveBeenCalledTimes(1));
+  expect(onUserInputAnswer).toHaveBeenCalledWith({
+    questionId: "q-101",
+    messageId: "msg-ask-1",
+    selectedOptions: ["按待推列求和"],
+    customInput: null,
+  });
+  expect(onSubmit).not.toHaveBeenCalled();
+
+  // 退出待回答态后，原有常规草稿无损恢复
+  view.rerender(
+    createElement(AgentsChatInput, {
+      conversationId: "conv-ask",
+      onSubmit,
+      enableSpeech: false,
+      isResponding: true,
+      onStop,
+      attachments: [{ ext: ".txt", media: "text/plain" }],
+      pendingUserInput: { pending: false },
+      onUserInputAnswer,
+      onLocateUserInput,
+    }),
+  );
+  expect(draft().value).toBe("下一轮要发的常规问题");
+  expect(toastMock.info).not.toHaveBeenCalled();
+});
+
+it("待回答提问中途结束时保留未提交文本，且协作只读锁禁止提交回答", async () => {
+  const onSubmit = vi.fn(async () => undefined);
+  const onUserInputAnswer = vi.fn(async () => ({ success: true }));
+
+  const pendingUserInput = {
+    pending: true as const,
+    messageId: "msg-ask-2",
+    toolId: "tool-ask-2",
+    questionId: "q-202",
+    question: "请选择门店范围",
+    options: [{ text: "全部门店", recommended: true }],
+    multiple: false,
+  };
+
+  const view = render(
+    createElement(AgentsChatInput, {
+      conversationId: "conv-ask-2",
+      onSubmit,
+      enableSpeech: false,
+      pendingUserInput,
+      onUserInputAnswer,
+    }),
+  );
+
+  changeDraft("只导入华东区门店");
+
+  // 协作只读锁生效时提交按钮保持禁用
+  view.rerender(
+    createElement(AgentsChatInput, {
+      conversationId: "conv-ask-2",
+      onSubmit,
+      enableSpeech: false,
+      pendingUserInput,
+      onUserInputAnswer,
+      interactionLock: { locked: true, reason: "只读观察中" },
+    }),
+  );
+  expect(
+    screen.getByRole<HTMLButtonElement>("button", {
+      name: "userInputSendAnswer",
+    }).disabled,
+  ).toBe(true);
+
+  // 未提交情况下退出待回答态：保留未发文本到常规草稿并提示
+  view.rerender(
+    createElement(AgentsChatInput, {
+      conversationId: "conv-ask-2",
+      onSubmit,
+      enableSpeech: false,
+      pendingUserInput: { pending: false },
+      onUserInputAnswer,
+    }),
+  );
+  expect(draft().value).toBe("只导入华东区门店");
+  expect(toastMock.info).toHaveBeenCalledTimes(1);
 });

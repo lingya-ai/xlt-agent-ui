@@ -437,6 +437,24 @@ export const messages = {
         "en": "Failed to submit plan approval, please try again",
         "zh": "提交计划审批失败，请稍后重试"
       }
+    },
+    "awaitingUserActionWarning": {
+      "locales": {
+        "en": "The assistant is waiting for your response. Please respond above or stop the current run first",
+        "zh": "智能体正在等待你的操作，请先完成上方提示或停止当前执行"
+      }
+    },
+    "awaitingUserInputWarning": {
+      "locales": {
+        "en": "The assistant is waiting for your answer. Please answer the question above or stop the current run first",
+        "zh": "智能体正在等待你的回答，请先回答上方提问或停止当前执行"
+      }
+    },
+    "awaitingPlanApprovalWarning": {
+      "locales": {
+        "en": "The assistant is waiting for your plan approval. Please approve, reject, or stop the current run first",
+        "zh": "智能体正在等待你审批计划，请先审批或停止当前执行"
+      }
     }
   },
   "agents-chat-async-tasks": {
@@ -672,6 +690,55 @@ export const messages = {
       "locales": {
         "en": "Plan approval has ended; your unsent text has been preserved.",
         "zh": "当前计划审批已结束，已为你保留未发送内容"
+      }
+    },
+    "userInputDockTitle": {
+      "locales": {
+        "en": "Question awaiting answer",
+        "zh": "待回答提问"
+      }
+    },
+    "userInputDockRemaining": {
+      "locales": {
+        "en": "{{duration}} left",
+        "zh": "剩余 {{duration}}"
+      },
+      "insert": true
+    },
+    "userInputDockTimeout": {
+      "locales": {
+        "en": "Question timed out",
+        "zh": "提问已超时"
+      }
+    },
+    "userInputDockLocate": {
+      "locales": {
+        "en": "Locate question",
+        "zh": "定位到提问"
+      }
+    },
+    "userInputAnswerPlaceholder": {
+      "locales": {
+        "en": "Type your answer to the question above and press Enter to submit, or select an option above...",
+        "zh": "直接输入对上方提问的回复并回车提交，或在上方选择预设选项..."
+      }
+    },
+    "userInputSendAnswer": {
+      "locales": {
+        "en": "Submit answer",
+        "zh": "提交回答"
+      }
+    },
+    "userInputEndedNotice": {
+      "locales": {
+        "en": "The pending question has ended; your unsent text has been preserved.",
+        "zh": "当前待回答提问已结束，已为你保留未发送内容"
+      }
+    },
+    "userInputSubmitFailed": {
+      "locales": {
+        "en": "Failed to submit answer",
+        "zh": "提交回答失败"
       }
     },
     "openMenu": {
@@ -1181,6 +1248,12 @@ export const messages = {
         "zh": "当前没有正在执行的回合，已保留排队"
       }
     },
+    "steerAwaitingUserAction": {
+      "locales": {
+        "en": "The assistant is waiting for your response, so this message cannot be inserted right now",
+        "zh": "智能体正在等待你的回答或审批，暂不能插入当前执行"
+      }
+    },
     "cancelled": {
       "locales": {
         "en": "Cancelled before execution",
@@ -1265,6 +1338,13 @@ export const messages = {
         "en": "Auto-compact paused",
         "zh": "自动压缩已暂停"
       }
+    },
+    "sanitizedCitationsAudit": {
+      "locales": {
+        "en": "Automatically filtered {{count}} unverified citation(s)",
+        "zh": "已自动过滤 {{count}} 处未通过证据白名单的引用"
+      },
+      "insert": true
     }
   },
   "agents-chat-queue": {
@@ -1334,6 +1414,12 @@ export const messages = {
       "locales": {
         "en": "No run is active, the message stays queued",
         "zh": "当前没有正在执行的回合，已保留排队"
+      }
+    },
+    "steerAwaitingUserAction": {
+      "locales": {
+        "en": "The assistant is waiting for your response, so this message cannot be inserted right now",
+        "zh": "智能体正在等待你的回答或审批，暂不能插入当前执行"
       }
     }
   },
@@ -3606,6 +3692,25 @@ export const messages = {
         "zh": "该引用来源的知识库已删除，引用内容不可查看"
       }
     },
+    "tombstoneLabel": {
+      "locales": {
+        "en": "Archived",
+        "zh": "已归档"
+      }
+    },
+    "tombstoneDescription": {
+      "locales": {
+        "en": "This historical citation has been archived following a knowledge base restructure and the original text is no longer available",
+        "zh": "该历史引用对应内容已随知识库重构归档，原文暂不可溯源"
+      }
+    },
+    "multiHopLabel": {
+      "locales": {
+        "en": "Multi-hop search · Hop {{hop}}",
+        "zh": "多跳搜索 · 第 {{hop}} 跳"
+      },
+      "insert": true
+    },
     "fallbackTitle": {
       "locales": {
         "en": "Reference {{number}}",
@@ -4052,18 +4157,6 @@ export const messages = {
       "locales": {
         "en": "Latest",
         "zh": "最新版"
-      }
-    },
-    "expandFullPlan": {
-      "locales": {
-        "en": "Expand full plan",
-        "zh": "展开完整计划"
-      }
-    },
-    "collapseFullPlan": {
-      "locales": {
-        "en": "Collapse preview",
-        "zh": "收起部分内容"
       }
     },
     "viewFullscreen": {

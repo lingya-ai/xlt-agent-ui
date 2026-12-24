@@ -50,6 +50,14 @@ export type ScrollToPlanApprovalEvent = {
   toolId?: string
 }
 
+/** 从底部提问贴片定位到对应待回答提问卡片的事件。 */
+export type ScrollToUserInputEvent = {
+  conversationId?: string,
+  messageId: string,
+  toolId?: string,
+  questionId?: string
+}
+
 /** conversationId 变更事件 */
 export type ConversationIdChangeEvent = { conversationId: string | undefined }
 
@@ -120,6 +128,9 @@ export interface AiChatContextEventOptions {
   /** 定位到待审批计划卡片事件 */
   scrollToPlanApprovalEvent: EventEmitter<ScrollToPlanApprovalEvent>
 
+  /** 定位到待回答提问卡片事件 */
+  scrollToUserInputEvent: EventEmitter<ScrollToUserInputEvent>
+
   /** conversationId 变更回调 */
   conversationIdChangeEvent: EventEmitter<ConversationIdChangeEvent>
 
@@ -154,6 +165,7 @@ export function useAiChatContextEventValue(conversationId: string | undefined): 
   const userInputAnswerEvent = useEventEmitter<UserInputAnswerEvent>();
   const planApprovalEvent = useEventEmitter<PlanApprovalEvent>();
   const scrollToPlanApprovalEvent = useEventEmitter<ScrollToPlanApprovalEvent>();
+  const scrollToUserInputEvent = useEventEmitter<ScrollToUserInputEvent>();
   const conversationIdChangeEvent = useEventEmitter<ConversationIdChangeEvent>();
   const chatListChangeEvent = useEventEmitter<ChatListChangeEvent>();
   const messageLoadRequestEvent = useEventEmitter<MessageLoadRequestEvent>();
@@ -171,6 +183,7 @@ export function useAiChatContextEventValue(conversationId: string | undefined): 
     userInputAnswerEvent,
     planApprovalEvent,
     scrollToPlanApprovalEvent,
+    scrollToUserInputEvent,
     conversationIdChangeEvent,
     chatListChangeEvent,
     messageLoadRequestEvent,
@@ -191,6 +204,7 @@ export function useAiChatContextEventValue(conversationId: string | undefined): 
     messageLoadRequestEvent,
     planApprovalEvent,
     scrollToPlanApprovalEvent,
+    scrollToUserInputEvent,
     terminalWorkspaceArtifactsEvent,
     toolCallEvent,
     userInputAnswerEvent,

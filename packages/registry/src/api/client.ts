@@ -611,7 +611,11 @@ export class HttpClient {
 
     let finalData = data as TData;
 
-    if (!config.allowNullResponses) {
+    // HTTP 204 按规范不含响应体；在调用方未声明 schema 且未显式关闭时默认放行空响应。
+    const allowsEmptyResponse =
+      config.allowNullResponses ?? (response.status === 204 && !config.schema);
+
+    if (!allowsEmptyResponse) {
       if (!data) {
         throw new ApiError(this.messages.responseBodyEmpty, -1, response.status, response, undefined, method, url);
       }

@@ -4,14 +4,14 @@
  * 当后端通过 tool-execution 事件推送 submit_plan + planApproval 扩展时，
  * 渲染专有计划审阅卡片：
  * - 单层卡片结构，顶栏常驻标题、版本序号与专有终态状态徽标
- * - 正文自然高度预览 + 一键展开全文 + Dialog 全屏阅读，消除嵌套小滚动窗
+ * - 正文限定最大高度并支持内部滚动预览 + Dialog 全屏阅读
  * - 清晰主次按钮决策区（批准并开始执行 / 要求修改），共享会话级提交锁与决策回显
  *
  * @author 思追(shaco)
  */
 "use client";
 
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   ChevronDownIcon,
@@ -105,8 +105,6 @@ const FINAL_STATES: ReadonlySet<string> = new Set([
   ToolCallStatusEnum.Interrupted,
 ]);
 
-/** 预览折叠高度阈值（像素），超过时提供“展开完整计划”切换，避免嵌套滚动条。 */
-const COLLAPSED_PREVIEW_HEIGHT = 340;
 const FOCUS_HIGHLIGHT_MS = 1800;
 
 /**
@@ -159,13 +157,10 @@ function PlanApprovalBlockContent({
   >(undefined);
   const [showRejectForm, setShowRejectForm] = useState(false);
   const [feedback, setFeedback] = useState("");
-  const [contentExpanded, setContentExpanded] = useState(false);
-  const [contentOverflow, setContentOverflow] = useState(false);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(false);
 
   const rootRef = useRef<HTMLDivElement>(null);
-  const contentMeasureRef = useRef<HTMLDivElement>(null);
   const lastFocusNonceRef = useRef<number | undefined>(undefined);
 
   const isControlledOpen = open !== undefined;
@@ -215,24 +210,6 @@ function PlanApprovalBlockContent({
       window.clearTimeout(timer);
     };
   }, [focusNonce, handleOpenChange]);
-
-  // 测量计划正文是否超过折叠预览高度。
-  useLayoutEffect(() => {
-    if (!resolvedOpen || loading || error || !planContent) {
-      setContentOverflow(false);
-      return;
-    }
-    const element = contentMeasureRef.current;
-    if (!element) return;
-    const updateOverflow = () => {
-      setContentOverflow(element.scrollHeight > COLLAPSED_PREVIEW_HEIGHT + 24);
-    };
-    updateOverflow();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(updateOverflow);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [error, loading, planContent, resolvedOpen]);
 
   const executeApproval = useCallback(
     async (approved: boolean, note?: string) => {
@@ -460,7 +437,7 @@ function PlanApprovalBlockContent({
         )}
 
         <CollapsibleContent className="border-t border-border/70">
-          {/* 正文阅读区：自然流高度 + 可折叠预览 + Dialog 全屏阅读，杜绝双层小滚动条 */}
+          {/* 正文阅读区：固定最大高度并支持内部滚动，完整长文通过 Dialog 全屏阅读查看 */}
           <div className="px-4 py-3.5">
             {!loading && !error && planContent && (
               <div className="mb-2 flex items-center justify-end gap-1">
@@ -497,40 +474,13 @@ function PlanApprovalBlockContent({
                 {t.planLoadError}
               </div>
             ) : (
-              <div className="relative">
-                <div
-                  ref={contentMeasureRef}
-                  className={cn(
-                    "min-w-0 break-words",
-                    !contentExpanded &&
-                      contentOverflow &&
-                      "max-h-[340px] overflow-hidden",
-                  )}
-                >
-                  <MessageResponse>
-                    {planContent ?? t.noContent.value}
-                  </MessageResponse>
-                </div>
-                {contentOverflow && (
-                  <div
-                    className={cn(
-                      "flex items-center justify-center pt-2",
-                      !contentExpanded &&
-                        "relative -mt-12 bg-gradient-to-t from-card via-card/95 to-card/0 pt-10",
-                    )}
-                  >
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setContentExpanded((prev) => !prev)}
-                    >
-                      {contentExpanded
-                        ? t.collapseFullPlan
-                        : t.expandFullPlan}
-                    </Button>
-                  </div>
-                )}
+              <div
+                data-slot="plan-approval-content"
+                className="max-h-[340px] min-w-0 overflow-y-auto pr-1 break-words"
+              >
+                <MessageResponse>
+                  {planContent ?? t.noContent.value}
+                </MessageResponse>
               </div>
             )}
           </div>

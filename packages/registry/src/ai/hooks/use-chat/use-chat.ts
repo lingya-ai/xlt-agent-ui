@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ConversationExecutionState } from "@lingya-ai/agents-sdk/browser";
 import { useAgentMessages } from "../../../i18n/runtime";
 import { toast } from "sonner";
 import { produce } from "immer";
@@ -62,6 +63,9 @@ export type SendFunction = (
   options?: SendOptions,
 ) => Promise<AiChatBaseResponse>;
 
+/** 后端 `GET /chat/conversations/{id}/execution` 返回的只读执行租约快照。 */
+export type ConversationExecutionStateOutput = ConversationExecutionState;
+
 export type UseChatReturn = {
   /** 目标首次创建后接管会话，不伪造聊天提交回调。 */
   adoptConversation: (conversationId: string) => void;
@@ -107,6 +111,8 @@ export type UseChatReturn = {
   streamStatus: ChatStreamAggregateStatus;
   /** 主动重新检测当前网络的流式响应能力。 */
   runStreamProbe: () => Promise<void>;
+  /** 遭遇 409 awaiting_user_action 时通过 `/execution` 定位活跃消息并拉齐流状态。 */
+  reconcileAwaitingUserAction: () => Promise<ConversationExecutionStateOutput | null>;
 };
 
 type QueuedMessageTask = {
@@ -939,6 +945,62 @@ export const useChat = ({
   );
 
   /**
+   * 收到 409 `conversation.execution.awaiting_user_action` 后，通过只读执行状态接口自愈：
+   * - 目标 `messageId` 不在列表时，O(1) 直查单条消息并交由 `synchronizeMessages([message])` 插入并挂流；
+   * - 目标 `messageId` 已在列表但未持流时，调用 `startMessageStream` 严守流单所有权回放事件；
+   * - `/execution` 404 或失败时静默返回 `null`，不引发二次报错。
+   */
+  const reconcileAwaitingUserAction =
+    useCallback(async (): Promise<ConversationExecutionStateOutput | null> => {
+      const cid = conversationIdRef.current;
+      const generation = conversationGenerationRef.current;
+      if (!cid || isInitRef.current) return null;
+      let execution: ConversationExecutionStateOutput;
+      try {
+        execution = await httpClient.conversations.getConversationExecution(
+          cid,
+          { signal },
+        );
+      } catch {
+        return null;
+      }
+      if (
+        cid !== conversationIdRef.current ||
+        generation !== conversationGenerationRef.current
+      ) {
+        return null;
+      }
+      if (!execution.userActionRequired || !execution.messageId) {
+        return execution;
+      }
+      const targetMessageId = execution.messageId;
+      const existing = chatListRef.current.find(
+        (item) => item.id === targetMessageId,
+      );
+      if (!existing) {
+        try {
+          const message = await httpClient.messages.getConversationMessage(
+            cid,
+            targetMessageId,
+            { signal },
+          );
+          if (
+            cid === conversationIdRef.current &&
+            generation === conversationGenerationRef.current
+          ) {
+            await synchronizeMessages([message]);
+          }
+        } catch {
+          // 单条消息拉取失败不影响外层继续执行 pending 状态复核。
+        }
+        return execution;
+      }
+      // 严守 MessageLoadCoordinator 对 PENDING 流的单所有权：已有活跃流时自动跳过，无流时重连回放。
+      startMessageStream(cid, targetMessageId, generation);
+      return execution;
+    }, [chatListRef, httpClient, signal, startMessageStream, synchronizeMessages]);
+
+  /**
    * 重新开始对话
    */
   const handleRestart = useCallback(async () => {
@@ -1356,5 +1418,6 @@ export const useChat = ({
     hasOlderMessages,
     streamStatus,
     runStreamProbe,
+    reconcileAwaitingUserAction,
   };
 };

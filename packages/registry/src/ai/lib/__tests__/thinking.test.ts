@@ -263,6 +263,22 @@ describe("thinking lib", () => {
       ThinkingLevel.XHIGH,
       ThinkingLevel.MAX,
     ]);
+    expect(getMakerSupportedThinkingLevels("GOOGLE")).toEqual([
+      ThinkingLevel.MINIMAL,
+      ThinkingLevel.LOW,
+      ThinkingLevel.MEDIUM,
+      ThinkingLevel.HIGH,
+      ThinkingLevel.XHIGH,
+    ]);
+    expect(getMakerSupportedThinkingLevels("GEMINI_COMPATIBLE")).toEqual([
+      ThinkingLevel.MINIMAL,
+      ThinkingLevel.LOW,
+      ThinkingLevel.MEDIUM,
+      ThinkingLevel.HIGH,
+      ThinkingLevel.XHIGH,
+    ]);
+    expect(canMakerEnableThinking("GOOGLE")).toBe(true);
+    expect(canMakerEnableThinking("GEMINI_COMPATIBLE")).toBe(true);
     expect(getMakerSupportedThinkingLevels("OPENAI")).toHaveLength(6);
     expect(canMakerEnableThinking("LOCAL_ONNX")).toBe(false);
 

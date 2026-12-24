@@ -10,6 +10,7 @@ import {
   findActiveInputSyntax,
   removeInputSyntaxToken,
   type ActiveInputSyntax,
+  type InputSuggestionTrigger,
 } from "./input-syntax";
 import type {
   AgentsChatInputSuggestionGroup,
@@ -41,6 +42,7 @@ interface InputSuggestionMenuOptions {
   onCursorChange: (cursor: Cursor) => void;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
   conversationId?: string;
+  disabledTriggers?: readonly InputSuggestionTrigger[];
 }
 
 /** 让按钮菜单和输入语法共享筛选、执行与焦点恢复，同时隔离菜单搜索和消息草稿。 */
@@ -52,6 +54,7 @@ export function useInputSuggestionMenu({
   onCursorChange,
   textareaRef,
   conversationId,
+  disabledTriggers,
 }: InputSuggestionMenuOptions) {
   const [buttonOpen, setButtonOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -63,7 +66,11 @@ export function useInputSuggestionMenu({
     listId?: string;
     activeItemId?: string;
   }>({});
-  const activeSyntax = findActiveInputSyntax(text, cursor.start, cursor.end);
+  const rawSyntax = findActiveInputSyntax(text, cursor.start, cursor.end);
+  const activeSyntax =
+    rawSyntax && disabledTriggers?.includes(rawSyntax.trigger)
+      ? null
+      : rawSyntax;
   const syntaxKey = getSyntaxKey(activeSyntax);
   const source = buttonOpen ? InputMenuSource.Button : InputMenuSource.Syntax;
   const trigger = buttonOpen ? "/" : activeSyntax?.trigger;

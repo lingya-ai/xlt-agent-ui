@@ -9,7 +9,10 @@ import { useConversationMessageSync } from "../hooks/use-chat/use-conversation-m
 import { AgentGoalPhase } from "../hooks/use-chat/agent-goal-schema";
 
 import { usePendingPlanApproval } from "./use-pending-plan-approval";
+import { usePendingUserInput } from "./use-pending-user-input";
 import { usePlanApprovalState } from "./use-plan-approval-state";
+import { useUserInputState } from "./use-user-input-state";
+import { buildAskUserQuestionAnswerFromChatInput } from "../lib/ask-user-question";
 import { usePlanModeConfigRefresh } from "./use-plan-mode-config-refresh";
 import { resolveTaskProgressTurnStatus } from "./task-progress-panel";
 
@@ -160,6 +163,14 @@ function getTerminalWorkspaceArtifacts(event: AiChatEvent):
   };
 }
 
+/** 外部业务协作写锁（与 RBAC 权限及 `readOnly` 正交：保留实时 SSE 订阅与消息同步，仅锁定全部写操作入口）。 */
+export type AgentsChatInteractionLock = {
+  /** 是否处于协作只读锁定态。 */
+  locked: boolean;
+  /** 可选锁定原因文案，展示在输入框提示区，不伪装成 RBAC 缺权。 */
+  reason?: string;
+};
+
 /**
  * 智能体聊天组件属性
  */
@@ -239,6 +250,12 @@ export type AgentsChatProps = {
   renderAssistantMessageStatsActions?: (
     context: AgentsChatAssistantMessageFooterContext,
   ) => React.ReactNode;
+
+  /**
+   * 外部业务协作交互锁（例如多人协作时由他人持有写锁）：
+   * 保留实时 SSE 订阅、历史消息与同步观察能力，但禁止提交、停止、审批、回执写操作与图片编辑。
+   */
+  interactionLock?: AgentsChatInteractionLock;
 };
 
 export type AgentsChatInstance = {
@@ -346,6 +363,7 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       workspace,
       renderAssistantMessageFooter,
       renderAssistantMessageStatsActions,
+      interactionLock,
     },
     ref,
   ) => {
@@ -461,6 +479,7 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       hasOlderMessages,
       streamStatus,
       runStreamProbe,
+      reconcileAwaitingUserAction,
       messageSyncAnchor,
       synchronizeMessages,
     } = useChat({
@@ -482,6 +501,8 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       allowMissing: !conversationId,
     });
     const readOnly = requestedReadOnly || lifecycle.blocked;
+    const interactionLocked = Boolean(interactionLock?.locked);
+    const writeDisabled = readOnly || interactionLocked;
 
     const subagents = useSubagentTasks({
       httpClient,
@@ -754,6 +775,15 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
     });
     const awaitingPlanApproval = pendingPlanApproval.pending;
     const planApprovalState = usePlanApprovalState(currentConversationId);
+    const userInputState = useUserInputState(currentConversationId);
+    const pendingUserInput = usePendingUserInput({
+      httpClient,
+      conversationId: currentConversationId,
+      chatList,
+      enabled: !readOnly && access.canRead,
+      userInputState,
+      userInputAnswerEvent: eventValue.userInputAnswerEvent,
+    });
     const prevPendingMessageIdRef = useRef<string | undefined>(undefined);
     useEffect(() => {
       const prevMessageId = prevPendingMessageIdRef.current;
@@ -769,6 +799,17 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       pendingPlanApproval.pending,
       planApprovalState,
     ]);
+    const prevPendingQuestionIdRef = useRef<string | undefined>(undefined);
+    useEffect(() => {
+      const prevQuestionId = prevPendingQuestionIdRef.current;
+      const nextQuestionId = pendingUserInput.pending
+        ? pendingUserInput.questionId
+        : undefined;
+      prevPendingQuestionIdRef.current = nextQuestionId;
+      if (prevQuestionId && prevQuestionId !== nextQuestionId) {
+        userInputState.releaseSubmitting(prevQuestionId);
+      }
+    }, [pendingUserInput.pending, pendingUserInput.questionId, userInputState]);
     usePlanModeConfigRefresh({
       conversationId: currentConversationId,
       chatList,
@@ -950,6 +991,20 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
           onWarning: (message) => {
             toast.warning(message);
           },
+          onAwaitingUserAction: () => {
+            // 同步即时双语 warning + 后台异步通过 /execution 自愈拉齐并点亮 Dock。
+            toast.warning(
+              awaitingPlanApproval
+                ? t.awaitingPlanApprovalWarning
+                : pendingUserInput.pending
+                  ? t.awaitingUserInputWarning
+                  : t.awaitingUserActionWarning,
+            );
+            void reconcileAwaitingUserAction().finally(() => {
+              pendingUserInput.refresh?.();
+              pendingPlanApproval.refresh?.();
+            });
+          },
           onError: (message) => {
             toast.error(message);
           },
@@ -971,34 +1026,6 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       [],
     );
 
-    const submitMessage = useCallback(
-      async (text: string) => {
-        if (readOnly) return;
-        if (!fetchedAgentsConfig || canKeepHistoryWithoutConfig) {
-          toast.error(configErrorDescription ?? t.configUnavailableTitle.value);
-          return;
-        }
-        if (!text.trim()) return;
-        await onSubmit({ query: text }, composerConfigRef.current);
-      },
-      [
-        readOnly,
-        canKeepHistoryWithoutConfig,
-        configErrorDescription,
-        fetchedAgentsConfig,
-        onSubmit,
-        t.configUnavailableTitle.value,
-      ],
-    );
-
-    const insertInputText = useCallback(
-      (text: string) => {
-        if (readOnly || !text) return;
-        eventValue.chatInputTextInsertEvent.emit({ text });
-      },
-      [eventValue.chatInputTextInsertEvent, readOnly],
-    );
-
     const cid = currentConversationId ?? "";
     const handleLoadOlderMessages = useCallback(() => {
       if (!currentConversationId) return;
@@ -1010,9 +1037,11 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       async (params: UserInputAnswerMessageParams) => {
         requireChatAccess("execute");
         const fullParams = { ...params, conversationId: cid };
-        const result = await (externalOnUserInputAnswer
-          ? externalOnUserInputAnswer(fullParams)
-          : submitUserInputAnswer(fullParams));
+        const result = await userInputState.submit(params, async () =>
+          externalOnUserInputAnswer
+            ? externalOnUserInputAnswer(fullParams)
+            : submitUserInputAnswer(fullParams),
+        );
         if (result.success) {
           eventValue.userInputAnswerEvent.emit(fullParams);
         }
@@ -1024,7 +1053,64 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
         externalOnUserInputAnswer,
         submitUserInputAnswer,
         requireChatAccess,
+        userInputState,
       ],
+    );
+
+    const submitMessage = useCallback(
+      async (text: string) => {
+        if (writeDisabled) return;
+        if (!fetchedAgentsConfig || canKeepHistoryWithoutConfig) {
+          toast.error(configErrorDescription ?? t.configUnavailableTitle.value);
+          return;
+        }
+        const trimmed = text.trim();
+        if (!trimmed) return;
+        if (
+          !awaitingPlanApproval &&
+          pendingUserInput.pending &&
+          pendingUserInput.questionId &&
+          pendingUserInput.messageId
+        ) {
+          const answer = buildAskUserQuestionAnswerFromChatInput(
+            trimmed,
+            pendingUserInput.options ?? [],
+          );
+          const result = await handleUserInputAnswer({
+            questionId: pendingUserInput.questionId,
+            messageId: pendingUserInput.messageId,
+            selectedOptions: answer.selectedOptions,
+            customInput: answer.customInput,
+          });
+          if (!result.success && result.message?.trim()) {
+            toast.warning(result.message);
+          }
+          return;
+        }
+        await onSubmit({ query: text }, composerConfigRef.current);
+      },
+      [
+        awaitingPlanApproval,
+        writeDisabled,
+        canKeepHistoryWithoutConfig,
+        configErrorDescription,
+        fetchedAgentsConfig,
+        handleUserInputAnswer,
+        onSubmit,
+        pendingUserInput.messageId,
+        pendingUserInput.options,
+        pendingUserInput.pending,
+        pendingUserInput.questionId,
+        t.configUnavailableTitle.value,
+      ],
+    );
+
+    const insertInputText = useCallback(
+      (text: string) => {
+        if (writeDisabled || !text) return;
+        eventValue.chatInputTextInsertEvent.emit({ text });
+      },
+      [eventValue.chatInputTextInsertEvent, writeDisabled],
     );
     const handlePlanApproval = useCallback(
       async (params: PlanApprovalMessageParams): Promise<PlanApprovalOutput> => {
@@ -1086,6 +1172,22 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       pendingPlanApproval.pending,
       pendingPlanApproval.toolId,
     ]);
+    const handleLocateUserInput = useCallback(() => {
+      if (!pendingUserInput.pending || !pendingUserInput.messageId) return;
+      eventValue.scrollToUserInputEvent.emit({
+        conversationId: currentConversationId,
+        messageId: pendingUserInput.messageId,
+        toolId: pendingUserInput.toolId,
+        questionId: pendingUserInput.questionId,
+      });
+    }, [
+      currentConversationId,
+      eventValue.scrollToUserInputEvent,
+      pendingUserInput.messageId,
+      pendingUserInput.pending,
+      pendingUserInput.questionId,
+      pendingUserInput.toolId,
+    ]);
 
     const [imageEditorState, setImageEditorState] = useState<{
       open: boolean;
@@ -1095,7 +1197,7 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
 
     eventValue.chatInputImageEditIntentEvent.useSubscription(
       (payload: ChatInputImageEditIntentEvent) => {
-        if (readOnly || payload.action !== "OPEN_EDITOR") return;
+        if (writeDisabled || payload.action !== "OPEN_EDITOR") return;
         setImageEditorState({
           open: true,
           target: {
@@ -1228,7 +1330,7 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                   }
                 : undefined
             }
-            readOnly={readOnly}
+            readOnly={writeDisabled}
           >
             <AgentsChatWorkspaceLayout
               workspace={workspace}
@@ -1238,11 +1340,12 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                 chatRef={ref}
                 configProvided={readOnly}
                 onRestart={async () => {
-                  if (readOnly) return;
+                  if (writeDisabled) return;
                   requireChatAccess("submit");
                   await handleRestart();
                 }}
                 onStop={async () => {
+                  if (interactionLocked) return;
                   requireChatAccess("execute");
                   await handleStop();
                 }}
@@ -1266,7 +1369,10 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                 {lifecycle.archived && (
                   <ConversationArchiveNotice
                     canRestore={
-                      access.canWrite && access.canExecute && !requestedReadOnly
+                      access.canWrite &&
+                      access.canExecute &&
+                      !requestedReadOnly &&
+                      !interactionLocked
                     }
                     restoring={lifecycle.restoring}
                     onRestore={() =>
@@ -1318,16 +1424,17 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                     isLoadingOlder={isLoadingOlder}
                     onLoadOlderMessages={handleLoadOlderMessages}
                     onUserInputAnswer={
-                      readOnly || !access.canExecute
+                      writeDisabled || !access.canExecute
                         ? undefined
                         : handleUserInputAnswer
                     }
                     onPlanApproval={
-                      readOnly || !access.canExecute
+                      writeDisabled || !access.canExecute
                         ? undefined
                         : handlePlanApproval
                     }
                     planApprovalState={planApprovalState}
+                    userInputState={userInputState}
                     renderAssistantMessageFooter={renderAssistantMessageFooter}
                     renderAssistantMessageStatsActions={
                       renderAssistantMessageStatsActions
@@ -1352,12 +1459,33 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                         initialThinking={serverThinking}
                         initialThinkingLevel={serverThinkingLevel}
                         {...input}
+                        interactionLock={interactionLock}
                         submissionBlocked={
-                          input.submissionBlocked || canKeepHistoryWithoutConfig
+                          input.submissionBlocked ||
+                          canKeepHistoryWithoutConfig ||
+                          interactionLocked
                         }
                         serverPlanMode={serverPlanMode}
                         awaitingPlanApproval={awaitingPlanApproval}
                         pendingPlanApproval={pendingPlanApproval}
+                        pendingUserInput={pendingUserInput}
+                        userInputSubmitting={
+                          pendingUserInput.questionId
+                            ? userInputState.isSubmitting(
+                                pendingUserInput.questionId,
+                              )
+                            : false
+                        }
+                        onUserInputAnswer={
+                          writeDisabled || !access.canExecute
+                            ? undefined
+                            : handleUserInputAnswer
+                        }
+                        onLocateUserInput={
+                          pendingUserInput.pending && pendingUserInput.messageId
+                            ? handleLocateUserInput
+                            : undefined
+                        }
                         planApprovalSubmitting={
                           pendingPlanApproval.messageId
                             ? planApprovalState.isSubmitting(
@@ -1366,7 +1494,7 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                             : false
                         }
                         onPlanApproval={
-                          readOnly || !access.canExecute
+                          writeDisabled || !access.canExecute
                             ? undefined
                             : handlePlanApproval
                         }
@@ -1383,26 +1511,36 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                             : undefined
                         }
                         isResponding={isResponding}
-                        onStop={async () => {
-                          requireChatAccess("execute");
-                          await handleStop();
-                        }}
+                        onStop={
+                          interactionLocked
+                            ? undefined
+                            : async () => {
+                                requireChatAccess("execute");
+                                await handleStop();
+                              }
+                        }
                         // 菜单「新对话」默认复用宿主实现；未注入时回退实例内部重置。
                         onNewConversation={
-                          input.onNewConversation ??
-                          (async () => {
-                            await handleRestart();
-                          })
+                          interactionLocked
+                            ? undefined
+                            : (input.onNewConversation ??
+                              (async () => {
+                                await handleRestart();
+                              }))
                         }
                         onSubmit={onSubmit}
                         onConfigChange={handleComposerConfigChange}
                         queuedMessages={queuedMessages}
                         asyncTasks={asyncTasks}
                         conversationId={currentConversationId}
-                        onCancelQueuedMessage={async (id) => {
-                          requireChatAccess("execute");
-                          return await cancelQueuedMessage(id);
-                        }}
+                        onCancelQueuedMessage={
+                          interactionLocked
+                            ? undefined
+                            : async (id) => {
+                                requireChatAccess("execute");
+                                return await cancelQueuedMessage(id);
+                              }
+                        }
                         taskProgress={latestTaskProgress}
                         taskProgressTurnStatus={latestTaskProgressTurnStatus}
                         enableSpeech={false}
@@ -1417,7 +1555,7 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                             : undefined
                         }
                         onCompactContext={
-                          currentConversationId
+                          currentConversationId && !interactionLocked
                             ? async () => {
                                 requireChatAccess("execute");
                                 await compactConversation(
@@ -1440,7 +1578,7 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                 )}
               </div>
             </AgentsChatWorkspaceLayout>
-            {!readOnly && (
+            {!writeDisabled && (
               <ImageMaskEditorDialog
                 open={imageEditorState.open}
                 onOpenChange={(open) =>
