@@ -1,6 +1,6 @@
 {
   "name": "@xlt/registry",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -437,7 +437,19 @@
     "./ai/lib/thinking": "./src/ai/lib/thinking.ts",
     "./ai/agents/use-pending-user-input": "./src/ai/agents/use-pending-user-input.ts",
     "./ai/agents/use-user-input-state": "./src/ai/agents/use-user-input-state.ts",
-    "./ai/agents/user-input-dock": "./src/ai/agents/user-input-dock.tsx"
+    "./ai/agents/user-input-dock": "./src/ai/agents/user-input-dock.tsx",
+    "./ai/advisor/advisor-bridge": "./src/ai/advisor/advisor-bridge.tsx",
+    "./ai/advisor/advisor-bridge-context": "./src/ai/advisor/advisor-bridge-context.tsx",
+    "./ai/advisor/advisor-diagnose-button": "./src/ai/advisor/advisor-diagnose-button.tsx",
+    "./ai/advisor/advisor-drawer-context": "./src/ai/advisor/advisor-drawer-context.tsx",
+    "./ai/advisor/advisor-floating-window": "./src/ai/advisor/advisor-floating-window.tsx",
+    "./ai/advisor/advisor-geometry": "./src/ai/advisor/advisor-geometry.ts",
+    "./ai/advisor/advisor-navigation": "./src/ai/advisor/advisor-navigation.ts",
+    "./ai/advisor/advisor-provider": "./src/ai/advisor/advisor-provider.tsx",
+    "./ai/advisor/advisor-token-client": "./src/ai/advisor/advisor-token-client.ts",
+    "./ai/advisor/root-advisor-host": "./src/ai/advisor/root-advisor-host.tsx",
+    "./examples/advisor-demo": "./src/examples/advisor-demo.tsx",
+    "./openapi/advisor/index": "./src/openapi/advisor/index.ts"
   },
   "peerDependencies": {
     "react": "^19.0.0",

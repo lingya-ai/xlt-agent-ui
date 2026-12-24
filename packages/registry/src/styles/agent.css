@@ -37,6 +37,9 @@
   --color-app-shell: var(--muted);
   --color-sidebar-muted-foreground: var(--muted-foreground);
 }
+:root {
+  --overlay: rgba(0, 0, 0, 0.45);
+}
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @keyframes caret-blink { 0%,70%,100% { opacity: 1; } 20%,50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {

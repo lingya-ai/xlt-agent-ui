@@ -122,9 +122,7 @@ export function rewriteSource(source: string, target: string): string {
   });
   return mapEnumMembers(content)
     .replace(/\buseIntlayer\b/g, "useAgentMessages")
-    .replace(/\buseLocale\b/g, "useAgentLocale")
-    .replace(/`AdvisorRuntimeProvider` 与 `RootAdvisorHost`/g, "`AgentProvider`")
-    .replace(/ClientToolProvider 或 RootAdvisorHost/g, "AgentProvider 或 ClientToolProvider");
+    .replace(/\buseLocale\b/g, "useAgentLocale");
 }
 
 /** 把导入统一成跨仓库可比较的规范键，用于判定「是否为纯快照」。 */

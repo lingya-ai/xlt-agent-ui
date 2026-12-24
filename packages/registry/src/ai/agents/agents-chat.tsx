@@ -189,6 +189,7 @@ export type AgentsChatProps = {
   input: Pick<
     AgentsChatInputProps,
     | "placeholder"
+    | "draftScopeKey"
     | "inputSuggestions"
     | "submissionBlocked"
     | "showContextWindowUsage"
@@ -240,6 +241,15 @@ export type AgentsChatProps = {
 
   /** 工作区展示配置；不传时使用 auto，根据聊天容器宽度在 split 与 Sheet 间切换。 */
   workspace?: AgentsChatWorkspaceOptions;
+
+  /** 可选覆盖工作区持久化作用域身份键。 */
+  workspaceStateIdentity?: string;
+
+  /** 可选工作区持久化作用域键（默认 `chat`，悬浮顾问等独立容器可传独立键防止串扰）。 */
+  workspaceStateKey?: string;
+
+  /** 工作区持久化模式（默认 `auto`）。 */
+  workspaceStateMode?: "auto" | "off";
 
   /** 在每条助手消息的末尾渲染业务扩展区域。 */
   renderAssistantMessageFooter?: (
@@ -361,6 +371,9 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       renderConfigErrorDescription,
       allowHistoryOnConfigNotInitialized,
       workspace,
+      workspaceStateIdentity,
+      workspaceStateKey,
+      workspaceStateMode,
       renderAssistantMessageFooter,
       renderAssistantMessageStatsActions,
       interactionLock,
@@ -1331,6 +1344,9 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                 : undefined
             }
             readOnly={writeDisabled}
+            workspaceStateIdentity={workspaceStateIdentity}
+            workspaceStateKey={workspaceStateKey}
+            workspaceStateMode={workspaceStateMode}
           >
             <AgentsChatWorkspaceLayout
               workspace={workspace}

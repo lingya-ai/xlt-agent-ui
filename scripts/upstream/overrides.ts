@@ -5,6 +5,14 @@
  * Registry 改造（例如目标条依赖 SDK 化的 `use-agent-goal`），必须随适配文件一起合并。
  */
 export const FORCE_MERGE = [
+  "packages/registry/src/ai/advisor/advisor-bridge-context.tsx",
+  "packages/registry/src/ai/advisor/advisor-bridge.tsx",
+  "packages/registry/src/ai/advisor/advisor-diagnose-button.tsx",
+  "packages/registry/src/ai/advisor/advisor-floating-window.tsx",
+  "packages/registry/src/ai/advisor/advisor-navigation.ts",
+  "packages/registry/src/ai/advisor/advisor-provider.tsx",
+  "packages/registry/src/ai/advisor/advisor-token-client.ts",
+  "packages/registry/src/ai/advisor/root-advisor-host.tsx",
   "packages/registry/src/ai/agents/agent-goal-bar.tsx",
   "packages/registry/src/ai/agents/chat-queue-edit.ts",
   "packages/registry/src/ai/agents/context.tsx",
@@ -42,11 +50,9 @@ export const INTENTIONAL_DROP = [
 ];
 
 /**
- * 上游存在、但属于内部 SaaS 产品专属外壳的目录前缀（不纳入对外 OpenAPI Registry）。
+ * 上游存在、但有意不纳入对外 OpenAPI Registry 的目录前缀（目前 `advisor/` 已正式纳管为标准能力）。
  */
-export const INTENTIONAL_DROP_PREFIXES = [
-  "packages/ai/src/advisor/",
-];
+export const INTENTIONAL_DROP_PREFIXES: readonly string[] = [];
 
 export function isIntentionalDrop(source: string): boolean {
   return INTENTIONAL_DROP.includes(source)

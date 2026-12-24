@@ -1552,6 +1552,184 @@ export const messages = {
       }
     }
   },
+  "ai-advisor": {
+    "openAdvisorAria": {
+      "locales": {
+        "en": "Open {{title}} (Ctrl+Shift+K)",
+        "zh": "打开{{title}}（Ctrl+Shift+K）"
+      },
+      "insert": true
+    },
+    "windowRegionAria": {
+      "locales": {
+        "en": "{{title}} panel",
+        "zh": "{{title}}对话窗"
+      },
+      "insert": true
+    },
+    "processingBadge": {
+      "locales": {
+        "en": "Processing…",
+        "zh": "处理中…"
+      }
+    },
+    "processingShort": {
+      "locales": {
+        "en": "Running",
+        "zh": "处理中"
+      }
+    },
+    "newConversation": {
+      "locales": {
+        "en": "New conversation",
+        "zh": "新建对话"
+      }
+    },
+    "recentConversations": {
+      "locales": {
+        "en": "Recent conversations",
+        "zh": "最近会话"
+      }
+    },
+    "dockToRight": {
+      "locales": {
+        "en": "Dock to right",
+        "zh": "停靠到右侧"
+      }
+    },
+    "switchToFloating": {
+      "locales": {
+        "en": "Switch to floating window",
+        "zh": "切换为自由悬浮窗"
+      }
+    },
+    "minimizeWindow": {
+      "locales": {
+        "en": "Minimize",
+        "zh": "收起"
+      }
+    },
+    "minimizeWindowTooltip": {
+      "locales": {
+        "en": "Minimize (Esc)",
+        "zh": "收起（Esc）"
+      }
+    },
+    "resizeDockWidth": {
+      "locales": {
+        "en": "Drag to resize docked width",
+        "zh": "拖拽调整停靠宽度"
+      }
+    },
+    "dirtyGuardChip": {
+      "locales": {
+        "en": "Unsaved form · Navigation locked",
+        "zh": "表单编辑中 · 已锁定跳转"
+      }
+    },
+    "dirtyGuardTooltip": {
+      "locales": {
+        "en": "Unsaved forms: {{forms}} (automatic navigation paused)",
+        "zh": "未保存表单：{{forms}}（自动跳转已保护）"
+      },
+      "insert": true
+    },
+    "pendingNavProtected": {
+      "locales": {
+        "en": "Unsaved form protected ({{forms}}) · AI suggests navigating to \"{{target}}\"",
+        "zh": "已保护未保存表单（{{forms}}）· AI 建议前往「{{target}}」"
+      },
+      "insert": true
+    },
+    "pendingNavProceed": {
+      "locales": {
+        "en": "Navigate anyway",
+        "zh": "仍要前往"
+      }
+    },
+    "pendingNavStay": {
+      "locales": {
+        "en": "Stay on page",
+        "zh": "留在此页"
+      }
+    },
+    "undoBannerApplied": {
+      "locales": {
+        "en": "AI updated {{summary}}",
+        "zh": "AI 已更新{{summary}}"
+      },
+      "insert": true
+    },
+    "undoBannerDefaultTarget": {
+      "locales": {
+        "en": "form fields",
+        "zh": "表单内容"
+      }
+    },
+    "undoAction": {
+      "locales": {
+        "en": "Undo",
+        "zh": "撤销"
+      }
+    },
+    "undoDismiss": {
+      "locales": {
+        "en": "Dismiss",
+        "zh": "关闭"
+      }
+    },
+    "undoCompleted": {
+      "locales": {
+        "en": "Reverted {{count}} field change(s).",
+        "zh": "已撤销 {{count}} 项 AI 修改。"
+      },
+      "insert": true
+    },
+    "undoSkippedNotice": {
+      "locales": {
+        "en": "Kept your manual edits on: {{fields}}.",
+        "zh": "已保留你手动修改的字段：{{fields}}。"
+      },
+      "insert": true
+    },
+    "undoUnrevertableNotice": {
+      "locales": {
+        "en": "Unable to restore drifted collection(s): {{fields}}.",
+        "zh": "以下集合已发生结构变化，无法自动还原：{{fields}}。"
+      },
+      "insert": true
+    },
+    "undoNothingReverted": {
+      "locales": {
+        "en": "No AI changes were reverted because all affected fields were manually edited.",
+        "zh": "受影响字段均已被手动修改，未覆盖任何内容。"
+      }
+    },
+    "emptyDescription": {
+      "locales": {
+        "en": "Ask questions about current features, inspect diagnostics, or let the advisor help draft form updates.",
+        "zh": "直接提问功能用法、查询当前配置状态，或让我协助填写表单草稿。"
+      }
+    },
+    "inputPlaceholder": {
+      "locales": {
+        "en": "Ask anything or describe what you want to configure…",
+        "zh": "输入问题或直接告诉我你想配置的内容…"
+      }
+    },
+    "triggerExpand": {
+      "locales": {
+        "en": "AI Advisor",
+        "zh": "AI 顾问"
+      }
+    },
+    "triggerCollapse": {
+      "locales": {
+        "en": "Hide AI",
+        "zh": "收起 AI"
+      }
+    }
+  },
   "ai-chat-access": {
     "denied": {
       "locales": {

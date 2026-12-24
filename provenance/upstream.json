@@ -9,6 +9,99 @@
   },
   "entries": [
     {
+      "source": "packages/ai/src/advisor/advisor-bridge-context.tsx",
+      "target": "packages/registry/src/ai/advisor/advisor-bridge-context.tsx",
+      "strategy": "merge",
+      "adaptations": [],
+      "sourceSha256": "a94d19835d19c07ef2715553631648701e2f56a2fe117fb27a5d62014a180ba6",
+      "targetSha256": "cf19b63c45b375459dd2901fd5fda79a1f0233ddd863aa448302c5ef447bf76d"
+    },
+    {
+      "source": "packages/ai/src/advisor/advisor-bridge.tsx",
+      "target": "packages/registry/src/ai/advisor/advisor-bridge.tsx",
+      "strategy": "merge",
+      "adaptations": [
+        "i18n"
+      ],
+      "sourceSha256": "96901e37bd8882fcadd30a01d749aef5d997071191b5724149459961a2d5c228",
+      "targetSha256": "5f09cd4c70168f6fba855968333d28611a7d783db88a26bf3257cd40bf937358"
+    },
+    {
+      "source": "packages/ai/src/advisor/advisor-diagnose-button.tsx",
+      "target": "packages/registry/src/ai/advisor/advisor-diagnose-button.tsx",
+      "strategy": "merge",
+      "adaptations": [
+        "i18n"
+      ],
+      "sourceSha256": "96e10d17a698d11e33fc0cf0b1c6f383dc9ca9b17a84a0da634e2554d3c625eb",
+      "targetSha256": "58c75eeb88d9b8a86faa5826d78c1cccbf90db76fe36f26a295e512c37d4d1f2"
+    },
+    {
+      "source": "packages/ai/src/advisor/advisor-drawer-context.tsx",
+      "target": "packages/registry/src/ai/advisor/advisor-drawer-context.tsx",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "c072ab6207b14533209e81b6c3b7c697b6dae5841dc2bbc300e5918112b1c5e4",
+      "targetSha256": "c072ab6207b14533209e81b6c3b7c697b6dae5841dc2bbc300e5918112b1c5e4"
+    },
+    {
+      "source": "packages/ai/src/advisor/advisor-floating-window.tsx",
+      "target": "packages/registry/src/ai/advisor/advisor-floating-window.tsx",
+      "strategy": "merge",
+      "adaptations": [
+        "i18n"
+      ],
+      "sourceSha256": "7c543fe7c03e074998a2ac78eb120a75d76cf84d08fa2628063c4b4a5377ec73",
+      "targetSha256": "95de1130c82b3f02d24f8252fc83f67cba013882aded440be2aecde07cac3913"
+    },
+    {
+      "source": "packages/ai/src/advisor/advisor-geometry.ts",
+      "target": "packages/registry/src/ai/advisor/advisor-geometry.ts",
+      "strategy": "copy",
+      "adaptations": [],
+      "sourceSha256": "73436575b1a9408e79b627d598fec262843ef28fe13310dd5241051d6b92f9e3",
+      "targetSha256": "73436575b1a9408e79b627d598fec262843ef28fe13310dd5241051d6b92f9e3"
+    },
+    {
+      "source": "packages/ai/src/advisor/advisor-navigation.ts",
+      "target": "packages/registry/src/ai/advisor/advisor-navigation.ts",
+      "strategy": "merge",
+      "adaptations": [],
+      "sourceSha256": "90bd612ad3d4bae66170820d11c60e7bd138314ab7f9a8692eaa3372a6a7d9a2",
+      "targetSha256": "28c4691e0c90daf23420d29fccbf74858b1c7fe6064880e7c1d5d3f863a9814c"
+    },
+    {
+      "source": "packages/ai/src/advisor/advisor-provider.tsx",
+      "target": "packages/registry/src/ai/advisor/advisor-provider.tsx",
+      "strategy": "merge",
+      "adaptations": [
+        "agents-client"
+      ],
+      "sourceSha256": "b15572999f5a5a2c838bbaafd785304e9ac020620fc947752e3d694ecb3659aa",
+      "targetSha256": "1efb5d0ccc587e6093d50b01496d7a5f6254ec14c47f87a249544a9f64202e76"
+    },
+    {
+      "source": "packages/ai/src/advisor/advisor-token-client.ts",
+      "target": "packages/registry/src/ai/advisor/advisor-token-client.ts",
+      "strategy": "merge",
+      "adaptations": [
+        "agents-client"
+      ],
+      "sourceSha256": "88b011c61a97b5379e4b357eeb443df13472b1c63e10866184f6e683857eb5e9",
+      "targetSha256": "f7c49ef37faef1b58e1452611a378de030563bc9c5959256b5891f4846b45c45"
+    },
+    {
+      "source": "packages/ai/src/advisor/root-advisor-host.tsx",
+      "target": "packages/registry/src/ai/advisor/root-advisor-host.tsx",
+      "strategy": "merge",
+      "adaptations": [
+        "agents-client",
+        "i18n"
+      ],
+      "sourceSha256": "0984b7eaa1485e2acb3a47219f0d3479fd486dee375596ceca04d930a7df8f9a",
+      "targetSha256": "d3a899fd0095c7a08743bfdb2cb593fd9621f3dee5874dc918216c729aa36be5"
+    },
+    {
       "source": "packages/ai/src/agents/agent-goal-bar.test.ts",
       "target": "packages/registry/src/ai/agents/agent-goal-bar.test.ts",
       "strategy": "merge",
@@ -179,7 +272,7 @@
         "i18n"
       ],
       "sourceSha256": "e88a15446bd6f0b64fb34d684d95f671cf8365a91cd9502ebb49cd41204b55a0",
-      "targetSha256": "f0816588bff87c9a103195b8fb84a1ea620a05ce35ad64f850c1802d48c84043"
+      "targetSha256": "bc63b6ccdacd39cd3474a1b32d509b2ca48407501b2d45c59905d7b51730959f"
     },
     {
       "source": "packages/ai/src/agents/agents-conversation-replay-controls.tsx",

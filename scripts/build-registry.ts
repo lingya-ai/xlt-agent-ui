@@ -37,6 +37,8 @@ const entries: Record<string, { description: string; roots: string[] }> = {
   "agent-workspace-history": { description: "工作区文件版本历史与回滚预览", roots: ["ai/agents/workspace-file-history-sheet.tsx", "ai/hooks/use-chat/use-workspace-file-versions.ts"] },
   "agent-client-tools": { description: "客户端工具注册表、事件调度器、零依赖 JSON Patch 与表单桥接 Hook", roots: ["openapi/client-tools/index.ts"] },
   "agent-form-demo": { description: "对话式实时填表本地模拟示例", roots: ["examples/form-fill-demo.tsx", "examples/mock-client.ts", "openapi/provider.tsx"] },
+  "agent-advisor": { description: "嵌入式三态悬浮 AI 顾问宿主、画布协同桥接、动态导航守卫与一键诊断触发器", roots: ["openapi/advisor/index.ts"] },
+  "agent-advisor-demo": { description: "嵌入式三态悬浮 AI 顾问与表单协同本地模拟示例", roots: ["examples/advisor-demo.tsx", "examples/mock-client.ts", "openapi/advisor/index.ts"] },
 };
 const externalUi = new Set(["ui/components/separator.tsx", "ui/components/skeleton.tsx"]);
 const imports = /(?:from\s*|import\s*\(\s*|import\s*)["']([^"']+)["']/g;
@@ -107,7 +109,7 @@ for (const [name, entry] of Object.entries(entries)) {
     files.push({ path: `packages/registry/src/${relative}`, type: /\.tsx?$/.test(relative) ? "registry:component" : "registry:file", target: `@components/xlt-agent/${relative}`, content });
   }
   for (const entrypoint of entry.roots) await visit(path.join(source, entrypoint));
-  if (["agent-client", "agent-chat", "agent-composer", "agent-client-tools"].includes(name) &&
+  if (["agent-client", "agent-chat", "agent-composer", "agent-client-tools", "agent-advisor"].includes(name) &&
     [...dependencies].some(dependency => /^(echarts|pdfjs-dist|exceljs|docx-preview|@file-viewer\/pptx)@/.test(dependency))) {
     throw new Error(`${name} 不得隐式引入重型预览和图表依赖`);
   }

@@ -10,8 +10,9 @@ import {AgentLocale} from "../i18n/runtime";
 import {createDemoClient} from "./mock-client";
 import {AgentGoalDemo} from "./goal-demo";
 import {AgentFormFillDemo} from "./form-fill-demo";
+import {AgentAdvisorDemo} from "./advisor-demo";
 
-export enum DemoMode {Chat = "chat", Workbench = "workbench", History = "history", Goal = "goal", FormFill = "form-fill"}
+export enum DemoMode {Chat = "chat", Workbench = "workbench", History = "history", Goal = "goal", FormFill = "form-fill", Advisor = "advisor"}
 /** 普通聊天、完整工作台、只读历史和目标模式共用唯一 Registry 实现。 */
 export function AgentDemo({initialMode = DemoMode.Chat, theme, onThemeChange}: {
   initialMode?: DemoMode;
@@ -40,20 +41,27 @@ export function AgentDemo({initialMode = DemoMode.Chat, theme, onThemeChange}: {
         <option value={DemoMode.History}>{en ? "Read-only history" : "历史只读"}</option>
         <option value={DemoMode.Goal}>{en ? "Goal lifecycle" : "目标模式"}</option>
         <option value={DemoMode.FormFill}>{en ? "Conversational form" : "对话填表"}</option>
+        <option value={DemoMode.Advisor}>{en ? "Embedded AI Advisor" : "嵌入式 AI 顾问"}</option>
       </select></label>
       <button type="button" onClick={() => setLocale(en ? AgentLocale.Zh : AgentLocale.En)}>{en ? "中文" : "English"}</button>
       <button type="button" onClick={() => theme ? onThemeChange?.(dark ? "light" : "dark") : setDark(!dark)}>{en ? "Theme" : "切换主题"}</button>
       <span className="demo-status">{en ? "Local simulation" : "本地模拟"}</span>
     </div>
     <div className="demo-surface" data-testid="demo-surface">
-      <AgentRichResultsProvider><AgentProvider client={client} identityKey="demo" locale={locale}>
-        {mode === DemoMode.FormFill ? <AgentFormFillDemo locale={en ? "en" : "zh"}/> :
-          mode === DemoMode.Goal ? <AgentGoalDemo initialConversationId="demo" simulated/> :
-          mode === DemoMode.Workbench ? <AgentChatWorkbench initialConversationId="demo"/> :
-          <AgentChat key={mode} conversationId={mode === DemoMode.History ? "demo" : undefined}
-            readOnly={mode === DemoMode.History} emptyState={{title: en ? "What shall we work on?" : "开始一次 Agent 对话",
-              description: en ? "Try the source components with simulated events" : "输入消息，体验源码组件与本地模拟事件"}}/>}
-      </AgentProvider></AgentRichResultsProvider>
+      {mode === DemoMode.Advisor ? (
+        <AgentRichResultsProvider>
+          <AgentAdvisorDemo locale={locale}/>
+        </AgentRichResultsProvider>
+      ) : (
+        <AgentRichResultsProvider><AgentProvider client={client} identityKey="demo" locale={locale}>
+          {mode === DemoMode.FormFill ? <AgentFormFillDemo locale={en ? "en" : "zh"}/> :
+            mode === DemoMode.Goal ? <AgentGoalDemo initialConversationId="demo" simulated/> :
+            mode === DemoMode.Workbench ? <AgentChatWorkbench initialConversationId="demo"/> :
+            <AgentChat key={mode} conversationId={mode === DemoMode.History ? "demo" : undefined}
+              readOnly={mode === DemoMode.History} emptyState={{title: en ? "What shall we work on?" : "开始一次 Agent 对话",
+                description: en ? "Try the source components with simulated events" : "输入消息，体验源码组件与本地模拟事件"}}/>}
+        </AgentProvider></AgentRichResultsProvider>
+      )}
     </div>
     <Toaster richColors/>
   </section>;

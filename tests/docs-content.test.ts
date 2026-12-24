@@ -11,11 +11,12 @@ describe("文档内容和导航", () => {
     }
   });
   it("核心组件与导航地址唯一，安装使用固定版本", () => {
-    expect(componentDocs).toHaveLength(10);
+    expect(componentDocs).toHaveLength(11);
     expect(new Set(navigation.map(page => page.href)).size).toBe(navigation.length);
-    expect(version).toBe("0.8.0");
+    expect(version).toBe("0.9.0");
     expect(registryCommand("agent-chat")).toContain(`/r/${version}/agent-chat.json`);
     expect(registryCommand("agent-client-tools")).toContain(`/r/${version}/agent-client-tools.json`);
+    expect(registryCommand("agent-advisor")).toContain(`/r/${version}/agent-advisor.json`);
     expect(componentDocs.every(page => page.code.includes(`import {${page.symbol}}`))).toBe(true);
   });
   it("AG-UI 指南覆盖 8 个章节并正确解析表格、列表、子标题与代码块", () => {
@@ -49,6 +50,7 @@ describe("文档内容和导航", () => {
     expect(searchPages("permission_denied").some(page => page.href.startsWith("/docs/ag-ui"))).toBe(true);
     expect(searchPages("enableStreamProbe").some(page => page.href.startsWith("/docs/ag-ui"))).toBe(true);
     expect(searchPages("collectionOps").some(page => page.href.startsWith("/components/client-tools"))).toBe(true);
+    expect(searchPages("RootAdvisorHost").some(page => page.href.startsWith("/components/advisor"))).toBe(true);
     expect(searchPages("聊天")[0]?.href).toContain("/components/chat");
     expect(searchPages("WebSocket token").some(page => page.href.startsWith("/docs/authentication"))).toBe(true);
     expect(searchPages("zzz-no-document")).toEqual([]);

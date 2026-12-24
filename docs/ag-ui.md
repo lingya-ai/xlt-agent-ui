@@ -57,16 +57,19 @@ sequenceDiagram
 | **L2 通用状态桥接** | `useAgentStateBridge` | 仅依赖 React | 筛选工作台（`mergeMode`）、`useState`、Zustand、URL 查询态与任意受控状态 |
 | **L3 表单薄适配** | `useAgentFormBridge` | React + `react-hook-form` | 业务审批单、报销单、配置表单，自动订阅 RHF v7 脏字段与错误 |
 | **底层原子 Hook** | `useAgentClientTool`、`useAgentClientContext` | 仅依赖 React | 注册任意非表单前端动作（切换 Tab、打开抽屉、跳转路由）与轻量上下文 |
-| **运行时基础设施** | `AgentProvider`、`ClientToolProvider`、`ClientToolRegistry`、`ClientToolDispatcher` | Provider 内置 | 动态挂载/卸载、模式过滤、`callId` 幂等去重与回放状态校验 |
+| **运行时基础设施** | `AgentProvider`、`RootAdvisorHost`、`AdvisorRuntimeProvider`、`ClientToolProvider`、`ClientToolRegistry`、`ClientToolDispatcher` | Provider 内置 | 动态挂载/卸载、三态悬浮宿主、模式过滤、`callId` 幂等去重与回放状态校验 |
 
 ### 安装命令
 
-`agent-client-tools` 受重型依赖门禁守护，不会隐式引入 PDF、Office 或 ECharts：
+`agent-client-tools` 与 `agent-advisor` 均受重型依赖门禁守护，不会隐式引入 PDF、Office 或 ECharts：
 
 ```sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.7.0/agent-client-tools.json
-# 可选：安装本地模拟的 AG-UI 对话式填表与筛选演示
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.7.0/agent-form-demo.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.9.0/agent-client-tools.json
+# 可选：安装嵌入式三态悬浮 AI 顾问根宿主与画布协同横幅
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.9.0/agent-advisor.json
+# 可选：安装本地模拟的 AG-UI 对话式填表或嵌入式 AI 顾问演示
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.9.0/agent-form-demo.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.9.0/agent-advisor-demo.json
 ```
 
 `AgentProvider` 已内置挂载 `ClientToolProvider`、`ClientToolRegistry` 与 `ClientToolDispatcher`，并暴露两个可选属性用于跨子树共享或审计监控：

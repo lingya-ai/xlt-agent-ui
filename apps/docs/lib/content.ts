@@ -1,6 +1,6 @@
 import {sections} from "../content";
 
-export const version = "0.8.0";
+export const version = "0.9.0";
 export function registryCommand(item: string) {
   const origin = (process.env.REGISTRY_ORIGIN ?? "http://localhost:4602").replace(/\/$/, "");
   return `pnpm dlx shadcn@4.22.1 add ${origin}/r/${version}/${item}.json`;
@@ -132,6 +132,15 @@ const definitions = [
     ["authorize / authorizeRead / authorizeWrite", "() => ToolAuthorizationResult", "实时权限判定回调：最小暴露过滤无权工具，并在 ClientToolDispatcher 调度前二次复核防 TOCTOU 越权（撤权时上报 REJECTED + permission_denied）。"],
     ["confirmBeforeApply", "(preview) => boolean | Promise<boolean>", "可选写入前人工确认回调（preview 含 fields、unsetFields、collectionOps、mergeMode、ops、reason、meta），返回 false 时立即上报 REJECTED。"],
   ], note: "推荐放置在 AgentProvider 内（若组件复用到未挂载 AgentProvider / ClientToolProvider 的普通页面，Hook 自动优雅降级为无操作而不抛错；仅 useClientToolRegistry() 严格要求 Provider）。返回 { revision, aiModifiedFields, clearAiHighlights, canUndo, undoLastAiPatch, forceUndoLastAiPatch, history }。默认注册只读 ui_form_get_state 与写入 ui_form_patch_fields，支持 readOnly / authorize / authorizeRead / authorizeWrite 读写分离与防 TOCTOU 复核（撤权上报 REJECTED + permission_denied）、标量 Merge Patch 与大集合 collectionOps 单次原子修改，以及值比对驱动的单步无损撤销。断线重连和页面刷新回放会自动先查询 GET /client-tool/{callId}/status 校验 pending=true；planMode 自动屏蔽写类工具，goalMode 与 STEER 自动省略客户端工具；单次令牌场景可设 options={{ enableStreamProbe: false }} 节省探针签票。完整协议与三层架构说明见 /docs/ag-ui。"},
+  {slug: "advisor", title: "嵌入式 AI 顾问", symbol: "RootAdvisorHost", item: "agent-advisor", path: "openapi/advisor", description: "三态悬浮/停靠/移动抽屉 AI 顾问根宿主，内置跨租户作用域隔离、动态 RBAC 导航守卫、脏表单保护与单步撤销横幅。", props: [
+    ["appKey", "string", "必填，应用隔离键，用于隔离 localStorage 窗口几何偏好与草稿/工作区作用域。"],
+    ["title", "string", "必填，悬浮窗顶栏与无障碍标签展示的顾问标题。"],
+    ["systemBootstrap", "AdvisorSystemBootstrap", "可选根级引导配置（enabled / visible / configured / baseUrl / channelId / apiBasePath）。"],
+    ["client / createClient", "AgentsClient | (scope, bootstrap) => AgentsClient", "可选直接注入外部 SDK AgentsClient 或作用域工厂；省略时按同源签票端点实时申领一次性 X-OpenAPI-Token。"],
+    ["forbiddenRoutePrefixes", "readonly string[]", "可选禁止导航的受保护路由前缀列表，默认 [\"/admin\"]。"],
+    ["locale / messages", "AgentLocale / AgentMessageOverrides", "可选中英文语言与双语字典覆盖。"],
+    ["renderWorkspaceTools", "(scope: WorkspaceAdvisorScope) => ReactNode", "可选激活态插槽，用于按租户/用户作用域挂载业务客户端工具与桥接适配器。"],
+  ], note: "挂载在应用根布局外层，永久保持业务 children 树层级不变；在鉴权工作区布局内渲染 WorkspaceAdvisorSync 上报 productKey / tenantId / userId 后按作用域隔离激活。未登录或后端返回 enabled/visible/configured 为 false 时零 DOM、零签票请求且 --xlt-ai-dock-width 强制归零。同源签票路由可使用 agent-server 的 createAdvisorTokenHandler 快速构建；完整本地模拟演示见 agent-advisor-demo。"},
 ];
 export const componentDocs: ComponentDoc[] = definitions.map(def => {
   const common = `"use client";\nimport {${def.symbol}} from "@/components/xlt-agent/${def.path}";\n`;
@@ -146,6 +155,7 @@ export const componentDocs: ComponentDoc[] = definitions.map(def => {
     voice: '\nexport function VoiceExample() {\n  const [recording, setRecording] = useState(false);\n  return <VoiceInputButton\n    label={recording ? "结束录音" : "语音输入"}\n    onClick={() => setRecording((value) => !value)}\n  />;\n}',
     "workspace-history": '\nexport function WorkspaceHistoryExample({version}: {version: WorkspaceFileVersion}) {\n  const [open, setOpen] = useState(true);\n  return <WorkspaceFileHistorySheet\n    open={open}\n    onOpenChange={setOpen}\n    conversationId="CONVERSATION"\n    relativePath="reports/summary.xlsx"\n    fileName="summary.xlsx"\n    onOpenVersion={(next) => { setOpen(false); void version; void next; }}\n  />;\n}',
     "client-tools": 'import {useForm} from "react-hook-form";\n\nexport function ExpenseFormAssistant() {\n  const form = useForm({defaultValues: {title: "", amount: 0, items: [{id: "hotel", label: "上海住宿", urgent: false}]}});\n  const {revision, aiModifiedFields, canUndo, undoLastAiPatch} = useAgentFormBridge({\n    form,\n    formName: "expense_claim",\n    readOnlyFields: ["approver"],\n    collectionFields: {items: {keyField: "id", labelFields: ["label"], summaryFields: ["urgent"]}},\n  });\n  return <div>修订号：{revision}，AI 修改字段：{aiModifiedFields.join(", ")}</div>;\n}',
+    advisor: 'import {WorkspaceAdvisorSync, AdvisorTriggerButton, PendingNavigationBanner, CanvasUndoBanner} from "@/components/xlt-agent/openapi/advisor";\n\nexport function AppRootLayout({children, user}: {children: React.ReactNode; user?: {tenantId: string; id: string}}) {\n  return (\n    <RootAdvisorHost appKey="my-app" title="智能体 AI 顾问">\n      {user && <WorkspaceAdvisorSync productKey="my-app" tenantId={user.tenantId} userId={user.id} />}\n      <PendingNavigationBanner />\n      <CanvasUndoBanner />\n      <header><AdvisorTriggerButton /></header>\n      {children}\n    </RootAdvisorHost>\n  );\n}',
   };
   const code = common + examples[def.slug];
   const chapterText = [def.description, registryCommand(def.item), `${def.note}\n${code}`, def.props.map(prop => prop.join(" ")).join("\n"), "快速开始 令牌与服务端接入 源码安装与条目"];
