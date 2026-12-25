@@ -61,10 +61,10 @@ const notices = await Promise.all(["THIRD_PARTY_NOTICES.md", "licenses/shadcn-ui
 // 基础 UI 同样固定为当前版本快照，避免官方 latest 改变已发布闭包。
 for (const name of ["separator", "skeleton"]) {
   const content = (await readFile(path.join(source, `ui/components/${name}.tsx`), "utf8")).replaceAll("../lib/utils", "@/lib/utils");
-  const packageName = "@radix-ui/react-separator";
+  const packageName = "@base-ui/react";
   const dependencies = name === "separator" ? [`${packageName}@${JSON.parse(await readFile(path.join(root, "node_modules", packageName, "package.json"), "utf8")).version}`] : [];
   const item = registryItemSchema.parse({name: `base-${name}`, type: "registry:ui", dependencies,
-    files: [{path: `registry/new-york/ui/${name}.tsx`, type: "registry:ui", content}, ...notices],
+    files: [{path: `registry/base-vega/ui/${name}.tsx`, type: "registry:ui", content}, ...notices],
     meta: {version, upstream: "shadcn/ui", license: "MIT"}});
   const serialized = JSON.stringify(item, null, 2) + "\n";
   const destination = path.join(output, `base-${name}.json`);

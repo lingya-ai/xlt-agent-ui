@@ -417,7 +417,7 @@ function PlanApprovalBlockContent({
           <div className="flex shrink-0 items-center gap-2">
             {renderHeaderStatusBadge()}
             <ChevronDownIcon
-              className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180"
+              className="size-4 text-muted-foreground transition-transform group-data-panel-open:rotate-180"
               aria-hidden="true"
             />
           </div>

@@ -118,18 +118,9 @@ export const WebPreviewNavigationButton = ({
 }: WebPreviewNavigationButtonProps) => (
   <TooltipProvider>
     <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          className="h-8 w-8 p-0 hover:text-foreground"
-          disabled={disabled}
-          onClick={onClick}
-          size="sm"
-          variant="ghost"
-          {...props}
-        >
+      <TooltipTrigger render={<Button className="h-8 w-8 p-0 hover:text-foreground" disabled={disabled} onClick={onClick} size="sm" variant="ghost" {...props} />}>
           {children}
-        </Button>
-      </TooltipTrigger>
+        </TooltipTrigger>
       <TooltipContent>
         <p>{tooltip}</p>
       </TooltipContent>
@@ -237,58 +228,51 @@ export const WebPreviewConsole = ({
       {...props}
     >
       <div className="flex items-center">
-        <CollapsibleTrigger asChild>
-          <Button
-            className="h-auto min-w-0 flex-1 justify-start rounded-none px-4 py-3 text-left font-medium hover:bg-muted/50"
-            type="button"
-            variant="ghost"
-          >
-            <span>{t.console}</span>
-            {warningCount > 0 && (
-              <Badge
-                aria-label={`${t.warningCount.value}: ${warningCount}`}
-                className="h-5 gap-0.5 px-1.5 py-0 text-[10px]"
-                title={`${t.warningCount.value}: ${warningCount}`}
-                variant="warning"
-              >
-                <AlertTriangleIcon aria-hidden="true" className={"size-4"}/>
-                {warningCount}
-              </Badge>
-            )}
-            {errorCount > 0 && (
-              <Badge
-                aria-label={`${t.errorCount.value}: ${errorCount}`}
-                className="h-5 gap-0.5 px-1.5 py-0 text-[10px]"
-                title={`${t.errorCount.value}: ${errorCount}`}
-                variant="destructive"
-              >
-                <CircleXIcon aria-hidden="true" className={"size-4"}/>
-                {errorCount}
-              </Badge>
-            )}
-            <ChevronDownIcon
-              className={cn(
-                "ml-auto size-4 transition-transform duration-200",
-                consoleOpen && "rotate-180",
-              )}
+        <CollapsibleTrigger
+          render={
+            <Button
+              className="h-auto min-w-0 flex-1 justify-start rounded-none px-4 py-3 text-left font-medium hover:bg-muted/50"
+              type="button"
+              variant="ghost"
             />
-          </Button>
+          }
+        >
+          <span>{t.console}</span>
+          {warningCount > 0 && (
+            <Badge
+              aria-label={`${t.warningCount.value}: ${warningCount}`}
+              className="h-5 gap-0.5 px-1.5 py-0 text-[10px]"
+              title={`${t.warningCount.value}: ${warningCount}`}
+              variant="warning"
+            >
+              <AlertTriangleIcon aria-hidden="true" className={"size-4"}/>
+              {warningCount}
+            </Badge>
+          )}
+          {errorCount > 0 && (
+            <Badge
+              aria-label={`${t.errorCount.value}: ${errorCount}`}
+              className="h-5 gap-0.5 px-1.5 py-0 text-[10px]"
+              title={`${t.errorCount.value}: ${errorCount}`}
+              variant="destructive"
+            >
+              <CircleXIcon aria-hidden="true" className={"size-4"}/>
+              {errorCount}
+            </Badge>
+          )}
+          <ChevronDownIcon
+            className={cn(
+              "ml-auto size-4 transition-transform duration-200",
+              consoleOpen && "rotate-180",
+            )}
+          />
         </CollapsibleTrigger>
         {errorCount > 0 && onRequestAiFix && (
           <TooltipProvider>
             <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  aria-label={t.aiFixConsoleErrors.value}
-                  className="mr-2"
-                  onClick={onRequestAiFix}
-                  size="icon-sm"
-                  type="button"
-                  variant="ghost"
-                >
+              <TooltipTrigger render={<Button aria-label={t.aiFixConsoleErrors.value} className="mr-2" onClick={onRequestAiFix} size="icon-sm" type="button" variant="ghost" />}>
                   <WandSparklesIcon aria-hidden="true" />
-                </Button>
-              </TooltipTrigger>
+                </TooltipTrigger>
               <TooltipContent>
                 <p>{t.aiFixConsoleErrors}</p>
               </TooltipContent>
@@ -299,7 +283,7 @@ export const WebPreviewConsole = ({
       <CollapsibleContent
         className={cn(
           "min-h-0 flex-1 px-4 pb-4",
-          "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 outline-none data-[state=closed]:animate-out data-[state=open]:animate-in",
+          "data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 outline-none data-closed:animate-out data-open:animate-in",
         )}
       >
         <div className="flex h-full min-h-0 flex-col gap-1 overflow-y-auto">

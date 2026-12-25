@@ -1,6 +1,6 @@
 "use client";
 
-import { useControllableState } from "@radix-ui/react-use-controllable-state";
+import { useControllableState } from "../hooks/use-controllable-state";
 import { cn } from "../../ui/lib/utils";
 import {
   Collapsible,
@@ -184,7 +184,7 @@ export const ReasoningContent = memo(
       <CollapsibleContent
         className={cn(
           "mt-1 max-h-[200px] min-w-0 overflow-y-auto border-l-2 border-border py-0.5 pl-2.5 pr-1 text-xs leading-5 text-muted-foreground outline-none",
-          "data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2 data-[state=closed]:animate-out data-[state=open]:animate-in",
+          "data-closed:fade-out-0 data-closed:slide-out-to-top-2 data-open:slide-in-from-top-2 data-closed:animate-out data-open:animate-in",
           className,
         )}
         {...props}

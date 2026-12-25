@@ -86,7 +86,7 @@ export function WorkspaceContentTabs({ onClose }: WorkspaceContentTabsProps) {
   const active = tabs.find((page) => page.key === activeTabKey) ?? tabs[0];
   useLayoutEffect(() => {
     const trigger = tabListRef.current?.querySelector<HTMLElement>(
-      '[data-state="active"]',
+      "[data-active]",
     );
     const viewport = tabListRef.current?.closest<HTMLElement>(
       '[data-slot="scroll-area-viewport"]',
@@ -266,8 +266,11 @@ export function WorkspaceContentTabs({ onClose }: WorkspaceContentTabsProps) {
     >
       <Tabs
         value={activeTabKey}
-        onValueChange={activateTab}
-        activationMode="manual"
+        onValueChange={(nextKey) => {
+          if (typeof nextKey === "string") {
+            activateTab(nextKey);
+          }
+        }}
         className="min-h-0 min-w-0 flex-1 gap-0"
       >
         <div className="flex h-12 min-w-0 shrink-0 items-center gap-1 border-b bg-muted/30 px-2">
@@ -300,7 +303,7 @@ export function WorkspaceContentTabs({ onClose }: WorkspaceContentTabsProps) {
                           ? (page.file.relativePath ?? title)
                           : title
                       }
-                      className="h-full min-w-0 max-w-48 flex-none cursor-pointer justify-start rounded-none border-0 px-3 font-normal text-inherit hover:text-foreground focus-visible:ring-inset data-[state=active]:bg-transparent data-[state=active]:font-medium data-[state=active]:shadow-none dark:data-[state=active]:bg-transparent"
+                      className="h-full min-w-0 max-w-48 flex-none cursor-pointer justify-start rounded-none border-0 px-3 font-normal text-inherit hover:text-foreground focus-visible:ring-inset data-active:bg-transparent data-active:font-medium data-active:shadow-none dark:data-active:bg-transparent"
                       onKeyDown={(event) => {
                         if (
                           event.key === "Delete" &&

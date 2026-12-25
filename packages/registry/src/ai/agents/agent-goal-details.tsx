@@ -41,7 +41,7 @@ export function AgentGoalDetails({
   conversationId,
   open,
   onOpenChange,
-  onCloseAutoFocus,
+  finalFocus,
   embedded = false,
   historyOnly = false,
 }: {
@@ -50,7 +50,7 @@ export function AgentGoalDetails({
   conversationId?: string;
   open: boolean;
   onOpenChange?: (open: boolean) => void;
-  onCloseAutoFocus?: (event: Event) => void;
+  finalFocus?: React.ComponentProps<typeof DialogContent>["finalFocus"];
   /** 工作区标签页内直接展示内容，复用详情的查询和操作。 */
   embedded?: boolean;
   /** 目标历史栏目仅查询历史记录，不启动人工请求轮询。 */
@@ -224,7 +224,7 @@ export function AgentGoalDetails({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="flex h-[min(640px,calc(100vh-2rem))] min-h-0 min-w-0 flex-col overflow-hidden sm:max-w-xl"
-        onCloseAutoFocus={onCloseAutoFocus}
+        finalFocus={finalFocus}
       >
         <DialogHeader className="shrink-0 pr-6">
           <DialogTitle>{t.title}</DialogTitle>

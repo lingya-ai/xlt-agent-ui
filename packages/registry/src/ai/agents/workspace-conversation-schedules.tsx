@@ -151,7 +151,7 @@ export function WorkspaceConversationSchedules() {
         <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
           <Switch
             checked={includeTerminal}
-            onCheckedChange={setIncludeTerminal}
+            onCheckedChange={(checked) => setIncludeTerminal(checked)}
           />
           {t.showTerminal}
         </label>

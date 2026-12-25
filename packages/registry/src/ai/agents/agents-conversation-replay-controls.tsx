@@ -123,7 +123,9 @@ export function AgentsConversationReplayControls({
 
             <Select
               value={String(speed)}
-              onValueChange={handleSpeedChange}
+              onValueChange={(next) => {
+                if (next != null) handleSpeedChange(next);
+              }}
               disabled={isPreparing}
             >
               <SelectTrigger

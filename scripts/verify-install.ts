@@ -67,7 +67,7 @@ for (const framework of ["vite", "next"] as const) {
   }
   await write(directory,"pnpm-workspace.yaml","packages: []\n");
   await write(directory,"tsconfig.json",JSON.stringify({compilerOptions:{target:"ES2022",lib:["ES2022","DOM","DOM.Iterable"],module:"ESNext",moduleResolution:"Bundler",jsx:"react-jsx",strict:true,noUncheckedIndexedAccess:true,skipLibCheck:true,esModuleInterop:true,noEmit:true,resolveJsonModule:true,baseUrl:".",paths:{[`${alias}/*`]:["src/*"]}},include:["src"]}));
-  await write(directory,"components.json",JSON.stringify({$schema:"https://ui.shadcn.com/schema.json",style:"new-york",rsc:framework === "next",tsx:true,tailwind:{config:"",css:"src/styles.css",baseColor:"neutral",cssVariables:true},iconLibrary:"lucide",aliases:{components:`${alias}/shared/components`,ui:`${alias}/shared/components/ui`,utils:`${alias}/lib/utils`,lib:`${alias}/lib`,hooks:`${alias}/hooks`}},null,2));
+  await write(directory,"components.json",JSON.stringify({$schema:"https://ui.shadcn.com/schema.json",style:"base-nova",rsc:framework === "next",tsx:true,tailwind:{config:"",css:"src/styles.css",baseColor:"neutral",cssVariables:true},iconLibrary:"lucide",aliases:{components:`${alias}/shared/components`,ui:`${alias}/shared/components/ui`,utils:`${alias}/lib/utils`,lib:`${alias}/lib`,hooks:`${alias}/hooks`}},null,2));
   await write(directory,"src/styles.css",'@import "tailwindcss";\n');
   await write(directory,"src/lib/utils.ts",'import {clsx, type ClassValue} from "clsx"; import {twMerge} from "tailwind-merge"; export function cn(...values: ClassValue[]) {return twMerge(clsx(values));}\n');
   await run(["install"], directory);

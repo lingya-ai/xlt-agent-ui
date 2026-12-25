@@ -45,31 +45,33 @@ export function ScheduleMonthDayPicker({
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          ref={ref}
-          type="button"
-          variant="outline"
-          role="combobox"
-          disabled={disabled}
-          className={cn(
-            "h-11 w-full justify-between font-normal lg:h-9",
-            className,
-          )}
-          onBlur={onBlur}
-        >
-          <span className="truncate">
-            {selected.length > 0 ? selected.join(", ") : t.placeholder}
-          </span>
-          <ChevronsUpDown
-            data-icon="inline-end"
-            className="shrink-0 opacity-50"
+      <PopoverTrigger
+        render={
+          <Button
+            ref={ref}
+            type="button"
+            variant="outline"
+            role="combobox"
+            disabled={disabled}
+            className={cn(
+              "h-11 w-full justify-between font-normal lg:h-9",
+              className,
+            )}
+            onBlur={onBlur}
           />
-        </Button>
+        }
+      >
+        <span className="truncate">
+          {selected.length > 0 ? selected.join(", ") : t.placeholder}
+        </span>
+        <ChevronsUpDown
+          data-icon="inline-end"
+          className="shrink-0 opacity-50"
+        />
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="w-[var(--radix-popover-trigger-width)] p-0"
+        className="w-[var(--anchor-width)] p-0"
       >
         <Command>
           <CommandInput placeholder={t.search.value} />

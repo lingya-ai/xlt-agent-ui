@@ -31,7 +31,7 @@ export function AgentsChatAsyncTasks({tasks}: AgentsChatAsyncTasksProps) {
         <Clock3Icon className="size-3.5 shrink-0" aria-hidden="true"/>
         <span className="min-w-0 flex-1 font-medium">{t.title({count: tasks.length})}</span>
         <ChevronUpIcon
-          className="size-3.5 shrink-0 transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
+          className="size-3.5 shrink-0 transition-transform group-data-panel-open:rotate-180 motion-reduce:transition-none"
           aria-hidden="true"
         />
       </CollapsibleTrigger>
@@ -41,11 +41,7 @@ export function AgentsChatAsyncTasks({tasks}: AgentsChatAsyncTasksProps) {
             {tasks.map(task => (
               <li key={task.taskId} className="h-7 min-w-0 px-2 text-xs">
                 <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      className="flex h-full w-full min-w-0 items-center gap-2 rounded-sm px-1 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
-                    >
+                  <TooltipTrigger render={<button type="button" className="flex h-full w-full min-w-0 items-center gap-2 rounded-sm px-1 text-left outline-none transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring" />}>
                       <span className="min-w-0 truncate text-foreground">{task.title}</span>
                       <span aria-hidden="true" className="shrink-0 text-muted-foreground">·</span>
                       <span
@@ -57,8 +53,7 @@ export function AgentsChatAsyncTasks({tasks}: AgentsChatAsyncTasksProps) {
                       </span>
                       {task.trackingStatus === "SUSPENDED" && <span className="shrink-0 text-warning">{t.trackingPaused}</span>}
                       {task.notificationStatus === "FAILED" && <span className="shrink-0 text-destructive">{t.notificationFailed}</span>}
-                    </button>
-                  </TooltipTrigger>
+                    </TooltipTrigger>
                   <TooltipContent side="top" align="start" className="max-w-xs break-words">
                     <div className="flex flex-col gap-1">
                       <span>{task.title}</span>

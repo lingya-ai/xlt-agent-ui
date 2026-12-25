@@ -323,7 +323,7 @@ describe("ConversationList 分组界面", () => {
   }
   async function openRowMenu() {
     const more = await screen.findByRole("button", { name: "moreActions" });
-    fireEvent.keyDown(more, { key: "Enter" });
+    fireEvent.click(more);
   }
   it("正常会话使用归档入口，归档当前会话后回到新会话", async () => {
     const onNewConversation = vi.fn();
@@ -404,9 +404,7 @@ describe("ConversationList 分组界面", () => {
       }),
     );
     await screen.findByRole("button", { name: "会话" });
-    fireEvent.keyDown(screen.getByRole("button", { name: "view" }), {
-      key: "Enter",
-    });
+    fireEvent.click(screen.getByRole("button", { name: "view" }));
     fireEvent.click(
       await screen.findByRole("menuitemradio", { name: "archivedOnly" }),
     );

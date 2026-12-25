@@ -76,18 +76,9 @@ function LinkSafetyDialog({
           </Button>
         </DialogFooter>
 
-        <DialogClose asChild>
-          <Button
-            aria-label={t.close.value}
-            className="absolute top-4 right-4"
-            size="icon-sm"
-            title={t.close.value}
-            type="button"
-            variant="ghost"
-          >
+        <DialogClose render={<Button aria-label={t.close.value} className="absolute top-4 right-4" size="icon-sm" title={t.close.value} type="button" variant="ghost" />}>
             <XIcon className="size-4"/>
-          </Button>
-        </DialogClose>
+          </DialogClose>
       </DialogContent>
     </Dialog>
   );

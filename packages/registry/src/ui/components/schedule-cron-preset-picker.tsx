@@ -34,10 +34,10 @@ export function ScheduleCronPresetPicker({
 
   return (
     <ToggleGroup
-      type="single"
-      value={value}
+      value={value ? [value] : []}
       disabled={disabled}
-      onValueChange={(next) => {
+      onValueChange={(nextValues) => {
+        const next = nextValues[0];
         if (!next) return;
         onValueChange(next as ScheduleCronPreset);
       }}

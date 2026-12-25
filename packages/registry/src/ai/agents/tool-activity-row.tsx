@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
-import { useControllableState } from "@radix-ui/react-use-controllable-state";
+import { useControllableState } from "../hooks/use-controllable-state";
 import {
   CheckIcon,
   ChevronDownIcon,

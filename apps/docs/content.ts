@@ -5,7 +5,7 @@ export const sections = [
 本地构建 Registry 后启动服务，再在你的项目目录执行：
 
 \`\`\`sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.9.1/agent-chat.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.10.0/agent-chat.json
 \`\`\`
 
 客户端与类型直接从 @lingya-ai/agents-sdk/browser 导入；Provider 和组件从安装后的源码叶子路径导入。下例的 components 路径由宿主 components.json 决定。
@@ -80,7 +80,7 @@ agent-messages、agent-composer、agent-conversations、agent-interactions、age
 agent-chat 为完整聊天组合；agent-chat-workbench 包含会话目录与工作区；agent-history 提供只读消息与事件回放；agent-client-tools 提供 AG-UI 客户端工具与宿主上下文协同能力；agent-advisor 提供三态悬浮/停靠嵌入式 AI 顾问宿主、动态导航守卫与画布协同横幅。agent-demo 为可运行的本地模拟示例；agent-goal-demo 提供独立目标演示；agent-form-demo 提供 AG-UI 对话式填表演示；agent-advisor-demo 提供嵌入式 AI 顾问演示。
 
 \`\`\`sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.9.1/agent-chat-workbench.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.10.0/agent-chat-workbench.json
 \`\`\`
 
 条目使用完整依赖闭包，相同文件在多个条目中内容一致，路径统一落在 @components/xlt-agent。CLI 根据宿主 components.json 解析目录与 alias。升级覆盖前请审查本地修改。
@@ -144,9 +144,9 @@ XLT Agent UI 除提供标准的灵通 AI 对话与工作台 UI（\`AgentChat\`�
 安装轻量条目 \`agent-client-tools\` 即可在已有业务页面中启用全部 AG-UI 能力（受重型依赖门禁守护，不会隐式引入 PDF、Office 或 ECharts）；需要本地可运行的对话填表与筛选示例时可额外安装 \`agent-form-demo\`：
 
 \`\`\`sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.9.1/agent-client-tools.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.10.0/agent-client-tools.json
 # 可选：安装本地可运行的 AG-UI 对话填表演示
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.9.1/agent-form-demo.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.10.0/agent-form-demo.json
 \`\`\`
 
 \`AgentProvider\` 已默认挂载 \`ClientToolProvider\`、\`ClientToolRegistry\` 与 \`ClientToolDispatcher\`，业务页面只需将相关组件置于同一个 \`AgentProvider\` 子树下即可自动联通；如需跨子树共享注册表或监听执行审计日志，可向 \`AgentProvider\` 显式传入 \`clientToolRegistry\` 与 \`onClientToolExecution\`：
@@ -592,7 +592,7 @@ import {AgentLocale} from "@/components/xlt-agent/i18n/runtime";
 移植后的 useAgentMessages 返回可直接渲染的文本节点，并以 .value 读取纯字符串。插值条目保留参数签名；覆盖内容使用 {{parameter}} 占位符。无需安装 Intlayer 或注入私有租户空间 Provider。
 `},
   {slug:"versions",title:"版本与升级",body:`
-当前版本 0.9.1，使用 npm SDK 1.4.0 / 契约 1.4.0。安装无需本地 SDK 压缩包。同步来源记录在 provenance/upstream.json，包含上游路径、目标路径与双向 SHA-256；SDK 与契约来源由 scripts/capture-sdk.mjs 从公开契约仓库重建。漂移检测使用 pnpm check:upstream。0.9.1 将底层 SDK 与契约升级对齐至 @lingya-ai/agents-sdk@1.4.0（原生采用 AiChatEndBriefEvent 知识引用白名单字段与 KnowledgeEndCitationItem，移除废弃 SubchunkMatch 导出），迁移说明见仓库 docs/migration-0.9.1.md；0.9.0 正式纳入嵌入式 AI 顾问标准体系（agent-advisor 与 agent-advisor-demo）；0.8.0 同步上游 3.2.5～3.2.14 等待交互 409 门禁与 UserInputDock、知识库引用白名单与 Gemini 思考配置；0.7.0 升级至 SDK 1.3.0 并同步统一模型思考选择器；0.6.0 将 AG-UI 核心引擎收敛至 ai/client-tools 并新增实时鉴权防 TOCTOU 复核。
+当前版本 0.10.0，使用 npm SDK 1.4.0 / 契约 1.4.0。安装无需本地 SDK 压缩包。同步来源记录在 provenance/upstream.json，包含上游路径、目标路径与双向 SHA-256；SDK 与契约来源由 scripts/capture-sdk.mjs 从公开契约仓库重建。漂移检测使用 pnpm check:upstream。0.10.0 将全部底层 UI 原语从 @radix-ui/* 与 cmdk 全面迁移至 @base-ui/react@1.10.0（零 Radix 与 cmdk 依赖，原生适配 base-nova / base-vega 宿主项目并补齐 Chromium 102 状态变体与定位降级），迁移说明见仓库 docs/migration-0.10.0.md；0.9.1 将底层 SDK 与契约升级对齐至 @lingya-ai/agents-sdk@1.4.0（原生采用 AiChatEndBriefEvent 知识引用白名单字段与 KnowledgeEndCitationItem，移除废弃 SubchunkMatch 导出），迁移说明见仓库 docs/migration-0.9.1.md；0.9.0 正式纳入嵌入式 AI 顾问标准体系（agent-advisor 与 agent-advisor-demo）；0.8.0 同步上游 3.2.5～3.2.14 等待交互 409 门禁与 UserInputDock、知识库引用白名单与 Gemini 思考配置；0.7.0 升级至 SDK 1.3.0 并同步统一模型思考选择器；0.6.0 将 AG-UI 核心引擎收敛至 ai/client-tools 并新增实时鉴权防 TOCTOU 复核。
 
 发布地址使用 /r/<version>/<item>.json。发布后不得覆盖同版本内容。构建器校验已有快照，文件变化时要求版本递增；REGISTRY_DEV=1 仅用于尚未发布的本地候选版本重建。
 
@@ -602,7 +602,7 @@ import {AgentLocale} from "@/components/xlt-agent/i18n/runtime";
 
 先检查迁移说明与后端兼容性，再对比本地源码修改、安装新条目、执行类型与应用构建、用真实渠道验证关键操作。新项目独立维护，不建立自动同步，也不会反向修改内部 packages/ai。
 
-0.9.1 安装路径为 /r/0.9.1/（历史 0.9.0、0.8.0、0.7.0、0.6.0、0.5.1、0.5.0、0.4.0 与 0.3.0 快照保持冻结不变）。真实渠道验收和源码许可确认仍需在对应环境单独完成；没有凭据时只能记录未完成，不能用模拟测试代替。
+0.10.0 安装路径为 /r/0.10.0/（历史 0.9.1、0.9.0、0.8.0、0.7.0、0.6.0、0.5.1、0.5.0、0.4.0 与 0.3.0 快照保持冻结不变）。真实渠道验收和源码许可确认仍需在对应环境单独完成；没有凭据时只能记录未完成，不能用模拟测试代替。
 `},
   {slug:"maintenance",title:"来源、许可与维护",body:`
 provenance/source.json 保存迁移来源、提交与源文件哈希；provenance/contracts.json 保存每个后端路由的位置；provenance/backend 保存用于契约核对的 Controller 快照。

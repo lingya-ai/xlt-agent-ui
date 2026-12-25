@@ -1,45 +1,39 @@
 "use client"
 
 import * as React from "react"
-import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog"
+import {AlertDialog as AlertDialogPrimitive} from "@base-ui/react/alert-dialog"
 import {type VariantProps} from "class-variance-authority"
 
 import {cn} from "../lib/utils"
 import {buttonVariants} from "./button"
 
-function AlertDialog({
-                       ...props
-                     }: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
+function AlertDialog({...props}: AlertDialogPrimitive.Root.Props) {
   return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />
 }
 
-function AlertDialogTrigger({
-                              ...props
-                            }: React.ComponentProps<typeof AlertDialogPrimitive.Trigger>) {
+function AlertDialogTrigger({...props}: AlertDialogPrimitive.Trigger.Props) {
   return (
     <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...props} />
   )
 }
 
-function AlertDialogPortal({
-                             ...props
-                           }: React.ComponentProps<typeof AlertDialogPrimitive.Portal>) {
+function AlertDialogPortal({...props}: AlertDialogPrimitive.Portal.Props) {
   return (
     <AlertDialogPrimitive.Portal data-slot="alert-dialog-portal" {...props} />
   )
 }
 
 function AlertDialogOverlay({
-                              className,
-                              ...props
-                            }: React.ComponentProps<typeof AlertDialogPrimitive.Overlay>) {
+  className,
+  ...props
+}: AlertDialogPrimitive.Backdrop.Props) {
   return (
-    <AlertDialogPrimitive.Overlay
+    <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-overlay"
       className={cn(
         // 与 sheet 同一套浮层动画契约：关键帧驱动 + fill-mode 固定首末帧，不叠 transition。
-        "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-        "data-[state=open]:duration-200 data-[state=closed]:duration-150 ease-out fill-mode-both transition-none",
+        "data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0",
+        "data-open:duration-200 data-closed:duration-150 ease-out fill-mode-both transition-none",
         "fixed inset-0 z-50 bg-black/50",
         className
       )}
@@ -49,16 +43,16 @@ function AlertDialogOverlay({
 }
 
 function AlertDialogContent({
-                              className,
-                              ...props
-                            }: React.ComponentProps<typeof AlertDialogPrimitive.Content>) {
+  className,
+  ...props
+}: AlertDialogPrimitive.Popup.Props) {
   return (
     <AlertDialogPortal>
-      <AlertDialogOverlay/>
-      <AlertDialogPrimitive.Content
+      <AlertDialogOverlay />
+      <AlertDialogPrimitive.Popup
         data-slot="alert-dialog-content"
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg",
+          "bg-background data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border p-6 shadow-lg duration-200 sm:max-w-lg",
           "transition-none ease-out fill-mode-both",
           className
         )}
@@ -68,10 +62,7 @@ function AlertDialogContent({
   )
 }
 
-function AlertDialogHeader({
-                             className,
-                             ...props
-                           }: React.ComponentProps<"div">) {
+function AlertDialogHeader({className, ...props}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="alert-dialog-header"
@@ -81,10 +72,7 @@ function AlertDialogHeader({
   )
 }
 
-function AlertDialogFooter({
-                             className,
-                             ...props
-                           }: React.ComponentProps<"div">) {
+function AlertDialogFooter({className, ...props}: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="alert-dialog-footer"
@@ -98,9 +86,9 @@ function AlertDialogFooter({
 }
 
 function AlertDialogTitle({
-                            className,
-                            ...props
-                          }: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
+  className,
+  ...props
+}: AlertDialogPrimitive.Title.Props) {
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
@@ -111,9 +99,9 @@ function AlertDialogTitle({
 }
 
 function AlertDialogDescription({
-                                  className,
-                                  ...props
-                                }: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
+  className,
+  ...props
+}: AlertDialogPrimitive.Description.Props) {
   return (
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
@@ -124,27 +112,36 @@ function AlertDialogDescription({
 }
 
 function AlertDialogAction({
-                             className,
-                             variant,
-                             ...props
-                           }: React.ComponentProps<typeof AlertDialogPrimitive.Action> &
+  className,
+  variant,
+  onClick,
+  ...props
+}: AlertDialogPrimitive.Close.Props &
   Pick<VariantProps<typeof buttonVariants>, "variant">) {
   return (
-    <AlertDialogPrimitive.Action
+    <AlertDialogPrimitive.Close
+      data-slot="alert-dialog-action"
       className={cn(buttonVariants({variant}), className)}
+      onClick={(event) => {
+        onClick?.(event)
+        if (event.defaultPrevented) {
+          event.preventBaseUIHandler()
+        }
+      }}
       {...props}
     />
   )
 }
 
 function AlertDialogCancel({
-                             className,
-                             variant = "outline",
-                             ...props
-                           }: React.ComponentProps<typeof AlertDialogPrimitive.Cancel> &
+  className,
+  variant = "outline",
+  ...props
+}: AlertDialogPrimitive.Close.Props &
   Pick<VariantProps<typeof buttonVariants>, "variant">) {
   return (
-    <AlertDialogPrimitive.Cancel
+    <AlertDialogPrimitive.Close
+      data-slot="alert-dialog-cancel"
       className={cn(buttonVariants({variant}), className)}
       {...props}
     />

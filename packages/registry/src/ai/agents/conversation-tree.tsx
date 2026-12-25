@@ -207,14 +207,14 @@ export function ConversationTreeGroupMenu({
             }
           }}
         >
-          <DropdownMenuItem disabled={disabled} onSelect={onRename}>
+          <DropdownMenuItem disabled={disabled} onClick={onRename}>
             <Pencil className="size-3.5" />
             {labels.rename}
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
             disabled={disabled}
-            onSelect={onRemove}
+            onClick={onRemove}
           >
             <Trash2 className="size-3.5" />
             {labels.remove}

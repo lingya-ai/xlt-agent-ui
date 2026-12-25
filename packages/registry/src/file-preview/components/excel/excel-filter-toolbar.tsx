@@ -159,19 +159,12 @@ export function ExcelFilterToolbar({
             }
           }}
         >
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
+          <PopoverTrigger render={<Button type="button" variant="outline" size="sm" onClick={() => {
                 if (!columnPopoverOpen) onSelectFilterCol(null)
-              }}
-              className={cn(
+              }} className={cn(
                 'h-8 gap-1.5 text-xs',
                 activeColumnCount > 0 && 'border-primary/40 bg-muted text-foreground',
-              )}
-            >
+              )} />}>
               <Filter className={cn('size-3.5', activeColumnCount > 0 && 'text-primary')}/>
               <span>{t.addFilter}</span>
               {activeColumnCount > 0 ? (
@@ -179,8 +172,7 @@ export function ExcelFilterToolbar({
                   {activeColumnCount}
                 </Badge>
               ) : null}
-            </Button>
-          </PopoverTrigger>
+            </PopoverTrigger>
           <PopoverContent align="start" className="w-auto p-3">
             {selectedColumn ? (
               <ExcelColumnFilterPanel
@@ -250,7 +242,7 @@ export function ExcelFilterToolbar({
           <div className="flex items-center gap-1.5">
             <TableProperties className="size-3.5 shrink-0 text-muted-foreground"/>
             <span className="text-xs text-muted-foreground">{t.headerRowLabel}</span>
-            <Select value={headerSelectValue} onValueChange={handleHeaderSelectChange}>
+            <Select value={headerSelectValue} onValueChange={(next) => { if (next != null) handleHeaderSelectChange(next); }}>
               <SelectTrigger size="sm" className="h-8 min-w-[112px] text-xs">
                 <SelectValue/>
               </SelectTrigger>

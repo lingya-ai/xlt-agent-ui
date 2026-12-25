@@ -94,7 +94,7 @@
 - 不修改原有前端、后端、SDK 和 Registry 仓库的源码、依赖或配置。
 - 使用真实 `create-next-app` 或等价脚手架，保留锁文件。
 - 使用真实 shadcn CLI 初始化，不要手工复制组件代替 Registry 安装。
-- 如果必须使用 Base UI 预设，先确认它不会把 Registry 的 Radix `asChild` 改写成 `render`；优先使用与 Registry 匹配的 Radix 基础。
+- 优先使用与 Registry `0.10.0` 匹配的 Base UI 预设（`base-nova` / `base-vega`），并在应用根节点包裹 `<div className="isolate">` 以隔离 Base UI Portal 堆叠上下文；不再需要旧版 Radix 预设或切换 `components.json`。
 
 ## 第四步：一次性安装完整生产组件集
 

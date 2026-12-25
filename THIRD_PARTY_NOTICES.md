@@ -10,6 +10,6 @@ AI 交互原始上游参考 [Vercel AI Elements](https://github.com/vercel/ai-el
 
 已保存 shadcn/ui 的 MIT 原文至 `licenses/shadcn-ui-MIT.txt`，AI Elements 当前上游声明至 `licenses/ai-elements-LICENSE.txt`，Apache-2.0 原文至 `licenses/Apache-2.0.txt`。上述原文于 2026-10-20 从各官方来源获取。
 
-React、Radix UI、Tailwind CSS、Streamdown、Shiki、ECharts、PDF.js、ExcelJS、docx-preview、Viewer.js、PPTX 预览器及其他直接和间接依赖的具体版本、SPDX、作者与上游链接见 `provenance/licenses.json`。该清单使用安装后的 pnpm 许可证元数据生成，不替代各包自带的 LICENSE / NOTICE。
+React、Base UI、Tailwind CSS、Streamdown、Shiki、ECharts、PDF.js、ExcelJS、docx-preview、Viewer.js、PPTX 预览器及其他直接和间接依赖的具体版本、SPDX、作者与上游链接见 `provenance/licenses.json`。该清单使用安装后的 pnpm 许可证元数据生成，不替代各包自带的 LICENSE / NOTICE。
 
 分发时应保留本项目及第三方的版权声明和 LICENSE / NOTICE，并按实际分发内容遵守依赖及预览器运行时资源的许可要求。聚合许可清单不代表已经完成所有第三方归属核对。

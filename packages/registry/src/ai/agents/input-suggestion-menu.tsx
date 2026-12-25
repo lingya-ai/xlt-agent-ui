@@ -53,10 +53,12 @@ export function InputSuggestionMenu({ menu }: InputSuggestionMenuProps) {
   const { setAccessibility } = menu;
   useLayoutEffect(() => {
     const selected = Array.from(
-      listRef.current?.querySelectorAll<HTMLElement>("[cmdk-item]") ?? [],
+      listRef.current?.querySelectorAll<HTMLElement>(
+        '[data-slot="command-item"]',
+      ) ?? [],
     ).find((item) => item.getAttribute("data-value") === menu.activeItem?.id);
     selected?.scrollIntoView({ block: "nearest" });
-    // cmdk 自己生成并覆盖列表与选项 ID，外部 textarea 必须引用实际 DOM ID。
+    // Command 自动生成列表与选项 ID，外部 textarea 必须引用实际 DOM ID。
     const listId = listRef.current?.id;
     const activeItemId = selected?.id;
     setAccessibility((current) =>

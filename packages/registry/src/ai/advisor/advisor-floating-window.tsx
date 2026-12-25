@@ -389,7 +389,7 @@ export function FloatingAdvisorStateProvider({
         }
         if (
           document.querySelector(
-            '[data-radix-popper-content-wrapper], [role="dialog"][data-state="open"]',
+            '[role="dialog"][data-open], [data-slot="popover-content"][data-open], [data-slot="dropdown-menu-content"][data-open], [data-slot="context-menu-content"][data-open], [data-slot="select-content"][data-open]',
           )
         ) {
           return;

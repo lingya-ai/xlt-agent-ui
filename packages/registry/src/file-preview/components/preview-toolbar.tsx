@@ -189,17 +189,9 @@ interface ToolbarButtonProps {
 function ToolbarButton({label, onClick, disabled, tooltipSide, children}: ToolbarButtonProps) {
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onClick}
-          disabled={disabled}
-          className="size-7"
-        >
+      <TooltipTrigger render={<Button variant="ghost" size="icon" onClick={onClick} disabled={disabled} className="size-7" />}>
           {children}
-        </Button>
-      </TooltipTrigger>
+        </TooltipTrigger>
       <TooltipContent side={tooltipSide}>{label}</TooltipContent>
     </Tooltip>
   )

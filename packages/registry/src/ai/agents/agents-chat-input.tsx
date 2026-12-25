@@ -1895,9 +1895,41 @@ export const AgentsChatInput = ({
         <Popover
           modal={false}
           open={menu.open && !effectiveHitlComposerMode}
+          onOpenChange={(nextOpen, eventDetails) => {
+            if (nextOpen) return;
+            if (eventDetails.reason === "escape-key") {
+              eventDetails.cancel();
+              menu.dismiss();
+              return;
+            }
+            if (
+              eventDetails.reason === "outside-press" ||
+              eventDetails.reason === "focus-out"
+            ) {
+              const target = eventDetails.event?.target;
+              if (
+                target instanceof Node &&
+                inputContainerRef.current?.contains(target)
+              ) {
+                eventDetails.cancel();
+                if (
+                  target instanceof Element &&
+                  target.closest("[data-input-menu-trigger]")
+                )
+                  return;
+                if (
+                  textareaRef.current?.contains(target) &&
+                  menu.source === InputMenuSource.Syntax
+                )
+                  return;
+                menu.dismiss(false);
+                return;
+              }
+              menu.dismiss(false);
+            }
+          }}
         >
-          <PopoverAnchor asChild>
-            <div className="min-w-0">
+          <PopoverAnchor render={<div className="min-w-0" />}>
               <PromptInput
                 ref={promptInputRef}
                 className={cn(
@@ -2255,44 +2287,16 @@ export const AgentsChatInput = ({
                   )}
                 </PromptInputFooter>
               </PromptInput>
-            </div>
           </PopoverAnchor>
           {menu.open && (
             <PopoverContent
               align="start"
               collisionPadding={8}
               className="w-96 max-w-[calc(100vw-1rem)] p-1"
-              onCloseAutoFocus={(event) => event.preventDefault()}
-              onEscapeKeyDown={(event) => {
-                event.preventDefault();
-                menu.dismiss();
-              }}
-              onInteractOutside={(event) => {
-                const target = event.target;
-                if (
-                  target instanceof Node &&
-                  inputContainerRef.current?.contains(target)
-                ) {
-                  event.preventDefault();
-                  if (
-                    target instanceof Element &&
-                    target.closest("[data-input-menu-trigger]")
-                  )
-                    return;
-                  if (
-                    textareaRef.current?.contains(target) &&
-                    menu.source === InputMenuSource.Syntax
-                  )
-                    return;
-                  menu.dismiss(false);
-                  return;
-                }
-                menu.dismiss(false);
-              }}
-              onOpenAutoFocus={(event) => {
-                if (menu.source === InputMenuSource.Syntax)
-                  event.preventDefault();
-              }}
+              finalFocus={false}
+              initialFocus={() =>
+                menu.source === InputMenuSource.Syntax ? false : undefined
+              }
               side="top"
               sideOffset={8}
             >

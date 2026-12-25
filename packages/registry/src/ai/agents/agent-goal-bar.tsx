@@ -96,18 +96,9 @@ export function AgentGoalClear({
         if (!loading) setOpen(value);
       }}
     >
-      <AlertDialogTrigger asChild>
-        <Button
-          type="button"
-          size={showLabel ? "sm" : "icon-sm"}
-          variant="ghost"
-          disabled={loading}
-          aria-label={t.title.value}
-          title={t.title.value}
-        >
+      <AlertDialogTrigger render={<Button type="button" size={showLabel ? "sm" : "icon-sm"} variant="ghost" disabled={loading} aria-label={t.title.value} title={t.title.value} />}>
           {showLabel ? t.title : <Trash2 />}
-        </Button>
-      </AlertDialogTrigger>
+        </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t.title}</AlertDialogTitle>
@@ -159,18 +150,9 @@ export function AgentGoalBar({
           {goal.objective}
         </span>
         <div className="flex shrink-0 items-center gap-1">
-          <DialogTrigger asChild>
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              disabled={submitting}
-              aria-label={t.edit.value}
-              title={t.edit.value}
-            >
+          <DialogTrigger render={<Button type="button" size="icon-sm" variant="ghost" disabled={submitting} aria-label={t.edit.value} title={t.edit.value} />}>
               <Pencil />
-            </Button>
-          </DialogTrigger>
+            </DialogTrigger>
           <AgentGoalToggle controller={controller} />
           <AgentGoalClear controller={controller} />
         </div>

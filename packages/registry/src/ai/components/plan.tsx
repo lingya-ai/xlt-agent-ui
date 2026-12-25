@@ -43,8 +43,8 @@ export const Plan = ({
                        ...props
                      }: PlanProps) => (
   <PlanContext.Provider value={{isStreaming}}>
-    <Collapsible asChild data-slot="plan" {...props}>
-      <Card className={cn("shadow-none", className)}>{children}</Card>
+    <Collapsible render={<Card className={cn("shadow-none", className)} />} data-slot="plan" {...props}>
+      {children}
     </Collapsible>
   </PlanContext.Provider>
 );
@@ -110,9 +110,7 @@ export const PlanAction = (props: PlanActionProps) => (
 export type PlanContentProps = ComponentProps<typeof CardContent>;
 
 export const PlanContent = (props: PlanContentProps) => (
-  <CollapsibleContent asChild>
-    <CardContent data-slot="plan-content" {...props} />
-  </CollapsibleContent>
+  <CollapsibleContent render={<CardContent data-slot="plan-content" {...props} />} />
 );
 
 export type PlanFooterProps = ComponentProps<"div">;
@@ -126,17 +124,19 @@ export type PlanTriggerProps = ComponentProps<typeof CollapsibleTrigger>;
 export const PlanTrigger = ({className, ...props}: PlanTriggerProps) => {
   const t = useAgentMessages("plan")
   return (
-    <CollapsibleTrigger asChild>
-      <Button
-        className={cn("size-8", className)}
-        data-slot="plan-trigger"
-        size="icon"
-        variant="ghost"
-        {...props}
-      >
-        <ChevronsUpDownIcon className="size-4"/>
-        <span className="sr-only">{t.toggle}</span>
-      </Button>
+    <CollapsibleTrigger
+      render={
+        <Button
+          className={cn("size-8", className)}
+          data-slot="plan-trigger"
+          size="icon"
+          variant="ghost"
+        />
+      }
+      {...props}
+    >
+      <ChevronsUpDownIcon className="size-4"/>
+      <span className="sr-only">{t.toggle}</span>
     </CollapsibleTrigger>
   )
 };

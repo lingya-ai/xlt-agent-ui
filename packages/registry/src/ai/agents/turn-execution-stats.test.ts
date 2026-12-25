@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { createElement } from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createElement, type ReactElement } from "react";
+import { cleanup, fireEvent, render as baseRender, screen, waitFor } from "@testing-library/react";
+import { TooltipProvider } from "../../ui/components/tooltip";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConversationMessageStatus } from "../hooks/use-chat/conversation-message";
@@ -74,6 +75,23 @@ const usage: TokenUsage = {
   inputBreakdownCoverageRate: 1,
 };
 
+function render(ui: ReactElement) {
+  const view = baseRender(createElement(TooltipProvider, { delay: 0 }, ui));
+  return {
+    ...view,
+    rerender: (nextUi: ReactElement) =>
+      view.rerender(createElement(TooltipProvider, { delay: 0 }, nextUi)),
+  };
+}
+
+function hoverTrigger(trigger: HTMLElement) {
+  const enterEvent = new PointerEvent("pointerenter", { bubbles: true, pointerType: "mouse" });
+  fireEvent(trigger, enterEvent);
+  fireEvent.mouseEnter(trigger);
+  const moveEvent = new PointerEvent("pointermove", { bubbles: true, pointerType: "mouse" });
+  fireEvent(trigger, moveEvent);
+}
+
 describe("每轮统计", () => {
   it("使用点分隔统计，Token 触发器保留完整的八项悬浮详情", async () => {
     const view = render(createElement(TurnExecutionStats, { item, usage }));
@@ -81,9 +99,7 @@ describe("每轮统计", () => {
     const trigger = screen.getByRole("button", { name: "查看 Token 用量详情" });
     expect(trigger.querySelector("svg")).toBeNull();
     expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull();
-    const hoverEvent = new MouseEvent("pointermove", { bubbles: true });
-    Object.defineProperty(hoverEvent, "pointerType", { value: "mouse" });
-    fireEvent(trigger, hoverEvent);
+    hoverTrigger(trigger);
     await waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).not.toBeNull());
     const panel = document.querySelector('[data-slot="tooltip-content"]');
     expect(panel?.classList.contains("bg-popover")).toBe(true);
@@ -133,9 +149,7 @@ describe("每轮统计", () => {
       item: { ...item, messageStatsPending: true }, endDuration: 3000, usage,
     }));
     const trigger = screen.getByRole("button", { name: "查看 Token 用量详情" });
-    const hoverEvent = new MouseEvent("pointermove", { bubbles: true });
-    Object.defineProperty(hoverEvent, "pointerType", { value: "mouse" });
-    fireEvent(trigger, hoverEvent);
+    hoverTrigger(trigger);
     await waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).not.toBeNull());
     view.rerender(createElement(TurnExecutionStats, { item, endDuration: 3000, usage }));
     expect(screen.getByRole("button", { name: "查看 Token 用量详情" })).toBe(trigger);
@@ -178,9 +192,7 @@ describe("每轮统计", () => {
     }));
     const trigger = screen.getByRole("button", { name: "查看 Token 用量详情" });
     expect(trigger.textContent).toBe("1.2M");
-    const hoverEvent = new MouseEvent("pointermove", { bubbles: true });
-    Object.defineProperty(hoverEvent, "pointerType", { value: "mouse" });
-    fireEvent(trigger, hoverEvent);
+    hoverTrigger(trigger);
     await waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).not.toBeNull());
     const panel = document.querySelector('[data-slot="tooltip-content"]');
     const totalMetric = Array.from(panel?.querySelectorAll(".min-w-0") ?? [])

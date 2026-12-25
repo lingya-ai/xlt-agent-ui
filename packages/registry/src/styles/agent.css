@@ -1,4 +1,24 @@
 /* 仅映射移植组件的语义别名，不设置宿主字体和品牌主题。 */
+/* Base UI 标准存在性状态变体（兼容 Chromium 102，仅作用于无括号写法 data-open: 等） */
+@custom-variant data-open (&:where([data-open]:not([data-open="false"])));
+@custom-variant data-closed (&:where([data-closed]:not([data-closed="false"])));
+@custom-variant data-checked (&:where([data-checked]:not([data-checked="false"])));
+@custom-variant data-unchecked (&:where([data-unchecked]:not([data-unchecked="false"])));
+@custom-variant data-indeterminate (&:where([data-indeterminate]:not([data-indeterminate="false"])));
+@custom-variant data-active (&:where([data-active]:not([data-active="false"])));
+@custom-variant data-pressed (&:where([data-pressed]:not([data-pressed="false"])));
+@custom-variant data-selected (&:where([data-selected]:not([data-selected="false"])));
+@custom-variant data-highlighted (&:where([data-highlighted]:not([data-highlighted="false"])));
+@custom-variant data-disabled (&:where([data-disabled]:not([data-disabled="false"])));
+@custom-variant data-popup-open (&:where([data-popup-open]:not([data-popup-open="false"])));
+@custom-variant data-panel-open (&:where([data-panel-open]:not([data-panel-open="false"])));
+@custom-variant data-hidden (&:where([data-hidden]:not([data-hidden="false"])));
+@custom-variant data-placeholder (&:where([data-placeholder]:not([data-placeholder="false"])));
+@custom-variant data-horizontal (&:where([data-orientation="horizontal"]));
+@custom-variant data-vertical (&:where([data-orientation="vertical"]));
+@custom-variant data-starting-style (&:where([data-starting-style]));
+@custom-variant data-ending-style (&:where([data-ending-style]));
+
 @theme inline {
   --color-brand: var(--primary);
   --color-brand-text: var(--primary);
@@ -39,6 +59,27 @@
 }
 :root {
   --overlay: rgba(0, 0, 0, 0.45);
+}
+/* Base UI ScrollArea: 防止 flex 布局下 viewport 子元素溢出导致宽度膨胀 */
+[data-slot="scroll-area-viewport"] > div {
+  min-width: 0;
+}
+/* Base UI 居中浮层与滑块依赖独立 CSS 属性 translate（Chrome 104+），在 Chromium 102 降级为 transform */
+@supports not (translate: 0) {
+  [data-slot="slider-thumb"] {
+    transform: translate(-50%, -50%);
+  }
+  [data-slot="slider-thumb"][data-orientation="vertical"] {
+    transform: translate(-50%, 50%);
+  }
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"] {
+    transform: translate(-50%, -50%);
+    --tw-enter-translate-x: -50%;
+    --tw-enter-translate-y: -50%;
+    --tw-exit-translate-x: -50%;
+    --tw-exit-translate-y: -50%;
+  }
 }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @keyframes caret-blink { 0%,70%,100% { opacity: 1; } 20%,50% { opacity: 0; } }

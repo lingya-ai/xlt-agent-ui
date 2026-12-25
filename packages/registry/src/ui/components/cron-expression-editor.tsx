@@ -277,12 +277,14 @@ export function CronExpressionEditor({
     >
       <div className="flex flex-wrap items-start justify-between gap-3 bg-muted p-3">
         <ToggleGroup
-          type="single"
-          value={mode}
+          value={[mode]}
           variant="outline"
           size="sm"
           className="w-full bg-background lg:w-auto"
-          onValueChange={handleModeChange}
+          onValueChange={(values) => {
+            const next = values[0];
+            if (typeof next === "string") handleModeChange(next);
+          }}
         >
           <ToggleGroupItem
             value="SEGMENTED"
@@ -305,15 +307,17 @@ export function CronExpressionEditor({
             </p>
           )}
           <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={content.syntaxHelpLabel.value}
-              >
-                <CircleHelp data-icon="inline-start" />
-              </Button>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={content.syntaxHelpLabel.value}
+                />
+              }
+            >
+              <CircleHelp data-icon="inline-start" />
             </TooltipTrigger>
             <TooltipContent
               side="bottom"

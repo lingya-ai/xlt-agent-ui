@@ -116,21 +116,21 @@ export function TokenUsageDetails({
 
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
-        {compactTrigger === 'span' ? (
-          <span aria-label={t.compactAriaLabel.value} className={triggerClassName}>
-            {triggerContent}
-          </span>
-        ) : (
-          <button
-            type="button"
-            aria-label={t.compactAriaLabel.value}
-            onClick={(event) => event.stopPropagation()}
-            className={triggerClassName}
-          >
-            {triggerContent}
-          </button>
-        )}
+      <TooltipTrigger
+        render={
+          compactTrigger === 'span' ? (
+            <span aria-label={t.compactAriaLabel.value} className={triggerClassName} />
+          ) : (
+            <button
+              type="button"
+              aria-label={t.compactAriaLabel.value}
+              onClick={(event) => event.stopPropagation()}
+              className={triggerClassName}
+            />
+          )
+        }
+      >
+        {triggerContent}
       </TooltipTrigger>
       <TooltipContent
         className="w-[34rem] max-w-[calc(100vw-2rem)] border border-border bg-popover p-3 text-popover-foreground shadow-sm [&_svg]:bg-popover [&_svg]:fill-popover"

@@ -30,17 +30,10 @@ export function ConversationStatusFilter({
   };
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-xs font-normal"
-          aria-label={t.view.value}
-        >
+      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="text-xs font-normal" aria-label={t.view.value} />}>
           <ListFilter className="size-3.5" />
           {labels[value].value}
-        </Button>
-      </DropdownMenuTrigger>
+        </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuRadioGroup
           value={value}
@@ -86,7 +79,7 @@ export function ConversationArchiveMenuItem({
 }) {
   const t = useAgentMessages("ai-conversation-archive-menu-item");
   return (
-    <DropdownMenuItem disabled={disabled} onSelect={onSelect}>
+    <DropdownMenuItem disabled={disabled} onClick={onSelect}>
       {archived ? <ArchiveRestore /> : <Archive />}
       {archived ? t.restore.value : t.archive.value}
     </DropdownMenuItem>

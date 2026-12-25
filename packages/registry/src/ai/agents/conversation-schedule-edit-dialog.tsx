@@ -205,11 +205,9 @@ export function ConversationScheduleEditDialog({
         </ScrollArea>
 
         <DialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="outline" disabled={saving}>
+          <DialogClose render={<Button type="button" variant="outline" disabled={saving} />}>
               {t.cancel}
-            </Button>
-          </DialogClose>
+            </DialogClose>
           <Button
             type="button"
             disabled={saving || !pendingInput || !title.trim() || !prompt.trim()}

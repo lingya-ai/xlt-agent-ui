@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import {createElement, type ReactNode} from "react"
+import {cloneElement, createElement, isValidElement, type ReactElement, type ReactNode} from "react"
 import {cleanup, fireEvent, render, screen} from "@testing-library/react"
 import {afterEach, expect, it, vi} from "vitest";
 
@@ -35,7 +35,8 @@ vi.mock("../../ui/hooks/use-mobile", () => ({useIsMobile: () => false}))
 
 vi.mock("../../ui/components/tooltip", () => ({
   Tooltip: ({children}: {children: ReactNode}) => createElement("div", null, children),
-  TooltipTrigger: ({children}: {children: ReactNode}) => children,
+  TooltipTrigger: ({render, children}: {render?: ReactElement; children?: ReactNode}) =>
+    isValidElement(render) ? cloneElement(render, undefined, children) : children,
   TooltipContent: ({children}: {children: ReactNode}) => createElement("div", null, children),
 }))
 

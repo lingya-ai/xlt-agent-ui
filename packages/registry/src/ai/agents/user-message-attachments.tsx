@@ -116,18 +116,12 @@ export function UserMessageAttachments({
         )}
         {hiddenCount > 0 && (
           <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-            <PopoverTrigger asChild>
-              <button
-                type="button"
-                aria-label={t.viewAllCount({ count: hiddenCount }).value}
-                className="flex size-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-dashed border-border bg-muted/40 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-16"
-              >
+            <PopoverTrigger render={<button type="button" aria-label={t.viewAllCount({ count: hiddenCount }).value} className="flex size-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border border-dashed border-border bg-muted/40 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-16" />}>
                 <span className="text-sm font-medium">+{hiddenCount}</span>
                 <span className="text-[10px] leading-3 sm:text-xs sm:leading-4">
                   {t.viewAll}
                 </span>
-              </button>
-            </PopoverTrigger>
+              </PopoverTrigger>
             <PopoverContent
               align="end"
               className="w-80 max-w-[calc(100vw-2rem)] p-1"
@@ -240,8 +234,7 @@ function UserImageTileContent({
 
   return (
     <AttachmentHoverCard>
-      <AttachmentHoverCardTrigger asChild>
-        <div className="group/tile relative size-12 shrink-0 overflow-hidden rounded-lg sm:size-16">
+      <AttachmentHoverCardTrigger render={<div className="group/tile relative size-12 shrink-0 overflow-hidden rounded-lg sm:size-16" />}>
           <button
             type="button"
             aria-label={attachment.fileName}
@@ -322,8 +315,7 @@ function UserImageTileContent({
               </button>
             </div>
           )}
-        </div>
-      </AttachmentHoverCardTrigger>
+        </AttachmentHoverCardTrigger>
       <AttachmentHoverCardContent>
         {imageUrl ? (
           <img

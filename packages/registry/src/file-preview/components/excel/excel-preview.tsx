@@ -166,7 +166,7 @@ export function ExcelPreview({source, fileName, config, onDownload, className}: 
                 <TabsTrigger
                   key={`${meta.name}-${String(idx)}`}
                   value={String(idx)}
-                  className="gap-1.5 rounded-none border-b-2 border-transparent data-[state=active]:border-primary"
+                  className="gap-1.5 rounded-none border-b-2 border-transparent data-active:border-primary"
                 >
                   <span>{meta.name || `${t.sheetSwitch.value} ${String(idx + 1)}`}</span>
                   {activeFilterSheetSet.has(idx) ? (
@@ -236,7 +236,6 @@ export function ExcelPreview({source, fileName, config, onDownload, className}: 
       ) : null}
 
       <ScrollArea
-        type="auto"
         horizontalScrollbar
         className="min-h-0 min-w-0 flex-1 bg-muted/20"
       >
@@ -324,7 +323,7 @@ export function ExcelPreview({source, fileName, config, onDownload, className}: 
                                 setInlinePopoverCol(open ? column.col : null)
                               }
                             >
-                              <PopoverTrigger asChild>{triggerButton}</PopoverTrigger>
+                              <PopoverTrigger render={triggerButton} />
                               <PopoverContent align="end" className="w-auto p-3">
                                 <ExcelColumnFilterPanel
                                   column={column}

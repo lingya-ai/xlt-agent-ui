@@ -222,7 +222,7 @@ describe("统一输入菜单", () => {
     expect(
       screen
         .getByText("Skill Alpha")
-        .closest("[cmdk-item]")
+        .closest('[data-slot="command-item"]')
         ?.querySelector("svg"),
     ).not.toBeNull();
   });
@@ -327,12 +327,16 @@ describe("统一输入菜单", () => {
   it("工具说明展示在名称下方，没有说明的选项保持单行", () => {
     render(createElement(Harness));
     openMenu();
-    const toolItem = screen.getByText("Tool Alpha").closest("[cmdk-item]");
+    const toolItem = screen
+      .getByText("Tool Alpha")
+      .closest('[data-slot="command-item"]');
     const description = screen.getByText("工具能力说明");
     expect(toolItem?.contains(description)).toBe(true);
     expect(toolItem?.textContent).toContain("Tool Alpha");
     expect(
-      screen.getByText("Skill Alpha").closest("[cmdk-item]")?.textContent,
+      screen
+        .getByText("Skill Alpha")
+        .closest('[data-slot="command-item"]')?.textContent,
     ).toBe("Skill Alpha");
   });
 
@@ -357,7 +361,7 @@ describe("统一输入菜单", () => {
     render(createElement(Harness));
     typeDraft("/");
     const headings = Array.from(
-      document.querySelectorAll("[cmdk-group-heading]"),
+      document.querySelectorAll('[data-slot="command-group-heading"]'),
     ).map((element) => element.textContent);
     expect(headings).toEqual(["actions", "skills", "knowledge", "tools", "goals"]);
   });
@@ -398,11 +402,15 @@ describe("统一输入菜单", () => {
   it("说明命中词以 mark 高亮，未命中说明时不渲染 mark", () => {
     render(createElement(Harness));
     typeDraft("/工具");
-    const matched = screen.getByText("Tool Alpha").closest("[cmdk-item]");
+    const matched = screen
+      .getByText("Tool Alpha")
+      .closest('[data-slot="command-item"]');
     expect(matched?.querySelector("mark")?.textContent).toBe("工具");
 
     typeDraft("/alpha");
-    const unmatched = screen.getByText("Tool Alpha").closest("[cmdk-item]");
+    const unmatched = screen
+      .getByText("Tool Alpha")
+      .closest('[data-slot="command-item"]');
     expect(unmatched?.querySelector("mark")).toBeNull();
   });
 

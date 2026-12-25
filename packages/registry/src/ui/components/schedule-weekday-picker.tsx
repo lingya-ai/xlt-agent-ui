@@ -35,7 +35,7 @@ export function ScheduleWeekdayPicker({
 
   return (
     <ToggleGroup
-      type="multiple"
+      multiple
       value={parseScheduleWeekdaySelection(value)}
       variant="outline"
       spacing={2}
@@ -44,7 +44,7 @@ export function ScheduleWeekdayPicker({
       onBlur={onBlur}
       onValueChange={(values) => {
         if (values.length === 0) return;
-        onValueChange(normalizeScheduleWeekdaySelection(values));
+        onValueChange(normalizeScheduleWeekdaySelection(values as string[]));
       }}
     >
       {SCHEDULE_WEEKDAYS.map((day, index) => (

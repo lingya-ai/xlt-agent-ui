@@ -1140,7 +1140,7 @@ function ConversationItemRow({
               >
                 {!archived && (
                   <>
-                    <DropdownMenuItem onSelect={onRename}>
+                    <DropdownMenuItem onClick={onRename}>
                       <Pencil />
                       {labels.renameConversation}
                     </DropdownMenuItem>
@@ -1176,7 +1176,7 @@ function ConversationItemRow({
                     </DropdownMenuSub>
                     {onTogglePinned && (
                       <DropdownMenuItem
-                        onSelect={() => void onTogglePinned(!pinned)}
+                        onClick={() => void onTogglePinned(!pinned)}
                       >
                         {pinned ? <PinOff /> : <Pin />}
                         {pinned
@@ -1197,7 +1197,7 @@ function ConversationItemRow({
                     <DropdownMenuItem
                       variant="destructive"
                       disabled={deleting}
-                      onSelect={() => setDeleteDialogOpen(true)}
+                      onClick={() => setDeleteDialogOpen(true)}
                     >
                       <Trash2 />
                       {labels.deleteConversation}

@@ -182,20 +182,12 @@ export function PromptInputAttachmentsDisplay({
         })}
         {hiddenAttachmentCount > 0 && (
           <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                aria-label={
+            <PopoverTrigger render={<Button aria-label={
                   t.viewAllAttachments({ count: attachments.files.length })
                     .value
-                }
-                className="shrink-0"
-                size="sm"
-                type="button"
-                variant="outline"
-              >
+                } className="shrink-0" size="sm" type="button" variant="outline" />}>
                 {t.moreAttachments({ count: hiddenAttachmentCount })}
-              </Button>
-            </PopoverTrigger>
+              </PopoverTrigger>
             <PopoverContent
               align="start"
               className="w-96 max-w-[calc(100vw-2rem)] p-2"

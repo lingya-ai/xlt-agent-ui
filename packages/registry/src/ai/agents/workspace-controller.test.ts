@@ -304,8 +304,8 @@ describe("WorkspaceControllerProvider", () => {
     expect(
       screen
         .getByRole("tab", { name: "report.pdf" })
-        .getAttribute("data-state"),
-    ).toBe("active");
+        .hasAttribute("data-active"),
+    ).toBe(true);
   });
   it("开始页固定，工作区路径与消息版本分别标识，相同消息版本去重", async () => {
     workspaceTestState.conversationId = "first";

@@ -242,20 +242,9 @@ export function MessageNavigator({
 
             return (
               <Tooltip key={virtualItem.key}>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={() => scrollToMessage(item.id, index)}
-                    onMouseEnter={() => setHoveredIndex(index)}
-                    onFocus={() => setFocusedIndex(index)}
-                    onBlur={() => setFocusedIndex(null)}
-                    aria-label={accessibleLabel}
-                    aria-current={
+                <TooltipTrigger render={<button type="button" onClick={() => scrollToMessage(item.id, index)} onMouseEnter={() => setHoveredIndex(index)} onFocus={() => setFocusedIndex(index)} onBlur={() => setFocusedIndex(null)} aria-label={accessibleLabel} aria-current={
                       item.id === resolvedActiveMessageId ? "location" : undefined
-                    }
-                    className="group absolute left-0 top-0 flex h-2 w-full cursor-pointer items-center justify-end pr-1 focus-visible:outline-none"
-                    style={{transform: `translateY(${virtualItem.start}px)`}}
-                  >
+                    } className="group absolute left-0 top-0 flex h-2 w-full cursor-pointer items-center justify-end pr-1 focus-visible:outline-none" style={{transform: `translateY(${virtualItem.start}px)`}} />}>
                     <span
                       aria-hidden="true"
                       style={{ transform: `scaleX(${indicatorScale})` }}
@@ -272,8 +261,7 @@ export function MessageNavigator({
                           : "bg-muted-foreground/30 group-hover:bg-muted-foreground/60 group-focus-visible:bg-muted-foreground/60",
                       )}
                     />
-                  </button>
-                </TooltipTrigger>
+                  </TooltipTrigger>
                 <TooltipContent
                   side="left"
                   sideOffset={8}

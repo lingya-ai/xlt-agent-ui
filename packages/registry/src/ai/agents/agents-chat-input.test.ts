@@ -737,7 +737,7 @@ it("通用上下文菜单默认提供，隐藏用量圆环仍先确认再压缩�
   expect(
     screen
       .getByText("compactContext")
-      .closest("[cmdk-item]")
+      .closest('[data-slot="command-item"]')
       ?.getAttribute("aria-disabled"),
   ).toBe("true");
 });
@@ -793,7 +793,9 @@ it.each(["加号", "斜杠"])(
     if (entry === "加号") launch();
     else changeDraft("/");
     expect(screen.getByText("contextGroup")).toBeTruthy();
-    const item = screen.getByText("compactContext").closest("[cmdk-item]");
+    const item = screen
+      .getByText("compactContext")
+      .closest('[data-slot="command-item"]');
     expect(item?.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByText("noContext")).toBeTruthy();
     fireEvent.click(screen.getByText("compactContext"));
@@ -823,7 +825,7 @@ it("通用压缩菜单在无会话、缺少能力、首次读取和无执行权�
   const disabled = () =>
     screen
       .getByText("compactContext")
-      .closest("[cmdk-item]")
+      .closest('[data-slot="command-item"]')
       ?.getAttribute("aria-disabled");
   expect(disabled()).toBe("true");
   expect(screen.getByText("noContext")).toBeTruthy();
@@ -860,7 +862,7 @@ it("通用压缩菜单在无会话、缺少能力、首次读取和无执行权�
   expect(compact).not.toHaveBeenCalled();
 });
 
-// 菜单已迁移到 cmdk，选项选择由键盘/指针驱动；该用例待改为菜单级集成测试。
+// 菜单已迁移到 Command，选项选择由键盘/指针驱动；该用例待改为菜单级集成测试。
 it.skip("生成中空草稿停止，有草稿继续发送，新对话复用停止逻辑并无视图切换入口", async () => {
   const stop = vi.fn();
   const restart = vi.fn();
@@ -888,7 +890,7 @@ it.skip("生成中空草稿停止，有草稿继续发送，新对话复用停�
   expect(screen.queryByText("fullView")).toBeNull();
   expect(screen.queryByText("compactView")).toBeNull();
   fireEvent.click(
-    screen.getByText("newConversation").closest("[cmdk-item]") ??
+    screen.getByText("newConversation").closest('[data-slot="command-item"]') ??
       screen.getByText("newConversation"),
   );
   expect(restart).toHaveBeenCalledTimes(1);

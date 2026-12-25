@@ -94,19 +94,12 @@ export function MessageContextUsageRing({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <Tooltip open={!open && isTooltipOpen} onOpenChange={setIsTooltipOpen}>
-        <TooltipTrigger asChild>
-          <PopoverTrigger asChild>
-            <button
-              aria-label={label}
-              className={cn(
+        <TooltipTrigger render={<PopoverTrigger render={<button aria-label={label} className={cn(
                 "relative size-6 shrink-0 rounded-full outline-none",
                 "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                 isTriggerDisabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
                 className,
-              )}
-              disabled={isTriggerDisabled}
-              type="button"
-            >
+              )} disabled={isTriggerDisabled} type="button" />} />}>
               <svg
                 aria-hidden="true"
                 className="absolute inset-0 size-full"
@@ -135,9 +128,7 @@ export function MessageContextUsageRing({
                   transform={`rotate(-90 ${CIRCLE_CENTER} ${CIRCLE_CENTER})`}
                 />
               </svg>
-            </button>
-          </PopoverTrigger>
-        </TooltipTrigger>
+            </TooltipTrigger>
         <TooltipContent side="top" sideOffset={8}>{label}</TooltipContent>
       </Tooltip>
       <PopoverContent align="end" className="w-80" side="top" sideOffset={8}>

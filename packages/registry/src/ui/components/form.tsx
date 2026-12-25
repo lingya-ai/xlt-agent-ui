@@ -1,8 +1,7 @@
 "use client"
 
 import * as React from "react"
-import * as LabelPrimitive from "@radix-ui/react-label"
-import {Slot} from "@radix-ui/react-slot"
+import {mergeProps} from "@base-ui/react/merge-props"
 import {
   Controller,
   type ControllerProps,
@@ -90,7 +89,7 @@ function FormItem({className, ...props}: React.ComponentProps<"div">) {
 function FormLabel({
                      className,
                      ...props
-                   }: React.ComponentProps<typeof LabelPrimitive.Root>) {
+                   }: React.ComponentProps<typeof Label>) {
   const {error, formItemId} = useFormField()
 
   return (
@@ -104,21 +103,32 @@ function FormLabel({
   )
 }
 
-function FormControl({...props}: React.ComponentProps<typeof Slot>) {
+function FormControl({
+                       children,
+                       ...props
+                     }: React.HTMLAttributes<HTMLElement> & {
+  children?: React.ReactNode
+}) {
   const {error, formItemId, formDescriptionId, formMessageId} = useFormField()
 
-  return (
-    <Slot
-      data-slot="form-control"
-      id={formItemId}
-      aria-describedby={
-        !error
-          ? `${formDescriptionId}`
-          : `${formDescriptionId} ${formMessageId}`
-      }
-      aria-invalid={!!error}
-      {...props}
-    />
+  if (!React.isValidElement<Record<string, unknown>>(children)) {
+    return null
+  }
+
+  const child = React.Children.only(children)
+  const injectedProps = {
+    "data-slot": "form-control",
+    id: formItemId,
+    "aria-describedby": !error
+      ? `${formDescriptionId}`
+      : `${formDescriptionId} ${formMessageId}`,
+    "aria-invalid": !!error,
+    ...props,
+  } as React.HTMLAttributes<HTMLElement>
+
+  return React.cloneElement(
+    child,
+    mergeProps(injectedProps, child.props as React.HTMLAttributes<HTMLElement>) as Record<string, unknown>
   )
 }
 

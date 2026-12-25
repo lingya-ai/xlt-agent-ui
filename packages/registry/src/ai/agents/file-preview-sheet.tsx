@@ -202,12 +202,10 @@ export function FilePreviewSheet(
                 </Button>
               )}
               <div ref={setToolbarContainerRef} className="min-w-0 overflow-x-auto"/>
-              <SheetClose asChild>
-                <Button variant="ghost" size="icon" className="size-10 shrink-0 sm:size-7" aria-label={t.close.value}>
+              <SheetClose render={<Button variant="ghost" size="icon" className="size-10 shrink-0 sm:size-7" aria-label={t.close.value} />}>
                   <X data-icon="inline-start" className="size-4"/>
                   <span className="sr-only">{t.close}</span>
-                </Button>
-              </SheetClose>
+                </SheetClose>
             </div>
           </div>
         </SheetHeader>

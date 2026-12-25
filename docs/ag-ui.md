@@ -64,12 +64,12 @@ sequenceDiagram
 `agent-client-tools` 与 `agent-advisor` 均受重型依赖门禁守护，不会隐式引入 PDF、Office 或 ECharts：
 
 ```sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.9.1/agent-client-tools.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.10.0/agent-client-tools.json
 # 可选：安装嵌入式三态悬浮 AI 顾问根宿主与画布协同横幅
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.9.1/agent-advisor.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.10.0/agent-advisor.json
 # 可选：安装本地模拟的 AG-UI 对话式填表或嵌入式 AI 顾问演示
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.9.1/agent-form-demo.json
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.9.1/agent-advisor-demo.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.10.0/agent-form-demo.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.10.0/agent-advisor-demo.json
 ```
 
 `AgentProvider` 已内置挂载 `ClientToolProvider`、`ClientToolRegistry` 与 `ClientToolDispatcher`，并暴露两个可选属性用于跨子树共享或审计监控：

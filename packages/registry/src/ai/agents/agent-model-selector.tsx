@@ -17,6 +17,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -236,26 +237,16 @@ export function CascaderModelSelector({
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant={triggerVariant}
-          size={triggerSize}
-          role="combobox"
-          aria-expanded={open}
-          disabled={disabled}
-          className={cn(
+      <PopoverTrigger render={<Button type="button" variant={triggerVariant} size={triggerSize} role="combobox" aria-expanded={open} disabled={disabled} className={cn(
             triggerVariant === 'ghost'
               ? 'min-w-0 max-w-40 shrink-0 justify-between px-2 font-normal text-xs text-muted-foreground shadow-none hover:bg-muted hover:text-foreground'
               : 'h-9 w-full min-w-0 justify-between px-3 font-normal text-xs',
             triggerVariant === 'outline' && !hasSelection && 'text-muted-foreground',
             className,
-          )}
-        >
+          )} />}>
           <span className="truncate">{triggerText}</span>
           <ChevronDownIcon className="ml-1 size-3 shrink-0 opacity-60" aria-hidden="true"/>
-        </Button>
-      </PopoverTrigger>
+        </PopoverTrigger>
       <PopoverContent className={cn('p-0', contentClassName)} align="start">
         {step === 'group' ? (
           <Command shouldFilter>
@@ -588,20 +579,10 @@ export function AgentModelSelector({
   // 模型选择段：多模型可切换时为平铺跨组 Popover；单模型但开启模型展示时为静态模型名
   const modelSegment = canSwitchModel ? (
     <Popover open={modelPopoverOpen} onOpenChange={setModelPopoverOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          role="combobox"
-          aria-expanded={modelPopoverOpen}
-          aria-label={selectedModelLabel}
-          title={selectedModelLabel}
-          disabled={disabled}
-          className="inline-flex h-8 min-w-0 flex-1 items-center justify-between gap-1 rounded-md px-2 text-xs font-normal text-muted-foreground shadow-none transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
-        >
+      <PopoverTrigger render={<button type="button" role="combobox" aria-expanded={modelPopoverOpen} aria-label={selectedModelLabel} title={selectedModelLabel} disabled={disabled} className="inline-flex h-8 min-w-0 flex-1 items-center justify-between gap-1 rounded-md px-2 text-xs font-normal text-muted-foreground shadow-none transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50" />}>
           <span className="min-w-0 truncate">{selectedModelLabel}</span>
           <ChevronDownIcon className="size-3 shrink-0 opacity-60" aria-hidden="true"/>
-        </button>
-      </PopoverTrigger>
+        </PopoverTrigger>
       <PopoverContent className="w-72 p-0" align="end">
         <Command shouldFilter>
           <CommandInput placeholder={t.searchModel.value}/>
@@ -714,63 +695,56 @@ export function AgentModelSelector({
 
     return (
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            aria-label={thinkingAriaLabel}
-            aria-pressed={isThinkingActive}
-            title={thinkingAriaLabel}
-            disabled={disabled}
-            className={cn(
+        <DropdownMenuTrigger render={<button type="button" aria-label={thinkingAriaLabel} aria-pressed={isThinkingActive} title={thinkingAriaLabel} disabled={disabled} className={cn(
               'inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-normal shadow-none transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50',
               isThinkingActive
                 ? 'text-muted-foreground'
                 : 'text-muted-foreground/60',
-            )}
-          >
+            )} />}>
             <BrainIcon className="size-3.5 shrink-0" aria-hidden="true"/>
             <span className="whitespace-nowrap">
               {isThinkingActive ? (activeLevelLabel ?? t.on.value) : t.off.value}
             </span>
             <ChevronDownIcon className="size-3 shrink-0 opacity-65" aria-hidden="true"/>
-          </button>
-        </DropdownMenuTrigger>
+          </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-36">
-          <DropdownMenuLabel className="flex items-center justify-between gap-2 text-xs font-normal text-muted-foreground">
-            <span>{t.thinkingLevelLabel.value}</span>
-            {thinkingModeState === 'LEVELS_ALWAYS_ON' && (
-              <Badge variant="secondary" className="h-4 px-1 text-[10px] font-normal">
-                {t.alwaysOnBadge.value}
-              </Badge>
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="flex items-center justify-between gap-2 text-xs font-normal text-muted-foreground">
+              <span>{t.thinkingLevelLabel.value}</span>
+              {thinkingModeState === 'LEVELS_ALWAYS_ON' && (
+                <Badge variant="secondary" className="h-4 px-1 text-[10px] font-normal">
+                  {t.alwaysOnBadge.value}
+                </Badge>
+              )}
+            </DropdownMenuLabel>
+            {thinkingModeState === 'LEVELS_OPTIONAL' && (
+              <>
+                <DropdownMenuItem
+                  onClick={() => handleThinkingChange({thinking: false, thinkingLevel: null})}
+                  className="flex items-center justify-between text-xs"
+                >
+                  <span>{t.off.value}</span>
+                  {!selection.thinking && (
+                    <CheckIcon className="size-3.5 text-primary" aria-hidden="true"/>
+                  )}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator/>
+              </>
             )}
-          </DropdownMenuLabel>
-          {thinkingModeState === 'LEVELS_OPTIONAL' && (
-            <>
-              <DropdownMenuItem
-                onSelect={() => handleThinkingChange({thinking: false, thinkingLevel: null})}
-                className="flex items-center justify-between text-xs"
-              >
-                <span>{t.off.value}</span>
-                {!selection.thinking && (
-                  <CheckIcon className="size-3.5 text-primary" aria-hidden="true"/>
-                )}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator/>
-            </>
-          )}
-          {supportedLevels.map((level) => {
-            const selected = isThinkingActive && activeLevel === level
-            return (
-              <DropdownMenuItem
-                key={level}
-                onSelect={() => handleThinkingChange({thinking: true, thinkingLevel: level})}
-                className="flex items-center justify-between text-xs"
-              >
-                <span>{getLevelLabel(level)}</span>
-                {selected && <CheckIcon className="size-3.5 text-primary" aria-hidden="true"/>}
-              </DropdownMenuItem>
-            )
-          })}
+            {supportedLevels.map((level) => {
+              const selected = isThinkingActive && activeLevel === level
+              return (
+                <DropdownMenuItem
+                  key={level}
+                  onClick={() => handleThinkingChange({thinking: true, thinkingLevel: level})}
+                  className="flex items-center justify-between text-xs"
+                >
+                  <span>{getLevelLabel(level)}</span>
+                  {selected && <CheckIcon className="size-3.5 text-primary" aria-hidden="true"/>}
+                </DropdownMenuItem>
+              )
+            })}
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
     )
