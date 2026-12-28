@@ -9,14 +9,25 @@ import {
   CollapsibleTrigger,
 } from "../../ui/components/collapsible";
 import { cn } from "../../ui/lib/utils";
+import { Shimmer } from "../components/shimmer";
 import { getToolActionIcon } from "../components/tool";
 import { ToolAction } from "../hooks/use-chat/schema";
 import {
   ProcessActivityStatus,
   ProcessActivityKind,
+  type ProcessActivity,
   type ProcessActivitySummary,
 } from "./process-activity-summary";
 import { useLiveProcessActivity } from "./use-live-process-activity";
+
+/** 折叠摘要行仅对工具活动展示业务摘要，思考与过程消息不拼流式文本以避免行宽高频抖动。 */
+function toHeaderActivity(
+  activity: ProcessActivity | undefined,
+): ProcessActivity | undefined {
+  if (!activity || activity.kind === ProcessActivityKind.Tool) return activity;
+  if (activity.detail === undefined) return activity;
+  return { ...activity, detail: undefined };
+}
 
 interface ProcessGroupProps {
   summary: ProcessActivitySummary;
@@ -73,9 +84,9 @@ export function ProcessGroup({
     [ToolAction.DEFAULT]: t.preparingDefault.value,
   };
   const live = useLiveProcessActivity(
-    summary.activity ?? { kind: ProcessActivityKind.Idle },
+    toHeaderActivity(summary.activity) ?? { kind: ProcessActivityKind.Idle },
     isActive && summary.status !== ProcessActivityStatus.Attention,
-    summary.latestActivity,
+    toHeaderActivity(summary.latestActivity),
   );
   const completedLabels: Record<string, string> = {
     [ToolAction.SEARCH]: t.doneSearch.value,
@@ -139,12 +150,18 @@ export function ProcessGroup({
               live.action ?? ToolAction.DEFAULT
             ]
           : completedTitle;
-  const preview = isActive ? live.detail : undefined;
+  const preview =
+    isActive && live.kind === ProcessActivityKind.Tool
+      ? live.detail
+      : undefined;
+  const showActivePulse =
+    isActive && summary.status !== ProcessActivityStatus.Attention;
+
   const handleOpenChange = (next: boolean) => {
     if (!next) trigger.current?.focus();
     onOpenChange(next);
   };
-  const headerIcon =
+  const baseHeaderIcon =
     !isThinking && summary.categories.length > 0 ? (
       getToolActionIcon(
         (isActive ? live.action : undefined) ??
@@ -154,12 +171,26 @@ export function ProcessGroup({
     ) : (
       <BrainIcon className="size-3.5 shrink-0" />
     );
+  const headerIcon = showActivePulse ? (
+    <span className="inline-flex shrink-0 items-center gap-1.5">
+      <span aria-hidden="true" className="xlt-pulse-dot text-pulse-ai" />
+      {baseHeaderIcon}
+    </span>
+  ) : (
+    baseHeaderIcon
+  );
   const headerText = (
     <span
       className="min-w-0 truncate"
       title={preview ? `${title} ${preview}` : title}
     >
-      {title}
+      {showActivePulse ? (
+        <Shimmer as="span" className="font-medium" duration={1.8}>
+          {title ?? ""}
+        </Shimmer>
+      ) : (
+        title
+      )}
       {preview && <> · {preview}</>}
     </span>
   );

@@ -15,12 +15,6 @@ export type AssistantStandaloneEvent = Exclude<
   AssistantMessageEvent | AssistantThinkEvent | AssistantToolEvent
 >;
 
-/** 压缩模式下工作指示器的语义状态。 */
-export type AssistantWorkingState =
-  | "thinking"
-  | "executing-tools"
-  | "compressing-context";
-
 /** 参与重要性判断的助手文本块，不包含任何旧分组或工具摘要结构。 */
 export type AssistantMessageRenderItem = {
   key: string;
@@ -29,10 +23,9 @@ export type AssistantMessageRenderItem = {
   source: AssistantSourceRef;
 };
 
-/** 统一投影保留全部事件；文本重要性和工作状态只作为前端展示信息。 */
+/** 统一投影保留全部事件；文本重要性只作为前端展示信息。 */
 export type AssistantTurnProjection = UnifiedTurnProjection & {
   rawEvents: readonly AssistantChatMessage[];
-  workingState?: AssistantWorkingState;
 };
 
 const MARKDOWN_ATX_HEADING_PATTERN = /^ {0,3}#{1,6}[ \t]+\S/u;
@@ -83,7 +76,7 @@ function hasLeadingMarkdownHeadingCompatibility(content: string): boolean {
   );
 }
 
-/** 统一投影保留全部事件；文本重要性和工作状态只作为前端展示信息。 */
+/** 统一投影保留全部事件；文本重要性只作为前端展示信息。 */
 export function buildAssistantTurnProjection(
   assistant: AssistantChatMessage[],
   loading: boolean,
@@ -95,43 +88,7 @@ export function buildAssistantTurnProjection(
       isImportantAssistantMessage,
     ),
     rawEvents: assistant,
-    workingState: deriveAssistantWorkingState(assistant, loading),
   };
-}
-
-/** 根据当前事件流派生压缩模式下的工作提示。 */
-export function deriveAssistantWorkingState(
-  assistant: readonly AssistantChatMessage[],
-  loading: boolean,
-): AssistantWorkingState | undefined {
-  if (!loading) return undefined;
-
-  let compressionDepth = 0;
-  let lastProgress: AssistantWorkingState = "thinking";
-
-  for (const event of assistant) {
-    switch (event.type) {
-      case AiChatEventTypeEnum.CompressorContextStart:
-        compressionDepth += 1;
-        break;
-      case AiChatEventTypeEnum.CompressorContextEnd:
-        compressionDepth = Math.max(0, compressionDepth - 1);
-        if (compressionDepth === 0) lastProgress = "thinking";
-        break;
-      case AiChatEventTypeEnum.ToolExecution:
-      case AiChatEventTypeEnum.ToolExecutionSubAgentCall:
-      case AiChatEventTypeEnum.ToolExecutionAwaitingUserInput:
-      case AiChatEventTypeEnum.ToolExecutionAwaitingClientAction:
-        lastProgress = "executing-tools";
-        break;
-      case AiChatEventTypeEnum.Think:
-      case AiChatEventTypeEnum.Message:
-        lastProgress = "thinking";
-        break;
-    }
-  }
-
-  return compressionDepth > 0 ? "compressing-context" : lastProgress;
 }
 
 function getAssistantMessageText(item: AssistantMessageRenderItem): string {

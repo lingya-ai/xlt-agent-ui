@@ -6,6 +6,8 @@ import {
   type ImageToolsetFrontendCapabilities,
   type JsRunScriptContent,
   type JsRunScriptResultContent,
+  lingquQueryCardContentSchema,
+  type LingquQueryCardContent,
   type MathFormulaContent,
   type MathResultContent,
   type SqlChartResultContent,
@@ -42,6 +44,8 @@ export interface ToolDerivedState {
   sqlResultSummary?: string | null
   sqlQueryResult?: SqlQueryResultContent
   sqlChartResult?: SqlChartResultContent
+  /** 灵渠只读 SQL 核验图卡（run_readonly_query / sample_table_rows） */
+  lingquQueryCard?: LingquQueryCardContent
   mathFormula?: MathFormulaContent
   mathResult?: MathResultContent
   jsRunScript?: JsRunScriptContent
@@ -137,6 +141,31 @@ export function deriveToolStates(events: AssistantChatMessage[]): Map<string, To
         next.sqlChartResult = event.extension.content
         next.sqlResultSummary = event.summary
         delete next.sqlQueryResult
+      }
+
+      const rawExtension = event.extension as
+        | { category?: string; content?: unknown; rawJson?: string }
+        | undefined
+      if (rawExtension?.category === TOOL_EXTENSION_CATEGORY.LINGQU_QUERY_CARD) {
+        const rawCandidate =
+          rawExtension.content !== undefined
+            ? rawExtension.content
+            : typeof rawExtension.rawJson === "string"
+              ? (() => {
+                  try {
+                    const parsedJson = JSON.parse(rawExtension.rawJson) as {
+                      content?: unknown
+                    }
+                    return parsedJson?.content
+                  } catch {
+                    return undefined
+                  }
+                })()
+              : undefined
+        const parsedCard = lingquQueryCardContentSchema.safeParse(rawCandidate)
+        if (parsedCard.success) {
+          next.lingquQueryCard = parsedCard.data
+        }
       }
 
       if (event.extension?.category === TOOL_EXTENSION_CATEGORY.MATH_FORMULA) {

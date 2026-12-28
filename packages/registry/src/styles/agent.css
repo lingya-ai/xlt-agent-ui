@@ -48,13 +48,19 @@
   --color-info: #1d4ed8;
   --color-info-foreground: #fff;
   --color-info-soft: color-mix(in srgb, #1d4ed8 12%, transparent);
+  --color-pulse-live: #059669;
+  --color-pulse-ai: #ea580c;
   --color-border-subtle: var(--border);
   --color-border-strong: var(--border);
   --color-surface: var(--background);
+  --color-surface-elevated: var(--card);
   --color-surface-raised: var(--card);
   --color-surface-hover: var(--accent);
   --color-workspace: var(--background);
   --color-app-shell: var(--muted);
+  --color-sidebar-active: var(--accent);
+  --color-sidebar-active-foreground: var(--accent-foreground);
+  --color-sidebar-hover: var(--muted);
   --color-sidebar-muted-foreground: var(--muted-foreground);
 }
 :root {
@@ -83,8 +89,31 @@
 }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @keyframes caret-blink { 0%,70%,100% { opacity: 1; } 20%,50% { opacity: 0; } }
+@keyframes xlt-pulse-ring {
+  0% { transform: scale(1); opacity: 0.55; }
+  70% { transform: scale(2.15); opacity: 0; }
+  100% { transform: scale(2.15); opacity: 0; }
+}
+.xlt-pulse-dot {
+  position: relative;
+  display: inline-flex;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+.xlt-pulse-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: currentColor;
+  animation: xlt-pulse-ring 2s var(--fx-ease-spring, cubic-bezier(0.22, 1, 0.36, 1)) infinite;
+}
 @media (prefers-reduced-motion: reduce) {
   [data-slot="conversation"] *, [data-slot="prompt-input"] * { animation-duration: .01ms !important; }
+  .xlt-pulse-dot::after { animation: none; opacity: 0; }
 }
 /* 过程区（思考链 / 过程性中间回复）紧凑排版 */
 .sd-compact.sd-process { line-height: 1.55; }

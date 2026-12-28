@@ -1,9 +1,8 @@
-import {AiChatCompressorContextEndBriefEventFromJSON, AiChatCompressorContextStartBriefEventFromJSON, AiChatMessageBriefEventFromJSON, AiChatStartBriefEventFromJSON, AiChatThinkBriefEventFromJSON, AiChatToolExecutionBriefEventFromJSON} from "@lingya-ai/agents-sdk/browser";
+import {AiChatMessageBriefEventFromJSON, AiChatToolExecutionBriefEventFromJSON} from "@lingya-ai/agents-sdk/browser";
 import { describe, expect, it } from "vitest";
 import {AiChatEventTypeEnum, ToolCallStatusEnum} from "../hooks/use-chat/schema";
 import {
   buildAssistantTurnProjection,
-  deriveAssistantWorkingState,
   isImportantAssistantMessage,
   type AssistantMessageRenderItem,
 } from "./message-disclosure-policy";
@@ -12,13 +11,6 @@ import { ProcessMemberKind, TurnItemKind } from "./unified-assistant-turn";
 function createMessage(sequence: number, message: string) {
   return AiChatMessageBriefEventFromJSON({
     type: AiChatEventTypeEnum.Message,
-    sequence,
-    message,
-  });
-}
-function createThink(sequence: number, message = "分析中") {
-  return AiChatThinkBriefEventFromJSON({
-    type: AiChatEventTypeEnum.Think,
     sequence,
     message,
   });
@@ -35,24 +27,6 @@ function createToolEvent(
     sequence,
     summary: null,
     ...overrides,
-  });
-}
-function createStart(sequence: number) {
-  return AiChatStartBriefEventFromJSON({
-    type: AiChatEventTypeEnum.Start,
-    sequence,
-  });
-}
-function createCompressionStart(sequence: number) {
-  return AiChatCompressorContextStartBriefEventFromJSON({
-    type: AiChatEventTypeEnum.CompressorContextStart,
-    sequence,
-  });
-}
-function createCompressionEnd(sequence: number) {
-  return AiChatCompressorContextEndBriefEventFromJSON({
-    type: AiChatEventTypeEnum.CompressorContextEnd,
-    sequence,
   });
 }
 function getMessageRenderItem(message: string): AssistantMessageRenderItem {
@@ -108,7 +82,6 @@ describe("当前消息统一投影", () => {
     expect(member.tool.events).toHaveLength(2);
     expect(member.tool.derived.state).toBe(ToolCallStatusEnum.Success);
     expect(member.tool.derived.responseData).toBeNull();
-    expect(projection.workingState).toBeUndefined();
   });
 });
 
@@ -151,63 +124,5 @@ describe("isImportantAssistantMessage", () => {
     expect(isImportantAssistantMessage(getMessageRenderItem(message))).toBe(
       false,
     );
-  });
-});
-
-describe("deriveAssistantWorkingState", () => {
-  it("仅有开始事件或文本进度时显示正在思考", () => {
-    expect(deriveAssistantWorkingState([createStart(1)], true)).toBe(
-      "thinking",
-    );
-    expect(deriveAssistantWorkingState([createThink(1)], true)).toBe(
-      "thinking",
-    );
-    expect(
-      deriveAssistantWorkingState([createMessage(1, "生成中")], true),
-    ).toBe("thinking");
-  });
-
-  it("工具进度显示正在执行中", () => {
-    expect(deriveAssistantWorkingState([createToolEvent(1)], true)).toBe(
-      "executing-tools",
-    );
-  });
-
-  it("未闭合压缩事件优先显示正在压缩上下文", () => {
-    expect(
-      deriveAssistantWorkingState(
-        [
-          createToolEvent(1),
-          createCompressionStart(2),
-          createMessage(3, "中间事件"),
-        ],
-        true,
-      ),
-    ).toBe("compressing-context");
-  });
-
-  it("压缩结束后恢复思考，后续工具仍可切换为执行中", () => {
-    expect(
-      deriveAssistantWorkingState(
-        [createCompressionStart(1), createCompressionEnd(2)],
-        true,
-      ),
-    ).toBe("thinking");
-    expect(
-      deriveAssistantWorkingState(
-        [
-          createCompressionStart(1),
-          createCompressionEnd(2),
-          createToolEvent(3),
-        ],
-        true,
-      ),
-    ).toBe("executing-tools");
-  });
-
-  it("消息结束后不再返回工作状态", () => {
-    expect(
-      deriveAssistantWorkingState([createToolEvent(1)], false),
-    ).toBeUndefined();
   });
 });

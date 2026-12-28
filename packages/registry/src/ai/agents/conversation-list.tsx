@@ -1,15 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import copy from "copy-to-clipboard";
 import { useAgentMessages, useAgentLocale } from "../../i18n/runtime";
 import {
+  Copy,
   FolderInput,
   GripVertical,
-  MessageSquarePlus,
+  LoaderCircle,
   MoreHorizontal,
   Pencil,
   Pin,
   PinOff,
+  Plus,
   Trash2,
 } from "lucide-react";
 
@@ -24,6 +27,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "../../ui/components/alert-dialog";
+import { Badge } from "../../ui/components/badge";
 import { Button, buttonVariants } from "../../ui/components/button";
 import {
   DropdownMenu,
@@ -37,9 +41,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../../ui/components/dropdown-menu";
+import { OverflowTooltip } from "../../ui/components/overflow-tooltip";
 import { ScrollArea } from "../../ui/components/scroll-area";
+import { Separator } from "../../ui/components/separator";
 import { Skeleton } from "../../ui/components/skeleton";
 import { cn } from "../../ui/lib/utils";
+
+import type { ConversationActivity } from "../hooks/use-chat/conversation-activity";
 
 import { isTerminalConversationTitleState } from "../hooks/use-chat/conversation-title";
 import {
@@ -104,6 +112,10 @@ export interface ConversationListLabels {
   renameConversation?: string;
   groupConversation?: string;
   moreActions?: string;
+  copyConversationId?: string;
+  copyConversationIdSuccess?: string;
+  copyConversationIdFailed?: string;
+  confirmationRequired?: string;
   pinConversation?: string;
   unpinConversation?: string;
   moveToGroup?: string;
@@ -168,10 +180,16 @@ export interface ConversationListProps {
     conversationId: string,
     pinned: boolean,
   ) => void | Promise<void>;
-  /** 外部协作只读锁：锁定会话增删改与新建操作，保留点击查看/旁观能力。 */
+  /** 正在提交置顶切换的会话 ID，用于在快捷按钮上展示加载态。 */
+  updatingPinnedConversationId?: string | null;
+  /** 外部协作只读锁：锁定会话增删改与新建操作，保留点击查看/旁观与复制会话 ID 能力。 */
   interactionLock?: { locked: boolean; reason?: string };
-  /** 当前正在后台执行的会话 ID 集合，用于展示脉冲「执行中」标识。 */
+  /** 当前正在后台执行的会话 ID 集合，用于展示左槽旋转指示与分组活动提示。 */
   runningConversationIds?: ReadonlySet<string>;
+  /** 可选：宿主会话活动摘要（执行态、等待用户确认等）。 */
+  activityByConversationId?: ReadonlyMap<string, ConversationActivity>;
+  /** 可选：宿主未读终态会话 ID 集合，用于在非活跃会话右上角显示未读圆点。 */
+  unreadConversationIds?: ReadonlySet<string>;
   className?: string;
 }
 
@@ -192,8 +210,11 @@ export function ConversationList({
   showNewConversationButton = true,
   formatRelativeTime: formatRelativeTimeOverride,
   onTogglePinned,
+  updatingPinnedConversationId = null,
   interactionLock,
   runningConversationIds,
+  activityByConversationId,
+  unreadConversationIds,
   className,
 }: ConversationListProps) {
   const access = useAiChatAccess();
@@ -290,6 +311,14 @@ export function ConversationList({
         labels?.renameConversation ?? t.renameConversation.value,
       groupConversation: labels?.groupConversation ?? t.groupConversation.value,
       moreActions: labels?.moreActions ?? t.moreActions.value,
+      copyConversationId:
+        labels?.copyConversationId ?? t.copyConversationId.value,
+      copyConversationIdSuccess:
+        labels?.copyConversationIdSuccess ?? t.copyConversationIdSuccess.value,
+      copyConversationIdFailed:
+        labels?.copyConversationIdFailed ?? t.copyConversationIdFailed.value,
+      confirmationRequired:
+        labels?.confirmationRequired ?? t.confirmationRequired.value,
       pinConversation: labels?.pinConversation ?? t.pinConversation.value,
       unpinConversation: labels?.unpinConversation ?? t.unpinConversation.value,
       moveToGroup: labels?.moveToGroup ?? t.moveToGroup.value,
@@ -319,6 +348,10 @@ export function ConversationList({
       labels?.renameConversation,
       labels?.groupConversation,
       labels?.moreActions,
+      labels?.copyConversationId,
+      labels?.copyConversationIdSuccess,
+      labels?.copyConversationIdFailed,
+      labels?.confirmationRequired,
       labels?.pinConversation,
       labels?.unpinConversation,
       labels?.moveToGroup,
@@ -352,6 +385,10 @@ export function ConversationList({
       t.renameConversation.value,
       t.groupConversation.value,
       t.moreActions.value,
+      t.copyConversationId.value,
+      t.copyConversationIdSuccess.value,
+      t.copyConversationIdFailed.value,
+      t.confirmationRequired.value,
       t.pinConversation.value,
       t.unpinConversation.value,
       t.moveToGroup.value,
@@ -733,35 +770,101 @@ export function ConversationList({
     } as unknown as (typeof treeConversations)[number]);
   }
 
+  const hasConversationActivity = useCallback(
+    (conversationId: string) => {
+      const activity = activityByConversationId?.get(conversationId);
+      return (
+        Boolean(runningConversationIds?.has(conversationId)) ||
+        activity?.executionStatus === "QUEUED" ||
+        activity?.executionStatus === "RUNNING" ||
+        Boolean(unreadConversationIds?.has(conversationId))
+      );
+    },
+    [activityByConversationId, runningConversationIds, unreadConversationIds],
+  );
+  const activeGroupIds = useMemo(
+    () =>
+      new Set(
+        treeConversations
+          .filter((item) => hasConversationActivity(item.conversationId))
+          .map((item) => item.groupId)
+          .filter((groupId): groupId is number => groupId !== null),
+      ),
+    [hasConversationActivity, treeConversations],
+  );
+  const treeGroups = useMemo(
+    () =>
+      groups.map((group) => ({
+        ...group,
+        hasActivity: activeGroupIds.has(group.id),
+        isActive: treeConversations.some(
+          (item) =>
+            item.groupId === group.id &&
+            (item.pendingDraft === true ||
+              item.conversationId === activeConversationId),
+        ),
+      })),
+    [activeConversationId, activeGroupIds, groups, treeConversations],
+  );
+  const formatStatusAriaLabel = useCallback(
+    (
+      kind: "confirmation" | "executing" | "unread",
+      title: string,
+    ): string => {
+      const formatter =
+        kind === "confirmation"
+          ? t.confirmationRequiredConversation
+          : kind === "executing"
+            ? t.executingConversation
+            : t.unreadConversation;
+      return typeof formatter === "function"
+        ? formatter({ title }).value
+        : title;
+    },
+    [
+      t.confirmationRequiredConversation,
+      t.executingConversation,
+      t.unreadConversation,
+    ],
+  );
+
   return (
-    <div className={cn("flex min-h-0 w-full min-w-0 flex-col", className)}>
+    <div
+      className={cn(
+        "flex min-h-0 w-full min-w-0 flex-col bg-sidebar text-sidebar-foreground",
+        className,
+      )}
+    >
       {showNewConversationButton && (
-        <div className="shrink-0 px-2 py-2">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={interactionLocked}
-            title={interactionLocked ? interactionLock?.reason : undefined}
-            className="h-9 w-full border-sidebar-border bg-sidebar-accent text-sidebar-foreground hover:bg-sidebar-accent/80"
-            onClick={() => handleNewConversation()}
-          >
-            <MessageSquarePlus className="size-4" data-icon="inline-start" />
-            <span className="text-xs">{resolvedLabels.newConversation}</span>
-          </Button>
-        </div>
+        <>
+          <div className="shrink-0 px-3 py-3">
+            <Button
+              type="button"
+              variant="brand"
+              disabled={!canManage}
+              title={interactionLocked ? interactionLock?.reason : undefined}
+              className="w-full justify-start"
+              onClick={() => handleNewConversation()}
+            >
+              <Plus data-icon="inline-start" />
+              <span>{resolvedLabels.newConversation}</span>
+            </Button>
+          </div>
+          <Separator />
+        </>
       )}
 
       <ScrollArea className="min-h-0 flex-1" overflowXHidden>
-        <div className="w-full min-w-0 px-0 py-0.5">
+        <div className="flex w-full min-w-0 flex-col px-1 pb-3 pt-1">
           {showSkeleton ? (
-            <div className="flex w-full flex-col gap-0.5" aria-hidden="true">
+            <div className="flex w-full flex-col gap-0.5 py-0.5" aria-hidden="true">
               {SKELETON_ROWS.map((row) => (
                 <div
                   key={row}
-                  className="flex flex-col gap-1 rounded-md px-2.5 py-2"
+                  className="flex items-center gap-2 rounded-md py-2 pl-9 pr-2"
                 >
-                  <Skeleton className="h-3.5 w-3/4" />
-                  <Skeleton className="h-3 w-1/3" />
+                  <Skeleton className="h-4 flex-1" />
+                  <Skeleton className="h-3 w-10 shrink-0" />
                 </div>
               ))}
             </div>
@@ -769,7 +872,7 @@ export function ConversationList({
             <>
               {folderPages.directoryFailed && (
                 <div
-                  className="mb-2 flex items-center justify-between gap-2 rounded-md border border-sidebar-border px-2.5 py-2 text-xs text-sidebar-foreground/70"
+                  className="mb-2 flex items-center justify-between gap-2 rounded-md border border-sidebar-border px-2.5 py-2 text-xs text-sidebar-muted-foreground"
                   role="alert"
                 >
                   <span>{resolvedLabels.groupsLoadFailed}</span>
@@ -791,7 +894,7 @@ export function ConversationList({
                   />
                 }
                 items={treeConversations}
-                groups={groups}
+                groups={treeGroups}
                 labels={{
                   listTitle: resolvedLabels.listTitle,
                   createGroup: resolvedLabels.createGroup,
@@ -845,55 +948,75 @@ export function ConversationList({
                     : undefined
                 }
                 emptyState={
-                  <div className="px-2 py-8 text-center text-xs text-sidebar-foreground/40">
+                  <div className="p-5 text-center text-sm text-sidebar-muted-foreground">
                     {resolvedLabels.noConversations}
                   </div>
                 }
-                renderItem={(item, drag) => (
-                  <ConversationItemRow
-                    key={item.conversationId}
-                    item={item}
-                    canManage={canManage}
-                    isRunning={Boolean(
-                      runningConversationIds?.has(item.conversationId),
-                    )}
-                    dragRef={drag.ref}
-                    archiving={statusMutation.loading}
-                    onArchive={() =>
-                      void statusMutation
-                        .runAsync(
-                          item.conversationId,
-                          item.status === ConversationStatus.ARCHIVED
-                            ? ConversationStatus.ACTIVE
-                            : ConversationStatus.ARCHIVED,
-                        )
-                        .catch(() => undefined)
-                    }
-                    pendingDraft={item.pendingDraft === true}
-                    active={
-                      item.pendingDraft === true ||
-                      item.conversationId === activeConversationId
-                    }
-                    formatRelativeTime={formatRelativeTime}
-                    labels={resolvedLabels}
-                    onSelect={() =>
-                      handleConversationSelect(item.conversationId)
-                    }
-                    onDelete={() => void handleDelete(item.conversationId)}
-                    onRename={() => setRenamingItem(item)}
-                    onMove={(groupId) =>
-                      void handleMove(item.conversationId, groupId)
-                    }
-                    groups={groups}
-                    deleting={isDeletingConversation}
-                    onTogglePinned={
-                      onTogglePinned
-                        ? (pinned) =>
-                            onTogglePinned(item.conversationId, pinned)
-                        : undefined
-                    }
-                  />
-                )}
+                renderItem={(item, drag) => {
+                  const activity = activityByConversationId?.get(
+                    item.conversationId,
+                  );
+                  const executing =
+                    Boolean(runningConversationIds?.has(item.conversationId)) ||
+                    activity?.executionStatus === "QUEUED" ||
+                    activity?.executionStatus === "RUNNING";
+                  const requiresUserConfirmation =
+                    activity?.executionStatus === "RUNNING" &&
+                    activity.requiresUserConfirmation;
+                  const active =
+                    item.pendingDraft === true ||
+                    item.conversationId === activeConversationId;
+                  const hasUnreadCompletion =
+                    !active &&
+                    !executing &&
+                    Boolean(unreadConversationIds?.has(item.conversationId));
+                  return (
+                    <ConversationItemRow
+                      key={item.conversationId}
+                      item={item}
+                      canManage={canManage}
+                      executing={executing}
+                      requiresUserConfirmation={requiresUserConfirmation}
+                      hasUnreadCompletion={hasUnreadCompletion}
+                      formatStatusAriaLabel={formatStatusAriaLabel}
+                      dragRef={drag.ref}
+                      archiving={statusMutation.loading}
+                      onArchive={() =>
+                        void statusMutation
+                          .runAsync(
+                            item.conversationId,
+                            item.status === ConversationStatus.ARCHIVED
+                              ? ConversationStatus.ACTIVE
+                              : ConversationStatus.ARCHIVED,
+                          )
+                          .catch(() => undefined)
+                      }
+                      pendingDraft={item.pendingDraft === true}
+                      active={active}
+                      formatRelativeTime={formatRelativeTime}
+                      labels={resolvedLabels}
+                      onSelect={() =>
+                        handleConversationSelect(item.conversationId)
+                      }
+                      onDelete={() => void handleDelete(item.conversationId)}
+                      onRename={() => setRenamingItem(item)}
+                      onMove={(groupId) =>
+                        void handleMove(item.conversationId, groupId)
+                      }
+                      groups={groups}
+                      deleting={isDeletingConversation}
+                      updatingPinned={
+                        updatingPinnedConversationId === item.conversationId
+                      }
+                      onTogglePinned={
+                        onTogglePinned
+                          ? (pinned) =>
+                              onTogglePinned(item.conversationId, pinned)
+                          : undefined
+                      }
+                    />
+                  );
+                }}
               />
             </>
           )}
@@ -994,7 +1117,7 @@ function defaultFormatRelativeTime(
   );
 }
 
-/** 单个会话项 */
+/** 单个会话项（视觉密度、左对齐槽、令牌与交互态对齐 Portal 会话列表）。 */
 function ConversationItemRow({
   item,
   pendingDraft,
@@ -1007,15 +1130,25 @@ function ConversationItemRow({
   onMove,
   groups,
   deleting,
+  updatingPinned,
   onTogglePinned,
   onArchive,
   canManage,
-  isRunning,
+  executing,
+  requiresUserConfirmation,
+  hasUnreadCompletion,
+  formatStatusAriaLabel,
   archiving,
   dragRef,
 }: {
   canManage: boolean;
-  isRunning: boolean;
+  executing: boolean;
+  requiresUserConfirmation: boolean;
+  hasUnreadCompletion: boolean;
+  formatStatusAriaLabel: (
+    kind: "confirmation" | "executing" | "unread",
+    title: string,
+  ) => string;
   onArchive: () => void;
   archiving: boolean;
   dragRef: (element: Element | null) => void;
@@ -1030,6 +1163,7 @@ function ConversationItemRow({
   onMove: (groupId: number | null) => void;
   groups: { id: number; name: string }[];
   deleting: boolean;
+  updatingPinned: boolean;
   onTogglePinned?: (pinned: boolean) => void | Promise<void>;
 }) {
   const archived = item.status === ConversationStatus.ARCHIVED;
@@ -1040,72 +1174,157 @@ function ConversationItemRow({
   const pinned =
     (item as typeof item & {pinned?: boolean | null}).pinned ?? false;
   const keepMoreActionsVisible = moreActionsOpen || moreActionsVisible;
+  const actionsDisabled = deleting || archiving || updatingPinned;
+  const conversationLabel = requiresUserConfirmation
+    ? formatStatusAriaLabel("confirmation", title)
+    : executing
+      ? formatStatusAriaLabel("executing", title)
+      : hasUnreadCompletion
+        ? formatStatusAriaLabel("unread", title)
+        : title;
+
+  const handleCopyConversationId = async () => {
+    try {
+      if (await copy(item.conversationId)) {
+        toast.success(labels.copyConversationIdSuccess);
+        return;
+      }
+    } catch {
+      // 剪贴板不可用时统一降级为失败提示，不中断其它列表操作。
+    }
+    toast.error(labels.copyConversationIdFailed);
+  };
 
   return (
     <>
       <div
         className={cn(
-          "group flex w-full min-w-0 items-center gap-1 rounded-md px-1.5 py-1 transition-colors",
-          active ? "bg-sidebar-accent" : "hover:bg-sidebar-accent/50",
+          "group relative flex w-full min-w-0 items-center gap-0.5 rounded-md",
           archived
-            ? "text-sidebar-muted-foreground"
+            ? "text-sidebar-muted-foreground hover:bg-sidebar-hover"
             : active
-              ? "text-sidebar-primary"
-              : "text-sidebar-foreground",
-          keepMoreActionsVisible && !active && "bg-sidebar-accent/50",
+              ? "text-primary dark:text-sidebar-active-foreground"
+              : "text-sidebar-foreground hover:bg-sidebar-hover",
+          active && "bg-sidebar-active",
+          keepMoreActionsVisible && !active && "bg-sidebar-hover",
         )}
+        style={
+          archived
+            ? { color: "var(--sidebar-muted-foreground)" }
+            : active
+              ? { color: "var(--brand-action)" }
+              : undefined
+        }
       >
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          aria-label={conversationLabel}
           disabled={
             pendingDraft && item.conversationId.startsWith("pending-group:")
           }
           className={cn(
-            "min-w-0 flex-1 cursor-pointer truncate text-left text-[13px]",
-            archived && "opacity-70",
+            "ui-navigation-item relative h-auto min-w-0 flex-1 justify-start gap-2 overflow-hidden py-2 pl-9 pr-2 text-left text-sm font-normal duration-200 ease-out motion-reduce:transition-none",
+            archived
+              ? "text-sidebar-muted-foreground hover:bg-sidebar-hover hover:text-sidebar-muted-foreground"
+              : active
+                ? "text-primary dark:text-sidebar-active-foreground"
+                : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-foreground",
+            active &&
+              "ui-navigation-item-active bg-sidebar-active hover:bg-sidebar-active",
           )}
+          style={
+            archived
+              ? { color: "var(--sidebar-muted-foreground)" }
+              : active
+                ? { color: "var(--brand-action)" }
+                : undefined
+          }
           onClick={onSelect}
         >
-          {title}
-        </button>
-        {isRunning && (
-          <span
-            data-testid="conversation-running-badge"
-            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300"
+          {executing && (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-1 flex w-7 items-center justify-center"
+            >
+              <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" />
+            </span>
+          )}
+          <OverflowTooltip
+            className={cn("min-w-0 flex-1", archived && "opacity-70")}
+            focusable={false}
+            measurementMode="interaction"
+            tooltipClassName="z-[60]"
           >
-            <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
-            执行中
-          </span>
-        )}
+            {title}
+          </OverflowTooltip>
+          {requiresUserConfirmation && (
+            <Badge variant="outline" className="shrink-0">
+              <span
+                className="size-1.5 rounded-full bg-warning"
+                aria-hidden="true"
+              />
+              {labels.confirmationRequired}
+            </Badge>
+          )}
+          {!pendingDraft && (
+            <time
+              dateTime={item.lastUpdateTime.toISOString()}
+              className={cn(
+                "ml-auto shrink-0 whitespace-nowrap pl-2 text-xs text-sidebar-muted-foreground group-hover:hidden group-focus-within:hidden",
+                keepMoreActionsVisible && "hidden",
+              )}
+            >
+              {formatRelativeTime(item.lastUpdateTime)}
+            </time>
+          )}
+        </Button>
         {!pendingDraft && (
-          <time
-            dateTime={item.lastUpdateTime.toISOString()}
-            className={cn(
-              "shrink-0 whitespace-nowrap pl-2 text-xs text-sidebar-foreground/50 group-hover:hidden group-focus-within:hidden",
-              keepMoreActionsVisible && "hidden",
-            )}
-          >
-            {formatRelativeTime(item.lastUpdateTime)}
-          </time>
-        )}
-        {!pendingDraft && canManage && (
           <div
             className={cn(
-              "hidden shrink-0 items-center justify-end gap-0.5 group-hover:flex group-focus-within:flex",
+              "hidden shrink-0 items-center gap-0.5 group-hover:flex group-focus-within:flex",
               keepMoreActionsVisible && "flex",
-              archived ? "w-7" : "w-14",
             )}
           >
-            {!archived && (
+            {!archived && canManage && (
               <Button
                 ref={dragRef}
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="size-6 touch-none cursor-grab active:cursor-grabbing"
+                disabled={actionsDisabled}
+                className="size-7 touch-none cursor-grab text-sidebar-muted-foreground hover:bg-sidebar-hover hover:text-sidebar-foreground active:cursor-grabbing disabled:cursor-not-allowed"
                 aria-label={labels.dragConversation}
+                title={labels.dragConversation}
               >
-                <GripVertical className="size-3.5" />
+                <GripVertical />
+              </Button>
+            )}
+            {!archived && canManage && onTogglePinned && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={actionsDisabled}
+                className={cn(
+                  "size-7 text-sidebar-muted-foreground hover:bg-sidebar-hover hover:text-sidebar-foreground disabled:cursor-not-allowed",
+                  pinned && "text-primary hover:text-primary",
+                )}
+                aria-label={
+                  pinned ? labels.unpinConversation : labels.pinConversation
+                }
+                title={
+                  pinned ? labels.unpinConversation : labels.pinConversation
+                }
+                onClick={() => void onTogglePinned(!pinned)}
+              >
+                {updatingPinned ? (
+                  <LoaderCircle className="animate-spin motion-reduce:animate-none" />
+                ) : pinned ? (
+                  <PinOff />
+                ) : (
+                  <Pin />
+                )}
               </Button>
             )}
             <DropdownMenu
@@ -1119,12 +1338,12 @@ function ConversationItemRow({
                 type="button"
                 className={cn(
                   buttonVariants({ variant: "ghost", size: "icon" }),
-                  "size-6",
+                  "size-7 text-sidebar-muted-foreground hover:bg-sidebar-hover",
                 )}
                 aria-label={labels.moreActions}
                 title={labels.moreActions}
               >
-                <MoreHorizontal aria-hidden="true" className="size-3.5" />
+                <MoreHorizontal aria-hidden="true" />
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
@@ -1138,14 +1357,17 @@ function ConversationItemRow({
                 }}
                 onClick={(event) => event.stopPropagation()}
               >
-                {!archived && (
+                {canManage && !archived && (
                   <>
-                    <DropdownMenuItem onClick={onRename}>
+                    <DropdownMenuItem
+                      disabled={actionsDisabled}
+                      onClick={onRename}
+                    >
                       <Pencil />
                       {labels.renameConversation}
                     </DropdownMenuItem>
                     <DropdownMenuSub>
-                      <DropdownMenuSubTrigger>
+                      <DropdownMenuSubTrigger disabled={actionsDisabled}>
                         <FolderInput />
                         {labels.groupConversation}
                       </DropdownMenuSubTrigger>
@@ -1160,13 +1382,17 @@ function ConversationItemRow({
                             onMove(value === "ungrouped" ? null : Number(value))
                           }
                         >
-                          <DropdownMenuRadioItem value="ungrouped">
+                          <DropdownMenuRadioItem
+                            value="ungrouped"
+                            disabled={actionsDisabled}
+                          >
                             {labels.ungrouped}
                           </DropdownMenuRadioItem>
                           {groups.map((group) => (
                             <DropdownMenuRadioItem
                               key={group.id}
                               value={String(group.id)}
+                              disabled={actionsDisabled}
                             >
                               {group.name}
                             </DropdownMenuRadioItem>
@@ -1174,29 +1400,30 @@ function ConversationItemRow({
                         </DropdownMenuRadioGroup>
                       </DropdownMenuSubContent>
                     </DropdownMenuSub>
-                    {onTogglePinned && (
-                      <DropdownMenuItem
-                        onClick={() => void onTogglePinned(!pinned)}
-                      >
-                        {pinned ? <PinOff /> : <Pin />}
-                        {pinned
-                          ? labels.unpinConversation
-                          : labels.pinConversation}
-                      </DropdownMenuItem>
-                    )}
                   </>
                 )}
-                <ConversationArchiveMenuItem
-                  archived={archived}
-                  disabled={archiving}
-                  onSelect={onArchive}
-                />
-                {archived && (
+                {canManage && (
+                  <>
+                    <ConversationArchiveMenuItem
+                      archived={archived}
+                      disabled={actionsDisabled}
+                      onSelect={onArchive}
+                    />
+                    <DropdownMenuSeparator />
+                  </>
+                )}
+                <DropdownMenuItem
+                  onClick={() => void handleCopyConversationId()}
+                >
+                  <Copy aria-hidden="true" />
+                  {labels.copyConversationId}
+                </DropdownMenuItem>
+                {canManage && archived && (
                   <>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem
                       variant="destructive"
-                      disabled={deleting}
+                      disabled={actionsDisabled}
                       onClick={() => setDeleteDialogOpen(true)}
                     >
                       <Trash2 />
@@ -1207,6 +1434,16 @@ function ConversationItemRow({
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
+        )}
+        {hasUnreadCompletion && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute right-1 top-1 z-10 size-1.5 rounded-full bg-primary transition-opacity duration-150 motion-reduce:transition-none",
+              "group-hover:opacity-0 group-focus-within:opacity-0",
+              keepMoreActionsVisible && "opacity-0",
+            )}
+          />
         )}
       </div>
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

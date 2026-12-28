@@ -21,14 +21,27 @@ import {
 } from "../../ui/components/collapsible";
 import { cn } from "../../ui/lib/utils";
 import { getToolActionIcon } from "../components/tool";
-import {ToolCallStatusEnum} from "../hooks/use-chat/schema";
+import {
+  resolveToolCallStatusTone,
+  type ToolCallStatusTone,
+} from "../components/tool-status-tone";
+import { ToolCallStatusEnum } from "../hooks/use-chat/schema";
+
+/** 折叠活动行采用低噪音策略：仅右侧状态区按语义着色，成功与弱态继承中性灰。 */
+const ACTIVITY_ROW_STATUS_TONE_CLASS: Record<ToolCallStatusTone, string> = {
+  error: "text-destructive",
+  warning: "text-warning",
+  active: "text-foreground",
+  info: "text-info",
+  success: "",
+  neutral: "",
+};
 
 interface ToolActivityRowProps {
   title: string;
   action: string;
   statusLabel: string;
   state: string;
-  failed: boolean;
   open?: boolean;
   defaultOpen: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -41,7 +54,6 @@ export function ToolActivityRow({
   action,
   statusLabel,
   state,
-  failed,
   open,
   defaultOpen,
   onOpenChange,
@@ -53,10 +65,9 @@ export function ToolActivityRow({
     defaultProp: defaultOpen,
     onChange: onOpenChange,
   });
-  const rowClassName = cn(
-    "flex min-h-6 min-w-0 w-full max-w-full items-center gap-2 py-0.5 text-left text-[14px] leading-5",
-    failed ? "text-destructive" : "text-muted-foreground",
-  );
+  const tone = resolveToolCallStatusTone(state as ToolCallStatusEnum);
+  const rowClassName =
+    "flex min-h-6 min-w-0 w-full max-w-full items-center gap-2 py-0.5 text-left text-[14px] leading-5 text-muted-foreground";
   const statusIcons: Record<string, ReactNode> = {
     [ToolCallStatusEnum.Pending]: <ClockIcon />,
     [ToolCallStatusEnum.Running]: (
@@ -93,7 +104,13 @@ export function ToolActivityRow({
           )}
         />
       )}
-      <span className="ml-auto flex shrink-0 items-center gap-1 text-[12px] leading-4 [&_svg]:size-3">
+      <span
+        data-tool-status-tone={tone}
+        className={cn(
+          "ml-auto flex shrink-0 items-center gap-1 text-[12px] leading-4 [&_svg]:size-3",
+          ACTIVITY_ROW_STATUS_TONE_CLASS[tone],
+        )}
+      >
         <span aria-hidden="true">{statusIcons[state]}</span>
         {statusLabel}
       </span>
@@ -121,8 +138,7 @@ export function ToolActivityRow({
         ref={trigger}
         className={cn(
           rowClassName,
-          "w-full rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          !failed && "hover:text-foreground",
+          "w-full rounded-sm hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         )}
       >
         {content}

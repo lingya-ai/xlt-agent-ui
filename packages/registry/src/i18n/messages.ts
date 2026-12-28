@@ -1127,30 +1127,6 @@ export const messages = {
         "zh": "内容加载中..."
       }
     },
-    "working": {
-      "locales": {
-        "en": "Working...",
-        "zh": "执行中..."
-      }
-    },
-    "workingThinking": {
-      "locales": {
-        "en": "Thinking...",
-        "zh": "正在思考..."
-      }
-    },
-    "workingExecutingTools": {
-      "locales": {
-        "en": "Running tools...",
-        "zh": "正在执行中..."
-      }
-    },
-    "workingCompressingContext": {
-      "locales": {
-        "en": "Compressing context...",
-        "zh": "正在压缩上下文..."
-      }
-    },
     "hiddenToolsRunning": {
       "locales": {
         "en": "Running {{count}} tools",
@@ -1919,6 +1895,51 @@ export const messages = {
         "en": "More actions",
         "zh": "更多操作"
       }
+    },
+    "copyConversationId": {
+      "locales": {
+        "en": "Copy conversation ID",
+        "zh": "复制会话 ID"
+      }
+    },
+    "copyConversationIdSuccess": {
+      "locales": {
+        "en": "Conversation ID copied",
+        "zh": "会话 ID 已复制"
+      }
+    },
+    "copyConversationIdFailed": {
+      "locales": {
+        "en": "Copy failed. Select the text to copy manually",
+        "zh": "复制失败，请手动选择复制"
+      }
+    },
+    "executingConversation": {
+      "locales": {
+        "en": "{{title}}, running",
+        "zh": "{{title}}，正在执行"
+      },
+      "insert": true
+    },
+    "confirmationRequiredConversation": {
+      "locales": {
+        "en": "{{title}}, waiting for user confirmation",
+        "zh": "{{title}}，等待用户确认"
+      },
+      "insert": true
+    },
+    "confirmationRequired": {
+      "locales": {
+        "en": "Waiting for confirmation",
+        "zh": "等待用户确认"
+      }
+    },
+    "unreadConversation": {
+      "locales": {
+        "en": "{{title}}, unread result",
+        "zh": "{{title}}，有未读结果"
+      },
+      "insert": true
     },
     "pinConversation": {
       "locales": {

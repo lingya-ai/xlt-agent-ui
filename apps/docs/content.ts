@@ -5,7 +5,7 @@ export const sections = [
 本地构建 Registry 后启动服务，再在你的项目目录执行：
 
 \`\`\`sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.10.0/agent-chat.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.10.1/agent-chat.json
 \`\`\`
 
 客户端与类型直接从 @lingya-ai/agents-sdk/browser 导入；Provider 和组件从安装后的源码叶子路径导入。下例的 components 路径由宿主 components.json 决定。
@@ -80,12 +80,78 @@ agent-messages、agent-composer、agent-conversations、agent-interactions、age
 agent-chat 为完整聊天组合；agent-chat-workbench 包含会话目录与工作区；agent-history 提供只读消息与事件回放；agent-client-tools 提供 AG-UI 客户端工具与宿主上下文协同能力；agent-advisor 提供三态悬浮/停靠嵌入式 AI 顾问宿主、动态导航守卫与画布协同横幅。agent-demo 为可运行的本地模拟示例；agent-goal-demo 提供独立目标演示；agent-form-demo 提供 AG-UI 对话式填表演示；agent-advisor-demo 提供嵌入式 AI 顾问演示。
 
 \`\`\`sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.10.0/agent-chat-workbench.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.10.1/agent-chat-workbench.json
 \`\`\`
 
 条目使用完整依赖闭包，相同文件在多个条目中内容一致，路径统一落在 @components/xlt-agent。CLI 根据宿主 components.json 解析目录与 alias。升级覆盖前请审查本地修改。
 
 文件预览、SQL 图表会分别引入对应依赖；仅协议客户端不会引入预览器。完整聊天包含工具富结果能力，因此依赖比单独的客户端和输入框多。请用独立条目控制自己的依赖范围。
+
+### 多层懒加载与三种启用方式
+
+文件预览采用三层按需加载：入口层由 \`AgentFilePreviewsProvider\` 通过 \`React.lazy\` 注入；格式路由层在 \`PreviewRouter\` 内将全部 11 类内置预览器（PDF、PPTX、DOCX、Excel、图片、文本、代码、Markdown、HTML、视频、音频）拆分为独立动态 \`import()\`；内部重依赖（\`shiki\`、\`streamdown\`、Excel 解析模块及 PDF / Excel / PPTX Web Worker）也按需加载，不污染宿主首屏包。
+
+| 启用方式 | 适用场景 | 安装条目 | 是否自动注入 Provider |
+| --- | --- | --- | --- |
+| 方式一：完整工作台 | 直接使用会话列表、聊天与制品工作区 | \`agent-chat-workbench\` | 是（内置 \`AgentRichResultsProvider\`） |
+| 方式二：按需包裹聊天/顾问 | 仅安装 \`agent-chat\`、\`agent-history\` 或 \`agent-advisor\`，按需启用预览 | \`agent-files\` | 否，需用 \`AgentFilePreviewsProvider\` 包裹 |
+| 方式三：独立预览组件 | 业务页面脱离聊天，直接预览任意 URL / Blob 文件 | \`agent-files\` | 否，直接导入 \`FilePreview\` 即可 |
+
+### 方式一：完整工作台（开箱即用）
+
+安装 \`agent-chat-workbench\` 后直接使用 \`AgentChatWorkbench\`，内部已通过 \`AgentRichResultsProvider\` 自动启用文件预览与 SQL 图表：
+
+\`\`\`tsx
+import { AgentProvider } from "@/components/xlt-agent/openapi/provider";
+import { AgentChatWorkbench } from "@/components/xlt-agent/blocks/agent-chat-workbench";
+
+export function WorkbenchPage() {
+  return (
+    <AgentProvider client={client} identityKey="user-1">
+      <AgentChatWorkbench />
+    </AgentProvider>
+  );
+}
+\`\`\`
+
+### 方式二：配合 \`agent-chat\` / \`agent-history\` / \`agent-advisor\` 按需启用
+
+单独安装 \`agent-files\` 条目，并用 \`AgentFilePreviewsProvider\` 包裹聊天或顾问子树（可与 \`AgentSqlChartsProvider\` 任意嵌套；未包裹时自动退化为文件下载兜底）：
+
+\`\`\`sh
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.10.1/agent-files.json
+\`\`\`
+
+\`\`\`tsx
+import { AgentProvider } from "@/components/xlt-agent/openapi/provider";
+import { AgentChat } from "@/components/xlt-agent/blocks/agent-chat";
+import { AgentFilePreviewsProvider } from "@/components/xlt-agent/integration/file-previews";
+
+export function ChatPage() {
+  return (
+    <AgentProvider client={client} identityKey="user-1">
+      <AgentFilePreviewsProvider>
+        <AgentChat workspace={{ mode: "auto", defaultOpenWhenFilesAvailable: true }} />
+      </AgentFilePreviewsProvider>
+    </AgentProvider>
+  );
+}
+\`\`\`
+
+### 方式三：脱离聊天独立使用 \`<FilePreview />\`
+
+安装 \`agent-files\` 后，任意业务页面也可直接导入 \`FilePreview\` 组件，内部 \`PreviewRouter\` 会按 \`fileName\` / \`mimeType\` 自动识别格式并按需加载对应预览器：
+
+\`\`\`tsx
+import { FilePreview } from "@/components/xlt-agent/file-preview/components/file-preview";
+
+export function DocumentPreview({ url, name }: { url: string; name: string }) {
+  return <FilePreview src={url} fileName={name} className="h-[600px]" />;
+}
+\`\`\`
+
+- 导入路径前缀 \`@/components/xlt-agent/...\` 取决于宿主 \`components.json\` 中 \`aliases.components\` 的实际配置。
+- 宿主全局 CSS 需按快速开始引入 \`styles/agent.css\`；PDF / Excel / PPTX 解析使用标准 \`new URL(..., import.meta.url)\` Web Worker，Vite 与 Next.js 会自动打包，无需手工复制 worker 文件。
 `},
   {slug:"goal",title:"目标模式与控制",body:`
 目标模式覆盖创建、当前目标、历史分页、编辑、暂停、恢复和清除。安装 agent-goal 获取目标组件与 Hook；agent-goal-demo 提供目标演示及内存模拟客户端。下方演示仅使用本地模拟数据。
@@ -144,9 +210,9 @@ XLT Agent UI 除提供标准的灵通 AI 对话与工作台 UI（\`AgentChat\`�
 安装轻量条目 \`agent-client-tools\` 即可在已有业务页面中启用全部 AG-UI 能力（受重型依赖门禁守护，不会隐式引入 PDF、Office 或 ECharts）；需要本地可运行的对话填表与筛选示例时可额外安装 \`agent-form-demo\`：
 
 \`\`\`sh
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.10.0/agent-client-tools.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.10.1/agent-client-tools.json
 # 可选：安装本地可运行的 AG-UI 对话填表演示
-pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.10.0/agent-form-demo.json
+pnpm dlx shadcn@4.22.1 add http://localhost:4602/r/0.10.1/agent-form-demo.json
 \`\`\`
 
 \`AgentProvider\` 已默认挂载 \`ClientToolProvider\`、\`ClientToolRegistry\` 与 \`ClientToolDispatcher\`，业务页面只需将相关组件置于同一个 \`AgentProvider\` 子树下即可自动联通；如需跨子树共享注册表或监听执行审计日志，可向 \`AgentProvider\` 显式传入 \`clientToolRegistry\` 与 \`onClientToolExecution\`：
@@ -592,7 +658,7 @@ import {AgentLocale} from "@/components/xlt-agent/i18n/runtime";
 移植后的 useAgentMessages 返回可直接渲染的文本节点，并以 .value 读取纯字符串。插值条目保留参数签名；覆盖内容使用 {{parameter}} 占位符。无需安装 Intlayer 或注入私有租户空间 Provider。
 `},
   {slug:"versions",title:"版本与升级",body:`
-当前版本 0.10.0，使用 npm SDK 1.4.0 / 契约 1.4.0。安装无需本地 SDK 压缩包。同步来源记录在 provenance/upstream.json，包含上游路径、目标路径与双向 SHA-256；SDK 与契约来源由 scripts/capture-sdk.mjs 从公开契约仓库重建。漂移检测使用 pnpm check:upstream。0.10.0 将全部底层 UI 原语从 @radix-ui/* 与 cmdk 全面迁移至 @base-ui/react@1.10.0（零 Radix 与 cmdk 依赖，原生适配 base-nova / base-vega 宿主项目并补齐 Chromium 102 状态变体与定位降级），迁移说明见仓库 docs/migration-0.10.0.md；0.9.1 将底层 SDK 与契约升级对齐至 @lingya-ai/agents-sdk@1.4.0（原生采用 AiChatEndBriefEvent 知识引用白名单字段与 KnowledgeEndCitationItem，移除废弃 SubchunkMatch 导出），迁移说明见仓库 docs/migration-0.9.1.md；0.9.0 正式纳入嵌入式 AI 顾问标准体系（agent-advisor 与 agent-advisor-demo）；0.8.0 同步上游 3.2.5～3.2.14 等待交互 409 门禁与 UserInputDock、知识库引用白名单与 Gemini 思考配置；0.7.0 升级至 SDK 1.3.0 并同步统一模型思考选择器；0.6.0 将 AG-UI 核心引擎收敛至 ai/client-tools 并新增实时鉴权防 TOCTOU 复核。
+当前版本 0.10.1，使用 npm SDK 1.4.0 / 契约 1.4.0。安装无需本地 SDK 压缩包。同步来源记录在 provenance/upstream.json，包含上游路径、目标路径与双向 SHA-256；SDK 与契约来源由 scripts/capture-sdk.mjs 从公开契约仓库重建。漂移检测使用 pnpm check:upstream。0.10.1 同步上游 xiaolingtong-fe master 3.3.1～3.3.4（新增灵渠只读 SQL 核验图卡、工具状态色阶统一、会话列表复制 ID 与运行/确认/未读态无障碍增强、呼吸脉冲与列表锚点精修、RadioGroup 圆点居中修复）并补充多格式文件预览三层懒加载与三种启用方式文档，迁移说明见仓库 docs/migration-0.10.1.md；0.10.0 将全部底层 UI 原语从 @radix-ui/* 与 cmdk 全面迁移至 @base-ui/react@1.10.0（零 Radix 与 cmdk 依赖，原生适配 base-nova / base-vega 宿主项目并补齐 Chromium 102 状态变体与定位降级），迁移说明见仓库 docs/migration-0.10.0.md；0.9.1 将底层 SDK 与契约升级对齐至 @lingya-ai/agents-sdk@1.4.0（原生采用 AiChatEndBriefEvent 知识引用白名单字段与 KnowledgeEndCitationItem，移除废弃 SubchunkMatch 导出），迁移说明见仓库 docs/migration-0.9.1.md；0.9.0 正式纳入嵌入式 AI 顾问标准体系（agent-advisor 与 agent-advisor-demo）；0.8.0 同步上游 3.2.5～3.2.14 等待交互 409 门禁与 UserInputDock、知识库引用白名单与 Gemini 思考配置；0.7.0 升级至 SDK 1.3.0 并同步统一模型思考选择器；0.6.0 将 AG-UI 核心引擎收敛至 ai/client-tools 并新增实时鉴权防 TOCTOU 复核。
 
 发布地址使用 /r/<version>/<item>.json。发布后不得覆盖同版本内容。构建器校验已有快照，文件变化时要求版本递增；REGISTRY_DEV=1 仅用于尚未发布的本地候选版本重建。
 
@@ -602,7 +668,7 @@ import {AgentLocale} from "@/components/xlt-agent/i18n/runtime";
 
 先检查迁移说明与后端兼容性，再对比本地源码修改、安装新条目、执行类型与应用构建、用真实渠道验证关键操作。新项目独立维护，不建立自动同步，也不会反向修改内部 packages/ai。
 
-0.10.0 安装路径为 /r/0.10.0/（历史 0.9.1、0.9.0、0.8.0、0.7.0、0.6.0、0.5.1、0.5.0、0.4.0 与 0.3.0 快照保持冻结不变）。真实渠道验收和源码许可确认仍需在对应环境单独完成；没有凭据时只能记录未完成，不能用模拟测试代替。
+0.10.1 安装路径为 /r/0.10.1/（历史 0.10.0、0.9.1、0.9.0、0.8.0、0.7.0、0.6.0、0.5.1、0.5.0、0.4.0 与 0.3.0 快照保持冻结不变）。真实渠道验收和源码许可确认仍需在对应环境单独完成；没有凭据时只能记录未完成，不能用模拟测试代替。
 `},
   {slug:"maintenance",title:"来源、许可与维护",body:`
 provenance/source.json 保存迁移来源、提交与源文件哈希；provenance/contracts.json 保存每个后端路由的位置；provenance/backend 保存用于契约核对的 Controller 快照。

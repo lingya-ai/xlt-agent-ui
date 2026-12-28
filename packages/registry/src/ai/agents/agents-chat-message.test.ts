@@ -951,7 +951,7 @@ describe("助手整轮与普通组集成", () => {
       loading: true,
       assistant: [toolEvent("lazy", ToolCallStatusEnum.Running, "读取配置")],
     };
-    const props = { conversationId: "lazy-header", showWorkingIndicator: false };
+    const props = { conversationId: "lazy-header" };
     const view = render(createElement(AgentsChatMessage, { ...props, chatList: [initial] }));
     const header = () => screen.getByRole("button", { name: /过程组/ });
     expect(header().textContent).toBe("正在读取 · 读取配置");
@@ -974,7 +974,7 @@ describe("助手整轮与普通组集成", () => {
     expect(header().textContent).toBe("已读取");
   });
 
-  it("思考文字使用正在思考和最新段落，历史工具动作不覆盖当前思考标题", () => {
+  it("思考文字使用稳定正在思考标题且不拼接流式思考碎片，历史工具动作不覆盖当前思考标题", () => {
     const item: ChatItem = {
       ...message("USER_MESSAGE", ConversationMessageStatus.PENDING),
       loading: true,
@@ -989,11 +989,10 @@ describe("助手整轮与普通组集成", () => {
     render(
       createElement(AgentsChatMessage, {
         chatList: [item],
-        showWorkingIndicator: false,
       }),
     );
     const trigger = screen.getByRole("button", { name: "展开过程组" });
-    expect(trigger.textContent).toBe("正在思考 · 旧思考 下一步分析");
+    expect(trigger.textContent).toBe("正在思考");
     expect(trigger.querySelector(".lucide-brain")).toBeTruthy();
     expect(screen.queryByTestId("reasoning-content")).toBeNull();
   });
@@ -1019,7 +1018,6 @@ describe("助手整轮与普通组集成", () => {
     render(
       createElement(AgentsChatMessage, {
         chatList: [item],
-        showWorkingIndicator: false,
       }),
     );
     const trigger = screen.getByRole("button", { name: "展开过程组" });
@@ -1040,7 +1038,7 @@ describe("助手整轮与普通组集成", () => {
       loading: true,
       assistant: [toolEvent("live", ToolCallStatusEnum.Pending, "校验配置")],
     };
-    const props = { showWorkingIndicator: false };
+    const props = {};
     const view = render(
       createElement(AgentsChatMessage, { ...props, chatList: [initial] }),
     );
@@ -1085,16 +1083,15 @@ describe("助手整轮与普通组集成", () => {
       assistant: [textEvent("初始助手说明", "intro")],
     };
     const props = {
-      showWorkingIndicator: false,
       conversationId: "stable-replay",
     };
     const view = render(
       createElement(AgentsChatMessage, { ...props, chatList: [initial] }),
     );
     const trigger = screen.getByRole("button", { name: "展开过程组" });
-    // 初始只有过程文本时也提供展开入口，但未点开前不渲染 Markdown 正文。
+    // 初始只有过程文本时也提供展开入口，标题保持稳定的“正在思考”，未点开前不渲染 Markdown 正文。
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    expect(trigger.textContent).toBe("正在思考 · 初始助手说明");
+    expect(trigger.textContent).toBe("正在思考");
     expect(screen.queryByTestId("citation-markdown")).toBeNull();
     const events = [
       toolEvent("a", ToolCallStatusEnum.Running, "读取中"),
@@ -1245,7 +1242,7 @@ describe("助手整轮与普通组集成", () => {
     ).toBeTruthy();
   });
 
-  it("重点模式过程默认收起，标题随当前摘要和最新回复行更新", () => {
+  it("重点模式过程默认收起，工具阶段展示业务摘要，思考/消息阶段切换为稳定标题", () => {
     const initial: ChatItem = {
       ...message("USER_MESSAGE", ConversationMessageStatus.PENDING),
       loading: true,
@@ -1253,9 +1250,7 @@ describe("助手整轮与普通组集成", () => {
         toolEvent("live", ToolCallStatusEnum.Running, "读取配置\n检查字段"),
       ],
     };
-    const props = {
-      showWorkingIndicator: false,
-    };
+    const props = {};
     const view = render(
       createElement(AgentsChatMessage, { ...props, chatList: [initial] }),
     );
@@ -1276,8 +1271,8 @@ describe("助手整轮与普通组集成", () => {
     );
     act(() => vi.advanceTimersByTime(150));
     const settledTrigger = screen.getByRole("button", { name: "展开过程组" });
-    expect(settledTrigger.textContent).toContain("助手最新行");
-    expect(settledTrigger.textContent).toBe("正在思考 · 助手最新行");
+    expect(settledTrigger.textContent).toBe("正在思考");
+    expect(settledTrigger.textContent).not.toContain("助手最新行");
     expect(settledTrigger.textContent).not.toContain("读取配置");
     expect(settledTrigger.getAttribute("aria-expanded")).toBe("false");
     view.rerender(
@@ -1320,7 +1315,6 @@ describe("助手整轮与普通组集成", () => {
     const view = render(
       createElement(AgentsChatMessage, {
         chatList: [item],
-        showWorkingIndicator: false,
       }),
     );
     const triggers = screen.getAllByRole("button", { name: "展开过程组" });
@@ -1340,7 +1334,6 @@ describe("助手整轮与普通组集成", () => {
             status: ConversationMessageStatus.COMPLETED,
           },
         ],
-        showWorkingIndicator: false,
       }),
     );
     expect(
@@ -1348,6 +1341,93 @@ describe("助手整轮与普通组集成", () => {
         .getAllByRole("button", { name: "展开过程组" })
         .map((trigger) => trigger.textContent),
     ).toEqual(["已读取", "已搜索"]);
+  });
+
+  it("执行中折叠行与底部均不展示跳秒计时，仅在消息完成后由底部展示后端总耗时", () => {
+    const runningItem: ChatItem = {
+      ...message("USER_MESSAGE", ConversationMessageStatus.PENDING),
+      loading: true,
+      startedAt: Date.now(),
+      assistant: [
+        toolEvent("stage-1", ToolCallStatusEnum.Running, "读取配置"),
+      ],
+    };
+    const view = render(
+      createElement(AgentsChatMessage, { chatList: [runningItem] }),
+    );
+    const activeTrigger = () => screen.getByRole("button", { name: "展开过程组" });
+    expect(activeTrigger().textContent).toBe("正在读取 · 读取配置");
+    // 执行中不渲染底部工作指示器或底部耗时
+    expect(screen.queryByText(/^\(\s*\d+(?:ms|s)\s*\)$/)).toBeNull();
+
+    // 即使执行持续超过 2 秒，折叠行仍仅通过呼吸点与扫光表达活跃，不插入秒表
+    act(() => vi.advanceTimersByTime(5000));
+    expect(activeTrigger().textContent).toBe("正在读取 · 读取配置");
+    expect(activeTrigger().querySelector(".xlt-pulse-dot")).toBeTruthy();
+
+    // 切入下一阶段后，旧折叠组收起为已完成标题且无脉冲点，新活跃组继续无跳秒展示
+    const nextStageItem: ChatItem = {
+      ...runningItem,
+      assistant: [
+        ...runningItem.assistant,
+        toolEvent("stage-1", ToolCallStatusEnum.Success),
+        textEvent("**阶段结论** 第一阶段完成", "stage-1-summary"),
+        passthrough({
+          ...toolEvent("stage-2", ToolCallStatusEnum.Running, "搜索文档"),
+          action: ToolAction.SEARCH,
+        }),
+      ],
+    };
+    view.rerender(
+      createElement(AgentsChatMessage, { chatList: [nextStageItem] }),
+    );
+    act(() => vi.advanceTimersByTime(65_000));
+    const stageTriggers = screen.getAllByRole("button", { name: "展开过程组" });
+    expect(stageTriggers).toHaveLength(2);
+    expect(stageTriggers[0]?.querySelector(".xlt-pulse-dot")).toBeNull();
+    expect(stageTriggers[0]?.textContent).toBe("已读取");
+    expect(stageTriggers[1]?.querySelector(".xlt-pulse-dot")).toBeTruthy();
+    expect(stageTriggers[1]?.textContent).toBe("正在搜索 · 搜索文档");
+
+    // 整条消息完成后，所有折叠组均无脉冲点或计时，底部展示后端总耗时
+    const completedItem: ChatItem = {
+      ...nextStageItem,
+      loading: false,
+      status: ConversationMessageStatus.COMPLETED,
+      executionTimeMillis: 5000,
+      assistant: [
+        ...nextStageItem.assistant,
+        passthrough({
+          ...toolEvent("stage-2", ToolCallStatusEnum.Success),
+          action: ToolAction.SEARCH,
+        }),
+        textEvent("最终回复", "final-answer"),
+        passthrough({
+          type: AiChatEventTypeEnum.End,
+          executionTimeMillis: 5000,
+          totalUsage: {
+            promptTokens: 100,
+            completionTokens: 50,
+            totalTokens: 150,
+          },
+          nonFileArtifacts: [],
+        }),
+      ],
+    };
+    view.rerender(
+      createElement(AgentsChatMessage, { chatList: [completedItem] }),
+    );
+    const completedTriggers = screen.getAllByRole("button", {
+      name: "展开过程组",
+    });
+    expect(completedTriggers.map((el) => el.textContent)).toEqual([
+      "已读取",
+      "已搜索",
+    ]);
+    for (const el of completedTriggers) {
+      expect(el.querySelector(".xlt-pulse-dot")).toBeNull();
+    }
+    expect(screen.getByText("5s")).toBeTruthy();
   });
 
   it("耗时和次数和步数统计位于回复末尾，折叠组不隐藏统计且没有整轮开关", () => {
@@ -1494,7 +1574,6 @@ describe("助手整轮与普通组集成", () => {
     render(
       createElement(AgentsChatMessage, {
         chatList: [item],
-        showWorkingIndicator: false,
       }),
     );
     expect(screen.queryByRole("button", { name: "收起普通过程" })).toBeNull();

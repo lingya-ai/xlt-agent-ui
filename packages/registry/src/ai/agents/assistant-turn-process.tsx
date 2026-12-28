@@ -219,6 +219,42 @@ export function AssistantTurnProcess({
       </Reasoning>
     );
   };
+  const isSubAgentMember = (member: ProcessGroupMember): boolean =>
+    member.kind === ProcessMemberKind.Tool &&
+    Boolean(member.tool.derived.subAgentInfo);
+
+  /** 将连续 >= 2 个并发子智能体收束为双列紧凑泳道，单成员维持纵向排列。 */
+  const renderGroupMembers = (members: ProcessGroupMember[]): ReactNode[] => {
+    const nodes: ReactNode[] = [];
+    let index = 0;
+    while (index < members.length) {
+      const current = members[index]!;
+      if (isSubAgentMember(current)) {
+        const run: ProcessGroupMember[] = [current];
+        while (
+          index + run.length < members.length &&
+          isSubAgentMember(members[index + run.length]!)
+        ) {
+          run.push(members[index + run.length]!);
+        }
+        if (run.length >= 2) {
+          nodes.push(
+            <div
+              key={`sub-agent-grid:${run.map((item) => item.key).join(",")}`}
+              className="grid grid-cols-1 gap-2 md:grid-cols-2"
+            >
+              {run.map(renderMember)}
+            </div>,
+          );
+          index += run.length;
+          continue;
+        }
+      }
+      nodes.push(renderMember(current));
+      index += 1;
+    }
+    return nodes;
+  };
   const segments = buildAssistantTurnSegments(projection, {
     executing,
     messageInterrupted: toolProps.messageInterrupted,
@@ -241,7 +277,7 @@ export function AssistantTurnProcess({
                 disclosure.set(messageId, DisclosureScope.Group, item.key, open)
               }
             >
-              {item.members.map(renderMember)}
+              {renderGroupMembers(item.members)}
             </ProcessGroup>
           );
         if (item.kind === AssistantTurnSegmentKind.ProtectedTool)

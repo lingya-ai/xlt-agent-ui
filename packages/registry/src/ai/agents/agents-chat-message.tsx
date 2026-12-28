@@ -41,7 +41,6 @@ import {
   MessageContent,
   MessageResponse,
 } from "../components/message";
-import { Shimmer } from "../components/shimmer";
 import {
   CitationContext,
   type CitationKey,
@@ -71,7 +70,7 @@ import type {
   UserInputAnswerMessageParams,
   UserInputAnswerOutput,
 } from "../hooks/use-chat/use-hitl";
-import { formatMessageClock, formatWorkingDuration, MS_PER_SECOND } from "../lib/time";
+import { formatMessageClock } from "../lib/time";
 import { AssistantMessageArtifacts } from "./assistant-message-artifacts";
 import { useAiChatContext, useOptionalAiChatContext } from "./context";
 import { ExecutionOriginNotice } from "./execution-origin-notice";
@@ -86,7 +85,6 @@ import {
 import {
   buildAssistantTurnProjection,
   type AssistantTurnProjection,
-  type AssistantWorkingState,
 } from "./message-disclosure-policy";
 import { AssistantTurnProcess } from "./assistant-turn-process";
 import {
@@ -158,9 +156,6 @@ export type AgentsChatMessageProps = {
    * 子会话视图（工作区子任务、协作子会话）必须传 `child`，否则协作消息方向会判反。
    */
   conversationRole?: ConversationExecutionContext;
-
-  /** 是否显示消息执行中的状态提示，默认显示 */
-  showWorkingIndicator?: boolean;
 
   /** 消息时间格式化；未提供时使用包内浏览器本地时区兜底。 */
   formatMessageTime?: (value: string) => string;
@@ -298,7 +293,6 @@ function AgentsChatMessageContent({
   onLoadOlderMessages,
   showMessageNavigator = false,
   conversationRole = "root",
-  showWorkingIndicator = true,
   formatMessageTime,
   onCancelQueuedMessage,
   onSteerQueuedMessage,
@@ -311,9 +305,13 @@ function AgentsChatMessageContent({
     formatMessageTime ?? chatContext?.formatMessageTime;
   const scrollRootRef = useRef<HTMLDivElement>(null);
   const messageViewScope = conversationId ?? "local";
+  const messageIds = useMemo(
+    () => chatList.map((item) => item.id),
+    [chatList],
+  );
   const disclosure = useMessageDisclosureState(
     messageViewScope,
-    chatList.map((item) => item.id),
+    messageIds,
     scrollRootRef,
   );
 
@@ -436,7 +434,6 @@ function AgentsChatMessageContent({
               }
             : undefined
         }
-        showWorkingIndicator={showWorkingIndicator}
         disclosure={disclosure}
         formatMessageTime={resolvedFormatMessageTime}
         onCancelQueuedMessage={onCancelQueuedMessage}
@@ -460,7 +457,6 @@ function AgentsChatMessageContent({
       userInputState,
       focusedUserInputTarget,
       onUserInputAnswer,
-      showWorkingIndicator,
       resolvedFormatMessageTime,
       renderAssistantMessageFooter,
       renderAssistantMessageStatsActions,
@@ -517,7 +513,6 @@ const ChatMessageRow = memo(function ChatMessageRow({
   focusedPlanTool,
   userInputState,
   focusedUserInputTool,
-  showWorkingIndicator,
   disclosure,
   onCancelQueuedMessage,
   onSteerQueuedMessage,
@@ -541,7 +536,6 @@ const ChatMessageRow = memo(function ChatMessageRow({
   focusedPlanTool?: { toolId?: string; nonce: number };
   userInputState?: UserInputStateView;
   focusedUserInputTool?: { toolId?: string; questionId?: string; nonce: number };
-  showWorkingIndicator: boolean;
   disclosure: MessageDisclosureState;
   onCancelQueuedMessage?: (messageId: string) => Promise<void>;
   onSteerQueuedMessage?: (messageId: string) => Promise<void>;
@@ -570,7 +564,6 @@ const ChatMessageRow = memo(function ChatMessageRow({
     user,
     assistant,
     status,
-    streamRecoveryState,
     renderVersion,
     createdTime,
     placement,
@@ -837,15 +830,6 @@ const ChatMessageRow = memo(function ChatMessageRow({
           </MessageContent>
         </Message>
       )}
-      {loading &&
-        status === ConversationMessageStatus.PENDING &&
-        showWorkingIndicator &&
-        !streamRecoveryState && (
-          <ChatWorkingIndicator
-            startedAt={item.startedAt}
-            state={projection.workingState}
-          />
-        )}
     </div>
   );
 
@@ -1011,65 +995,6 @@ function UserSteerMessage({
       </Message>
     </div>
   );
-}
-
-/**
- * 对话执行中提示。
- *
- * 仅在消息尚未结束时挂载，通过每秒刷新当前时间实时展示已执行时长。
- */
-function ChatWorkingIndicator({
-  startedAt,
-  state,
-}: {
-  startedAt?: number;
-  state?: AssistantWorkingState;
-}) {
-  const t = useAgentMessages("agents-chat-message");
-  const initialStartedAtRef = useRef(startedAt ?? Date.now());
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setNow(Date.now());
-    }, MS_PER_SECOND);
-
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const duration = formatWorkingDuration(initialStartedAtRef.current, now);
-  const workingText = getCompactWorkingText(state, {
-    thinking: t.workingThinking.value,
-    executingTools: t.workingExecutingTools.value,
-    compressingContext: t.workingCompressingContext.value,
-  });
-
-  return (
-    <span className="text-xs text-muted-foreground">
-      <Shimmer as="span">{workingText}</Shimmer>
-      &nbsp;&nbsp;
-      <span>(&nbsp;{duration}&nbsp;)</span>
-    </span>
-  );
-}
-
-function getCompactWorkingText(
-  state: AssistantWorkingState | undefined,
-  text: {
-    thinking: string;
-    executingTools: string;
-    compressingContext: string;
-  },
-): string {
-  switch (state) {
-    case "executing-tools":
-      return text.executingTools;
-    case "compressing-context":
-      return text.compressingContext;
-    case "thinking":
-    default:
-      return text.thinking;
-  }
 }
 
 /**

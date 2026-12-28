@@ -35,7 +35,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "upstream": "shadcn/ui",
         "license": "MIT"
       },
@@ -71,7 +71,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "upstream": "shadcn/ui",
         "license": "MIT"
       },
@@ -121,8 +121,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-separator.json",
-        "http://localhost:4602/r/0.10.0/base-skeleton.json"
+        "http://localhost:4602/r/0.10.1/base-separator.json",
+        "http://localhost:4602/r/0.10.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -409,6 +409,11 @@
           "path": "packages/registry/src/ai/agents/input-syntax.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/input-syntax.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/lingqu-query-verification-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/lingqu-query-verification-card.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/message-context-usage-ring.tsx",
@@ -871,6 +876,11 @@
           "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
         },
         {
+          "path": "packages/registry/src/ai/components/tool-status-tone.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/tool-status-tone.ts"
+        },
+        {
           "path": "packages/registry/src/ai/components/tool.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/tool.tsx"
@@ -954,6 +964,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/consume-chat-event.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/consume-chat-event.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-activity.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-activity.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-execution-type.ts",
@@ -2001,6 +2016,11 @@
           "target": "@components/xlt-agent/ui/components/label.tsx"
         },
         {
+          "path": "packages/registry/src/ui/components/overflow-tooltip.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/overflow-tooltip.tsx"
+        },
+        {
           "path": "packages/registry/src/ui/components/pagination.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ui/components/pagination.tsx"
@@ -2102,7 +2122,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2153,7 +2173,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2206,7 +2226,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2254,7 +2274,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2675,7 +2695,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2715,8 +2735,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-separator.json",
-        "http://localhost:4602/r/0.10.0/base-skeleton.json"
+        "http://localhost:4602/r/0.10.1/base-separator.json",
+        "http://localhost:4602/r/0.10.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -2798,6 +2818,11 @@
           "path": "packages/registry/src/ai/agents/image-editor/user-message-image-intents.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/image-editor/user-message-image-intents.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/lingqu-query-verification-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/lingqu-query-verification-card.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/message-disclosure-policy.ts",
@@ -3073,6 +3098,11 @@
           "path": "packages/registry/src/ai/components/streamdown-plugins.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/components/tool-status-tone.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/tool-status-tone.ts"
         },
         {
           "path": "packages/registry/src/ai/components/tool.tsx",
@@ -3696,7 +3726,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -3730,7 +3760,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-separator.json"
+        "http://localhost:4602/r/0.10.1/base-separator.json"
       ],
       "files": [
         {
@@ -4570,7 +4600,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -4593,13 +4623,15 @@
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
+        "copy-to-clipboard@4.0.2",
         "lucide-react@0.552.0",
         "sonner@2.0.8",
         "tailwind-merge@3.7.0",
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-skeleton.json"
+        "http://localhost:4602/r/0.10.1/base-separator.json",
+        "http://localhost:4602/r/0.10.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -4908,9 +4940,19 @@
           "target": "@components/xlt-agent/ui/components/label.tsx"
         },
         {
+          "path": "packages/registry/src/ui/components/overflow-tooltip.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/overflow-tooltip.tsx"
+        },
+        {
           "path": "packages/registry/src/ui/components/scroll-area.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ui/components/scroll-area.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/tooltip.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/tooltip.tsx"
         },
         {
           "path": "packages/registry/src/ui/lib/utils.ts",
@@ -4939,7 +4981,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -4974,7 +5016,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-separator.json"
+        "http://localhost:4602/r/0.10.1/base-separator.json"
       ],
       "files": [
         {
@@ -5409,7 +5451,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -5440,8 +5482,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-separator.json",
-        "http://localhost:4602/r/0.10.0/base-skeleton.json"
+        "http://localhost:4602/r/0.10.1/base-separator.json",
+        "http://localhost:4602/r/0.10.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -5871,7 +5913,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -5902,8 +5944,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-separator.json",
-        "http://localhost:4602/r/0.10.0/base-skeleton.json"
+        "http://localhost:4602/r/0.10.1/base-separator.json",
+        "http://localhost:4602/r/0.10.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -6223,7 +6265,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -6443,7 +6485,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -6483,8 +6525,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-separator.json",
-        "http://localhost:4602/r/0.10.0/base-skeleton.json"
+        "http://localhost:4602/r/0.10.1/base-separator.json",
+        "http://localhost:4602/r/0.10.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -6566,6 +6608,11 @@
           "path": "packages/registry/src/ai/agents/image-editor/user-message-image-intents.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/image-editor/user-message-image-intents.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/lingqu-query-verification-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/lingqu-query-verification-card.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/message-disclosure-policy.ts",
@@ -6856,6 +6903,11 @@
           "path": "packages/registry/src/ai/components/streamdown-plugins.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/components/tool-status-tone.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/tool-status-tone.ts"
         },
         {
           "path": "packages/registry/src/ai/components/tool.tsx",
@@ -7489,7 +7541,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -7531,8 +7583,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-separator.json",
-        "http://localhost:4602/r/0.10.0/base-skeleton.json"
+        "http://localhost:4602/r/0.10.1/base-separator.json",
+        "http://localhost:4602/r/0.10.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -7634,6 +7686,11 @@
           "path": "packages/registry/src/ai/agents/image-editor/user-message-image-intents.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/image-editor/user-message-image-intents.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/lingqu-query-verification-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/lingqu-query-verification-card.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/message-disclosure-policy.ts",
@@ -7944,6 +8001,11 @@
           "path": "packages/registry/src/ai/components/streamdown-plugins.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/components/tool-status-tone.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/tool-status-tone.ts"
         },
         {
           "path": "packages/registry/src/ai/components/tool.tsx",
@@ -8617,7 +8679,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -9104,7 +9166,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -9131,7 +9193,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-skeleton.json"
+        "http://localhost:4602/r/0.10.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -9276,7 +9338,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -9306,7 +9368,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-skeleton.json"
+        "http://localhost:4602/r/0.10.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -9716,7 +9778,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -9763,8 +9825,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-separator.json",
-        "http://localhost:4602/r/0.10.0/base-skeleton.json"
+        "http://localhost:4602/r/0.10.1/base-separator.json",
+        "http://localhost:4602/r/0.10.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -9976,6 +10038,11 @@
           "path": "packages/registry/src/ai/agents/input-syntax.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/input-syntax.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/lingqu-query-verification-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/lingqu-query-verification-card.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/message-context-usage-ring.tsx",
@@ -10426,6 +10493,11 @@
           "path": "packages/registry/src/ai/components/streamdown-plugins.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/components/tool-status-tone.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/tool-status-tone.ts"
         },
         {
           "path": "packages/registry/src/ai/components/tool.tsx",
@@ -11314,7 +11386,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -11369,8 +11441,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-separator.json",
-        "http://localhost:4602/r/0.10.0/base-skeleton.json"
+        "http://localhost:4602/r/0.10.1/base-separator.json",
+        "http://localhost:4602/r/0.10.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -11607,6 +11679,11 @@
           "path": "packages/registry/src/ai/agents/input-syntax.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/input-syntax.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/lingqu-query-verification-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/lingqu-query-verification-card.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/message-context-usage-ring.tsx",
@@ -12069,6 +12146,11 @@
           "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
         },
         {
+          "path": "packages/registry/src/ai/components/tool-status-tone.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/tool-status-tone.ts"
+        },
+        {
           "path": "packages/registry/src/ai/components/tool.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/tool.tsx"
@@ -12152,6 +12234,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/consume-chat-event.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/consume-chat-event.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-activity.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-activity.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-execution-type.ts",
@@ -13169,6 +13256,11 @@
           "target": "@components/xlt-agent/ui/components/label.tsx"
         },
         {
+          "path": "packages/registry/src/ui/components/overflow-tooltip.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/overflow-tooltip.tsx"
+        },
+        {
           "path": "packages/registry/src/ui/components/pagination.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ui/components/pagination.tsx"
@@ -13270,7 +13362,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -13313,8 +13405,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-separator.json",
-        "http://localhost:4602/r/0.10.0/base-skeleton.json"
+        "http://localhost:4602/r/0.10.1/base-separator.json",
+        "http://localhost:4602/r/0.10.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -13431,6 +13523,11 @@
           "path": "packages/registry/src/ai/agents/image-editor/user-message-image-intents.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/image-editor/user-message-image-intents.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/lingqu-query-verification-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/lingqu-query-verification-card.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/message-disclosure-policy.ts",
@@ -13811,6 +13908,11 @@
           "path": "packages/registry/src/ai/components/streamdown-plugins.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/components/tool-status-tone.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/tool-status-tone.ts"
         },
         {
           "path": "packages/registry/src/ai/components/tool.tsx",
@@ -14524,7 +14626,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -14553,8 +14655,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-separator.json",
-        "http://localhost:4602/r/0.10.0/base-skeleton.json"
+        "http://localhost:4602/r/0.10.1/base-separator.json",
+        "http://localhost:4602/r/0.10.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -15009,7 +15111,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -15184,7 +15286,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -15470,7 +15572,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -15580,7 +15682,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -15627,8 +15729,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-separator.json",
-        "http://localhost:4602/r/0.10.0/base-skeleton.json"
+        "http://localhost:4602/r/0.10.1/base-separator.json",
+        "http://localhost:4602/r/0.10.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -15840,6 +15942,11 @@
           "path": "packages/registry/src/ai/agents/input-syntax.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/input-syntax.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/lingqu-query-verification-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/lingqu-query-verification-card.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/message-context-usage-ring.tsx",
@@ -16290,6 +16397,11 @@
           "path": "packages/registry/src/ai/components/streamdown-plugins.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/components/tool-status-tone.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/tool-status-tone.ts"
         },
         {
           "path": "packages/registry/src/ai/components/tool.tsx",
@@ -17188,7 +17300,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -17236,8 +17348,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-separator.json",
-        "http://localhost:4602/r/0.10.0/base-skeleton.json"
+        "http://localhost:4602/r/0.10.1/base-separator.json",
+        "http://localhost:4602/r/0.10.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -17524,6 +17636,11 @@
           "path": "packages/registry/src/ai/agents/input-syntax.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/input-syntax.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/lingqu-query-verification-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/lingqu-query-verification-card.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/message-context-usage-ring.tsx",
@@ -17976,6 +18093,11 @@
           "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
         },
         {
+          "path": "packages/registry/src/ai/components/tool-status-tone.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/tool-status-tone.ts"
+        },
+        {
           "path": "packages/registry/src/ai/components/tool.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/tool.tsx"
@@ -18059,6 +18181,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/consume-chat-event.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/consume-chat-event.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-activity.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-activity.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-execution-type.ts",
@@ -18756,6 +18883,11 @@
           "target": "@components/xlt-agent/ui/components/label.tsx"
         },
         {
+          "path": "packages/registry/src/ui/components/overflow-tooltip.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/overflow-tooltip.tsx"
+        },
+        {
           "path": "packages/registry/src/ui/components/pagination.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ui/components/pagination.tsx"
@@ -18857,7 +18989,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -18905,8 +19037,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.0/base-separator.json",
-        "http://localhost:4602/r/0.10.0/base-skeleton.json"
+        "http://localhost:4602/r/0.10.1/base-separator.json",
+        "http://localhost:4602/r/0.10.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -19193,6 +19325,11 @@
           "path": "packages/registry/src/ai/agents/input-syntax.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/input-syntax.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/lingqu-query-verification-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/lingqu-query-verification-card.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/message-context-usage-ring.tsx",
@@ -19645,6 +19782,11 @@
           "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
         },
         {
+          "path": "packages/registry/src/ai/components/tool-status-tone.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/tool-status-tone.ts"
+        },
+        {
           "path": "packages/registry/src/ai/components/tool.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/tool.tsx"
@@ -19728,6 +19870,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/consume-chat-event.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/consume-chat-event.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-activity.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-activity.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/conversation-execution-type.ts",
@@ -20440,6 +20587,11 @@
           "target": "@components/xlt-agent/ui/components/label.tsx"
         },
         {
+          "path": "packages/registry/src/ui/components/overflow-tooltip.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/overflow-tooltip.tsx"
+        },
+        {
           "path": "packages/registry/src/ui/components/pagination.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ui/components/pagination.tsx"
@@ -20541,7 +20693,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.0",
+        "version": "0.10.1",
         "contract": "openapi/v1",
         "contractVersion": "1.4.0",
         "sdk": "@lingya-ai/agents-sdk",

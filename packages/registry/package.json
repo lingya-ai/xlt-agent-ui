@@ -1,6 +1,6 @@
 {
   "name": "@xlt/registry",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -450,7 +450,10 @@
     "./ai/advisor/root-advisor-host": "./src/ai/advisor/root-advisor-host.tsx",
     "./examples/advisor-demo": "./src/examples/advisor-demo.tsx",
     "./openapi/advisor/index": "./src/openapi/advisor/index.ts",
-    "./ai/hooks/use-controllable-state": "./src/ai/hooks/use-controllable-state.ts"
+    "./ai/hooks/use-controllable-state": "./src/ai/hooks/use-controllable-state.ts",
+    "./ai/agents/lingqu-query-verification-card": "./src/ai/agents/lingqu-query-verification-card.tsx",
+    "./ai/components/tool-status-tone": "./src/ai/components/tool-status-tone.ts",
+    "./ui/components/overflow-tooltip": "./src/ui/components/overflow-tooltip.tsx"
   },
   "peerDependencies": {
     "react": "^19.0.0",

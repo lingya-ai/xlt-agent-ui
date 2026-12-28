@@ -332,9 +332,42 @@ export const TOOL_EXTENSION_CATEGORY = {
   JS_RUN_SCRIPT_RESULT: "jsRunScriptResult",
   /** 会话定时日程工具结果 */
   CONVERSATION_SCHEDULE: "conversationSchedule",
+  /** 灵渠只读 SQL 核验图卡（宿主在灵渠查询/抽样成功时 Fail-Open 提取） */
+  LINGQU_QUERY_CARD: "lingquQueryCard",
   /** 外部客户端工具执行终态摘要 */
   CLIENT_TOOL_EXECUTION: "clientToolExecution",
 } as const;
+
+/**
+ * 灵渠只读 SQL 核验图卡扩展内容 Schema（与后端 LingquQueryCardExtensionContent 对齐）
+ */
+export const lingquQueryCardContentSchema = z.object({
+  /** 原始灵渠只读工具名（run_readonly_query / sample_table_rows） */
+  toolName: z.string().min(1),
+  /** 本次执行的只读 SQL（抽样工具时可为空） */
+  sql: z.string().nullable().optional(),
+  /** 本次抽样的目标表名（查询工具时可为空） */
+  table: z.string().nullable().optional(),
+  /** 灵渠审计追踪 ID */
+  auditId: z.string().min(1),
+  /** 结果列名清单 */
+  columns: z.array(z.string()),
+  /** 列数据库类型清单 */
+  columnTypes: z.array(z.string()).default([]),
+  /** 有界预览二维数据行（最多 50 行，SQL NULL 为 null） */
+  rows: z.array(z.array(z.string().nullable())),
+  /** 卡片预览行数 */
+  rowCount: z.number().int().nonnegative(),
+  /** 灵渠本次返回总行数 */
+  totalReturnedRows: z.number().int().nonnegative(),
+  /** 查询耗时（毫秒） */
+  durationMs: z.number().nonnegative(),
+  /** 结果是否因返回上限或预览上限截断 */
+  truncated: z.boolean().default(false),
+  /** 是否为 0 行空结果 */
+  empty: z.boolean().default(false),
+});
+export type LingquQueryCardContent = z.infer<typeof lingquQueryCardContentSchema>;
 
 export enum SkillResourceOperationTypeEnum {
   /** 新建资源（create_skill_resource） */
@@ -376,6 +409,7 @@ export function isKnownToolExtensionInfo(extension: ToolExtension): extension is
     "taskProgress",
     "conversationSchedule",
     "knowledgeCitation",
+    "lingquQueryCard",
     "clientToolExecution",
   ].includes(extension.category);
 }

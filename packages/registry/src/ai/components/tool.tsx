@@ -27,6 +27,12 @@ import {
 import React, {ComponentProps, isValidElement, type ReactNode} from "react";
 import {useAgentMessages} from "../../i18n/runtime";
 import {CodeBlock} from "./code-block";
+import {
+  resolveToolCallStatusTone,
+  resolveToolOutputTone,
+  type ToolCallStatusTone,
+  type ToolOutputTone,
+} from "./tool-status-tone";
 
 /** 安全解析 JSON 字符串，失败时返回 undefined */
 function parseJsonSafe(str: string): unknown | undefined {
@@ -62,20 +68,32 @@ export type ToolHeaderProps = {
   collapsible?: boolean;
 };
 
+const BADGE_ICON_TONE_CLASS: Record<ToolCallStatusTone, string> = {
+  error: "text-destructive",
+  warning: "text-warning",
+  info: "text-info",
+  success: "text-success",
+  active: "animate-pulse",
+  neutral: "text-muted-foreground",
+};
+
 export const getStatusBadge = (status: string, labels: Record<string, string>) => {
+  const tone = resolveToolCallStatusTone(status as ToolCallStatusEnum);
+  const iconToneClass =
+    status === ToolCallStatusEnum.Pending ? undefined : BADGE_ICON_TONE_CLASS[tone];
   const icons: Record<string, ReactNode> = {
-    [ToolCallStatusEnum.Pending]: <CircleIcon className="size-3"/>,
-    [ToolCallStatusEnum.Running]: <ClockIcon className="size-3 animate-pulse"/>,
-    [ToolCallStatusEnum.AwaitingApproval]: <ClockIcon className="size-3 text-warning"/>,
-    [ToolCallStatusEnum.ApprovalResponded]: <CheckCircleIcon className="size-3 text-info"/>,
-    [ToolCallStatusEnum.Success]: <CheckCircleIcon className="size-3 text-success"/>,
-    [ToolCallStatusEnum.NoResult]: <MinusCircleIcon className="size-3 text-muted-foreground"/>,
-    [ToolCallStatusEnum.Error]: <XCircleIcon className="size-3 text-destructive"/>,
-    [ToolCallStatusEnum.Timeout]: <ClockAlertIcon className="size-3 text-destructive"/>,
-    [ToolCallStatusEnum.ApprovalDenied]: <XCircleIcon className="size-3 text-warning"/>,
-    [ToolCallStatusEnum.Blocked]: <ShieldAlertIcon className="size-3 text-warning"/>,
-    [ToolCallStatusEnum.Skipped]: <SkipForwardIcon className="size-3 text-muted-foreground"/>,
-    [ToolCallStatusEnum.Interrupted]: <PauseIcon className="size-3 text-warning"/>,
+    [ToolCallStatusEnum.Pending]: <CircleIcon className={cn("size-3", iconToneClass)}/>,
+    [ToolCallStatusEnum.Running]: <ClockIcon className={cn("size-3", iconToneClass)}/>,
+    [ToolCallStatusEnum.AwaitingApproval]: <ClockIcon className={cn("size-3", iconToneClass)}/>,
+    [ToolCallStatusEnum.ApprovalResponded]: <CheckCircleIcon className={cn("size-3", iconToneClass)}/>,
+    [ToolCallStatusEnum.Success]: <CheckCircleIcon className={cn("size-3", iconToneClass)}/>,
+    [ToolCallStatusEnum.NoResult]: <MinusCircleIcon className={cn("size-3", iconToneClass)}/>,
+    [ToolCallStatusEnum.Error]: <XCircleIcon className={cn("size-3", iconToneClass)}/>,
+    [ToolCallStatusEnum.Timeout]: <ClockAlertIcon className={cn("size-3", iconToneClass)}/>,
+    [ToolCallStatusEnum.ApprovalDenied]: <XCircleIcon className={cn("size-3", iconToneClass)}/>,
+    [ToolCallStatusEnum.Blocked]: <ShieldAlertIcon className={cn("size-3", iconToneClass)}/>,
+    [ToolCallStatusEnum.Skipped]: <SkipForwardIcon className={cn("size-3", iconToneClass)}/>,
+    [ToolCallStatusEnum.Interrupted]: <PauseIcon className={cn("size-3", iconToneClass)}/>,
   };
 
   return (
@@ -259,15 +277,24 @@ export const ToolInput = ({className, input, ...props}: ToolInputProps) => {
   )
 }
 
+const OUTPUT_TONE_CLASS: Record<ToolOutputTone, string> = {
+  error: "bg-muted text-destructive border border-destructive/30",
+  warning: "bg-muted text-warning border border-warning/30",
+  neutral: "bg-muted text-foreground",
+};
+
 export type ToolOutputProps = ComponentProps<"div"> & {
   output?: ReactNode;
   errorText?: string;
+  /** 工具执行状态，用于区分异常（红）与受阻/中断（黄）等详情语义色阶。 */
+  state?: string;
 };
 
 export const ToolOutput = ({
                              className,
                              output,
                              errorText,
+                             state,
                              ...props
                            }: ToolOutputProps) => {
   if (!(output || errorText)) {
@@ -292,14 +319,18 @@ export const ToolOutput = ({
     }
   }
 
+  const outputTone = resolveToolOutputTone(
+    state as ToolCallStatusEnum | undefined,
+    Boolean(errorText),
+  );
+
   return (
     <div className={cn("min-w-0 overflow-hidden", className)} {...props}>
       <div
+        data-output-tone={outputTone}
         className={cn(
           "min-w-0 max-h-[200px] overflow-x-auto overflow-y-auto rounded-md text-xs [&_table]:w-full",
-          errorText
-            ? "bg-muted text-destructive border border-destructive/30"
-            : "bg-muted text-foreground"
+          OUTPUT_TONE_CLASS[outputTone],
         )}
       >
         {errorText && (

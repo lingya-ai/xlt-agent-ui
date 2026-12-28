@@ -17,6 +17,11 @@ import { ConversationList } from "./conversation-list";
 
 const mocks = vi.hoisted(() => ({
   canManage: true,
+  copy: vi.fn(async () => true),
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
   operations: {
     getConversationPage: vi.fn(),
     updateStatus: vi.fn(),
@@ -69,10 +74,28 @@ const mocks = vi.hoisted(() => ({
       ].map((key) => [key, { value: key }]),
     ),
     {
-      get: (target, key) =>
-        typeof key === "string" ? (target[key] ?? { value: key }) : undefined,
+      get: (target, key) => {
+        if (typeof key !== "string") return undefined;
+        if (
+          key === "executingConversation" ||
+          key === "confirmationRequiredConversation" ||
+          key === "unreadConversation"
+        ) {
+          return ({ title }: { title: string }) => ({
+            value: `${key}:${title}`,
+          });
+        }
+        return target[key] ?? { value: key };
+      },
     },
   ),
+}));
+
+vi.mock("copy-to-clipboard", () => ({
+  default: (...args: Parameters<typeof mocks.copy>) => mocks.copy(...args),
+}));
+vi.mock("sonner", () => ({
+  toast: mocks.toast,
 }));
 
 vi.mock("../../i18n/runtime", () => ({
@@ -279,7 +302,7 @@ describe("ConversationList 分组界面", () => {
     const pendingButton = screen.getByRole("button", { name: "New session" });
     expect(pendingButton).toBeTruthy();
     expect(pendingButton.parentElement?.className).toContain(
-      "bg-sidebar-accent",
+      "bg-sidebar-active",
     );
 
     loadedConversation = {
@@ -377,8 +400,37 @@ describe("ConversationList 分组界面", () => {
       screen.queryByRole("menuitem", { name: "unpinConversation" }),
     ).toBeNull();
   });
-  it("只有读取权限时隐藏状态修改菜单", async () => {
+  it("只有读取权限时菜单仅保留只读的复制会话 ID 并隐藏全部写操作", async () => {
     mocks.canManage = false;
+    mocks.operations.getConversationPage.mockResolvedValue({
+      records: [row()],
+      page: { current: 0, size: 5, total: 1 },
+    });
+    render(
+      React.createElement(ConversationList, {
+        onNewConversation: vi.fn(),
+        onConversationSelect: vi.fn(),
+        onTogglePinned: vi.fn(),
+      }),
+    );
+    await screen.findByRole("button", { name: "会话" });
+    expect(screen.queryByLabelText("dragConversation")).toBeNull();
+    expect(screen.queryByLabelText("unpinConversation")).toBeNull();
+    await openRowMenu();
+    expect(
+      screen.getByRole("menuitem", { name: "copyConversationId" }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("menuitem", { name: "renameConversation" }),
+    ).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "archive" })).toBeNull();
+    expect(
+      screen.queryByRole("menuitem", { name: "deleteConversation" }),
+    ).toBeNull();
+  });
+
+  it("下拉菜单支持复制会话 ID 并通过 toast 提示结果", async () => {
+    mocks.copy.mockResolvedValueOnce(true);
     mocks.operations.getConversationPage.mockResolvedValue({
       records: [row()],
       page: { current: 0, size: 5, total: 1 },
@@ -389,8 +441,96 @@ describe("ConversationList 分组界面", () => {
         onConversationSelect: vi.fn(),
       }),
     );
-    await screen.findByRole("button", { name: "会话" });
-    expect(screen.queryByRole("button", { name: "moreActions" })).toBeNull();
+    await openRowMenu();
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: "copyConversationId" }),
+    );
+    expect(mocks.copy).toHaveBeenCalledWith("row");
+    await waitFor(() =>
+      expect(mocks.toast.success).toHaveBeenCalledWith(
+        "copyConversationIdSuccess",
+      ),
+    );
+  });
+
+  it("支持置顶时外露快捷置顶按钮并触发回调", async () => {
+    const onTogglePinned = vi.fn();
+    mocks.operations.getConversationPage.mockResolvedValue({
+      records: [row()],
+      page: { current: 0, size: 5, total: 1 },
+    });
+    render(
+      React.createElement(ConversationList, {
+        onNewConversation: vi.fn(),
+        onConversationSelect: vi.fn(),
+        onTogglePinned,
+      }),
+    );
+    const pinButton = await screen.findByRole("button", {
+      name: "unpinConversation",
+    });
+    fireEvent.click(pinButton);
+    expect(onTogglePinned).toHaveBeenCalledWith("row", false);
+  });
+
+  it("按执行中、等待确认与未读状态渲染无障碍标签与状态指示且不含硬编码中文徽标", async () => {
+    const runningRow = { ...row(), conversationId: "conv-run", title: "构建任务" };
+    const confirmRow = {
+      ...row(),
+      conversationId: "conv-confirm",
+      title: "待确认任务",
+    };
+    const unreadRow = {
+      ...row(),
+      conversationId: "conv-unread",
+      title: "未读任务",
+    };
+    mocks.operations.getConversationPage.mockResolvedValue({
+      records: [runningRow, confirmRow, unreadRow],
+      page: { current: 0, size: 5, total: 3 },
+    });
+    render(
+      React.createElement(ConversationList, {
+        onNewConversation: vi.fn(),
+        onConversationSelect: vi.fn(),
+        runningConversationIds: new Set(["conv-run"]),
+        activityByConversationId: new Map([
+          [
+            "conv-confirm",
+            {
+              conversationId: "conv-confirm",
+              executionStatus: "RUNNING" as const,
+              activeMessageId: "m-1",
+              executionEpoch: "1",
+              executionStartedTime: new Date(),
+              latestTerminalMessageId: null,
+              latestTerminalTime: null,
+              hasUnreadCompletion: false,
+              requiresUserConfirmation: true,
+            },
+          ],
+        ]),
+        unreadConversationIds: new Set(["conv-unread"]),
+      }),
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: "executingConversation:构建任务",
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", {
+        name: "confirmationRequiredConversation:待确认任务",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText("confirmationRequired")).toBeTruthy();
+    expect(
+      screen.getByRole("button", {
+        name: "unreadConversation:未读任务",
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("conversation-running-badge")).toBeNull();
+    expect(screen.queryByText("执行中")).toBeNull();
   });
   it("顶部恢复入口确认成功后立即移出仅归档视图，后台失败保留结果", async () => {
     mocks.operations.getConversationPage.mockResolvedValue({

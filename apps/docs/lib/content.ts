@@ -1,6 +1,6 @@
 import {sections} from "../content";
 
-export const version = "0.10.0";
+export const version = "0.10.1";
 export function registryCommand(item: string) {
   const origin = (process.env.REGISTRY_ORIGIN ?? "http://localhost:4602").replace(/\/$/, "");
   return `pnpm dlx shadcn@4.22.1 add ${origin}/r/${version}/${item}.json`;
@@ -19,7 +19,7 @@ export type PageEntry = {href: string; title: string; description: string; group
 
 const summaries: Record<string, [string, string, string[]]> = {
   "quick-start": ["开始使用", "把可修改的 Agent 组件源码带进你的 React 项目。", ["准备宿主项目", "安装与客户端配置", "样式与会话身份"]],
-  installation: ["开始使用", "按需安装源码条目，控制依赖与集成范围。", ["源码分发方式", "可选能力与组合", "安装与升级"]],
+  installation: ["开始使用", "按需安装源码条目，控制依赖与集成范围。", ["源码分发方式", "可选能力与组合", "安装与升级", "启用多格式文件预览"]],
   authentication: ["接入指南", "在服务端签名，在浏览器中获取新的单次使用令牌。", ["服务端签名", "令牌与流式传输", "跨域和安全约束"]],
   goal: ["接入指南", "理解目标创建、版本控制和完整生命周期。", ["目标能力", "控制与冲突处理", "组件与历史"]],
   "ag-ui": ["接入指南", "详尽了解 AG-UI 协同交互协议、三层正交架构、大集合增量操作、并发隔离、无损撤销与安全恢复机制。", [
@@ -39,7 +39,7 @@ const summaries: Record<string, [string, string, string[]]> = {
   maintenance: ["维护与升级", "追溯来源、保留归属，并完成发布前验证。", ["来源记录", "许可与授权", "维护与验证"]],
 };
 const chapterStarts: Record<string, number[]> = {
-  "quick-start": [0, 1, 6], authentication: [0, 4, 6], installation: [0, 2, 5],
+  "quick-start": [0, 1, 6], authentication: [0, 4, 6], installation: [0, 2, 5, 8],
   goal: [0, 2, 4], "ag-ui": [0, 7, 14, 20, 28, 37, 46, 53], components: [0, 4, 6], theme: [0, 2, 3], i18n: [0, 2],
   versions: [0, 1, 3], maintenance: [0, 1, 3],
 };

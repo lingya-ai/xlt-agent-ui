@@ -65,12 +65,22 @@ export function useMessageDisclosureState(
     undefined,
   );
   const activeScope = useRef(scope);
+  // 按值稳定可见消息集合，避免调用方每次渲染传入内联新数组（如 chatList.map(...)）
+  // 导致 React 19 在并发 lane / 布局提交期间反复触发无操作 setStore 而陷入死循环。
+  const messageIdsKey = JSON.stringify(messageIds);
+  const visibleMessages = useMemo(
+    () => new Set<string>(JSON.parse(messageIdsKey) as string[]),
+    [messageIdsKey],
+  );
 
   useLayoutEffect(() => {
     activeScope.current = scope;
     const scopeChanged = store.scope !== scope;
     if (scopeChanged) pendingAnchor.current = undefined;
-    const visibleMessages = new Set(messageIds);
+    const needsPrune =
+      !scopeChanged &&
+      Array.from(store.values.keys()).some((id) => !visibleMessages.has(id));
+    if (!scopeChanged && !needsPrune) return;
     setStore((previous) => {
       if (previous.scope !== scope)
         return {
@@ -85,8 +95,8 @@ export function useMessageDisclosureState(
         values,
       };
     });
-    // 只在会话或消息身份变化时更新；事件增量不会重置节点覆盖。
-  }, [scope, messageIds, store.scope]);
+    // 只在会话或消息身份变化且确实需要重置/裁剪时更新；事件增量不会重置节点覆盖。
+  }, [scope, visibleMessages, store.scope, store.values]);
 
   useLayoutEffect(() => {
     const anchor = pendingAnchor.current;

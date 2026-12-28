@@ -214,7 +214,6 @@ export const AgentsConversationReplay = forwardRef<
                       conversationId={conversationId}
                       contentClassName="px-3 pb-6 pt-2 sm:px-8"
                       showMessageNavigator
-                      showWorkingIndicator={false}
                     />
 
                     <div className="shrink-0 bg-background px-3 sm:px-8">

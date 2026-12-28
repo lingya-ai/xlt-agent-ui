@@ -6,6 +6,7 @@ import {ChevronDown, ChevronRight} from "lucide-react"
 import {useAgentMessages} from "../../i18n/runtime"
 
 import {Tool, ToolContent, ToolHeader, ToolOutput} from "../components/tool"
+import {ToolCallStatusEnum} from "../hooks/use-chat/schema"
 import {type SubAgentInfo, useSubAgentMessages} from "../hooks/use-chat/use-sub-agent-messages"
 import {AgentsChatMessage} from "./agents-chat-message"
 import {useAiChatContext} from "./context"
@@ -105,8 +106,10 @@ export function SubAgentBlock({
     return () => observer.disconnect()
   }, [chatList, expanded])
 
+  const isRunning = state === ToolCallStatusEnum.Running
+
   return (
-    <Tool defaultOpen={false} open={open} onOpenChange={onOpenChange} className="overflow-hidden">
+    <Tool defaultOpen={false} open={open} onOpenChange={onOpenChange} className="xlt-optical-card overflow-hidden">
       <ToolHeader
         title={title}
         type={`tool-${subAgentInfo.toolName}`}
@@ -122,6 +125,7 @@ export function SubAgentBlock({
             className="flex w-full items-center gap-1.5 rounded-sm py-1 text-left text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {expanded ? <ChevronDown className="size-3.5"/> : <ChevronRight className="size-3.5"/>}
+            {isRunning ? <span aria-hidden="true" className="xlt-pulse-dot text-pulse-ai" /> : null}
             <span>{t.subAgentCall}</span>
           </button>
 
@@ -149,7 +153,7 @@ export function SubAgentBlock({
             </div>
           ) : null}
         </div>
-        <ToolOutput output={output ?? undefined} errorText={errorText ?? undefined}/>
+        <ToolOutput output={output ?? undefined} errorText={errorText ?? undefined} state={state}/>
       </ToolContent>
     </Tool>
   )

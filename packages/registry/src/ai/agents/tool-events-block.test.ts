@@ -103,13 +103,19 @@ vi.mock("../components/tool", () => ({
   ToolOutput: ({
     output,
     errorText,
+    state,
   }: {
     output?: string;
     errorText?: string;
+    state?: ToolCallStatusEnum;
   }) =>
     createElement(
       "div",
-      { "data-testid": "tool-output", "data-output": output ?? "" },
+      {
+        "data-testid": "tool-output",
+        "data-output": output ?? "",
+        "data-state": state ?? "",
+      },
       errorText ?? output,
     ),
 }));
@@ -381,7 +387,9 @@ describe("前端工具展示fallback", () => {
     const trigger = screen.getByRole("button");
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(trigger);
-    expect(screen.getByTestId("tool-output").textContent).toBe(summary);
+    const output = screen.getByTestId("tool-output");
+    expect(output.textContent).toBe(summary);
+    expect(output.getAttribute("data-state")).toBe(state);
   });
 
   it("保留业务摘要作为标题与真实输出", () => {

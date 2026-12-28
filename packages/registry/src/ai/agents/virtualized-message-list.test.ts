@@ -20,7 +20,7 @@ interface VirtualizerOptions {
   overscan: number
   estimateSize: () => number
   anchorTo: string
-  followOnAppend: string
+  followOnAppend: boolean | string
   scrollEndThreshold: number
   useFlushSync: boolean
   useScrollendEvent: boolean
@@ -196,8 +196,8 @@ describe("动态高度消息虚拟列表", () => {
     expect(virtualizerState.options?.overscan).toBe(3)
     expect(virtualizerState.options?.estimateSize()).toBe(240)
     expect(virtualizerState.options?.anchorTo).toBe("end")
-    expect(virtualizerState.options?.followOnAppend).toBe("auto")
-    expect(virtualizerState.options?.scrollEndThreshold).toBe(70)
+    expect(virtualizerState.options?.followOnAppend).toBe(false)
+    expect(virtualizerState.options?.scrollEndThreshold).toBe(-1)
     expect(virtualizerState.options?.useFlushSync).toBe(false)
     expect(virtualizerState.options?.useScrollendEvent).toBe(false)
     expect(virtualizerState.measureElement).toHaveBeenCalledTimes(5)
@@ -679,6 +679,131 @@ describe("动态高度消息虚拟列表", () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it("最后一条消息超过一屏时停在消息开头，流式增长与结束均不自动滚到底部", () => {
+    vi.stubGlobal("ResizeObserver", MockResizeObserver)
+    MockResizeObserver.instances = []
+    let frameCallback: FrameRequestCallback | undefined
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      frameCallback = cb
+      return 1
+    })
+    vi.stubGlobal("cancelAnimationFrame", vi.fn())
+
+    const items = createMessages(5)
+    virtualizerState.items = [
+      {key: "message-3", index: 3, start: 560, end: 800, size: 240, lane: 0},
+      {key: "message-4", index: 4, start: 800, end: 2000, size: 1200, lane: 0},
+    ]
+    const props = {
+      items,
+      showMessageNavigator: false,
+      renderItem: (item: ChatItem) => createElement("span", null, item.id),
+    }
+    const view = render(
+      createElement(VirtualizedMessageList, {...props, isExecuting: true}),
+    )
+    const observer = MockResizeObserver.instances[0]
+    expect(observer).toBeTruthy()
+
+    const messageList = view.container.querySelector(
+      "[data-chat-message-list]",
+    ) as HTMLElement
+
+    // 最后一条消息起点为 800、总高 2000、视口 600（maxOffset = 1400）：
+    // 流式增高时应停在消息开头 800，而不是滚到最底端 1400。
+    const viewport = setViewportMetrics(view.container, {
+      scrollHeight: 2000,
+      clientHeight: 600,
+      scrollTop: 500,
+    })
+    virtualizerState.scrollToOffset.mockClear()
+    act(() => observer?.emit([{target: messageList, height: 2000}]))
+    act(() => frameCallback?.(0))
+    expect(virtualizerState.scrollToOffset).toHaveBeenCalledExactlyOnceWith(
+      800,
+      {align: "start"},
+    )
+
+    // 已停在消息开头 800 后，消息继续流式长到 2800（maxOffset = 2200）也不再滚动。
+    viewport.scrollTop = 800
+    setViewportMetrics(view.container, {
+      scrollHeight: 2800,
+      clientHeight: 600,
+      scrollTop: 800,
+    })
+    virtualizerState.scrollToOffset.mockClear()
+    frameCallback = undefined
+    act(() => observer?.emit([{target: messageList, height: 2800}]))
+    act(() => frameCallback?.(0))
+    expect(virtualizerState.scrollToOffset).not.toHaveBeenCalled()
+
+    // 流式结束（isExecuting: false）时依然停在消息开头 800，不自动拉到底部 2200。
+    view.rerender(
+      createElement(VirtualizedMessageList, {...props, isExecuting: false}),
+    )
+    expect(virtualizerState.scrollToOffset).not.toHaveBeenCalled()
+  })
+
+  it("末尾追加新消息时定位到新消息开头；手动点击回到底部仍可直达最底端", async () => {
+    const initialItems = createMessages(5)
+    virtualizerState.items = [
+      {key: "message-3", index: 3, start: 560, end: 800, size: 240, lane: 0},
+      {key: "message-4", index: 4, start: 800, end: 1040, size: 240, lane: 0},
+    ]
+    const view = render(
+      createElement(VirtualizedMessageList, {
+        items: initialItems,
+        showMessageNavigator: false,
+        renderItem: (item: ChatItem) => createElement("span", null, item.id),
+      }),
+    )
+
+    // 追加第 6 条长消息（start = 1040, size = 1200, scrollHeight = 2240, clientHeight = 600, maxOffset = 1640）
+    const appendedItems: ChatItem[] = [
+      ...initialItems,
+      {id: "message-5", loading: true, loaded: true, assistant: []},
+    ]
+    virtualizerState.items = [
+      {key: "message-4", index: 4, start: 800, end: 1040, size: 240, lane: 0},
+      {key: "message-5", index: 5, start: 1040, end: 2240, size: 1200, lane: 0},
+    ]
+    setViewportMetrics(view.container, {
+      scrollHeight: 2240,
+      clientHeight: 600,
+      scrollTop: 440,
+    })
+    virtualizerState.scrollToOffset.mockClear()
+
+    view.rerender(
+      createElement(VirtualizedMessageList, {
+        items: appendedItems,
+        isExecuting: true,
+        showMessageNavigator: false,
+        renderItem: (item: ChatItem) => createElement("span", null, item.id),
+      }),
+    )
+    // 定位到新消息起点 1040，而不是最底端 1640
+    expect(virtualizerState.scrollToOffset).toHaveBeenLastCalledWith(1040, {
+      align: "start",
+    })
+
+    // 停在 1040 时距底 600px，显示「回到底部」按钮；用户显式点击后直达最底端 1640
+    setViewportMetrics(view.container, {
+      scrollHeight: 2240,
+      clientHeight: 600,
+      scrollTop: 1040,
+    })
+    syncScrollState()
+    await waitFor(() =>
+      expect(screen.getByRole("button", {name: "回到底部"})).toBeTruthy(),
+    )
+    virtualizerState.scrollToOffset.mockClear()
+    fireEvent.click(screen.getByRole("button", {name: "回到底部"}))
+    expect(virtualizerState.scrollToOffset).toHaveBeenLastCalledWith(1640, {
+      align: "start",
+    })
   })
 
   it("未加载请求超时后自动解除滚动门禁，避免永久卡死", () => {

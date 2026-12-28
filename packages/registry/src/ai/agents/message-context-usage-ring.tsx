@@ -59,6 +59,12 @@ export function MessageContextUsageRing({
   const arcRatio = Math.min(Math.max(ratio, 0), 1);
   const dashOffset = CIRCLE_CIRCUMFERENCE * (1 - arcRatio);
   const isCompressionRecommended = ratio >= COMPACTION_RECOMMENDATION_THRESHOLD;
+  const isCriticalUsage = ratio >= 0.85;
+  const ringToneClass = isCriticalUsage
+    ? "text-destructive"
+    : isCompressionRecommended
+      ? "text-warning"
+      : "text-primary";
   const isTriggerDisabled = !onRefresh && !onCompact;
 
   const handleRefresh = async () => {
@@ -115,7 +121,10 @@ export function MessageContextUsageRing({
                   style={{ stroke: "currentColor" }}
                 />
                 <circle
-                  className="text-primary transition-[stroke-dashoffset] duration-300"
+                  className={cn(
+                    ringToneClass,
+                    "transition-[stroke-dashoffset] duration-300",
+                  )}
                   cx={CIRCLE_CENTER}
                   cy={CIRCLE_CENTER}
                   fill="none"
@@ -129,10 +138,16 @@ export function MessageContextUsageRing({
                 />
               </svg>
             </TooltipTrigger>
-        <TooltipContent side="top" sideOffset={8}>{label}</TooltipContent>
+        <TooltipContent side="top" sideOffset={8} className="ui-tabular">{label}</TooltipContent>
       </Tooltip>
-      <PopoverContent align="end" className="w-80" side="top" sideOffset={8}>
-        <p className="text-sm leading-6 text-muted-foreground">
+      <PopoverContent align="end" className="xlt-optical-card w-80" side="top" sideOffset={8}>
+        <div className="mb-2 flex items-center justify-between gap-2 border-b border-border-subtle pb-2">
+          <span className="text-xs font-medium text-muted-foreground">{label}</span>
+          <span className={cn("font-mono text-xs font-semibold ui-tabular", ringToneClass)}>
+            {percentage}
+          </span>
+        </div>
+        <p className="text-sm leading-6 text-muted-foreground ui-tabular">
           {isCompressionRecommended
             ? t.compactDescription({ percentage })
             : t.lowUsageDescription({ percentage })}

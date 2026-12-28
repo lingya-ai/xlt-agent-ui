@@ -1,5 +1,13 @@
 // @vitest-environment jsdom
-import { createElement, useEffect, useRef } from "react";
+import {
+  StrictMode,
+  createElement,
+  startTransition,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   act,
   cleanup,
@@ -238,5 +246,28 @@ describe("列表级消息披露状态", () => {
     expect(
       hook.result.current.store.get("m1", DisclosureScope.Tool, "tool"),
     ).toBe(true);
+  });
+
+  it("每次渲染传入内联新数组且并发transition或布局期状态更新时不触发级联或无限重渲染", () => {
+    let renderCount = 0;
+    function InlineIdsOwner({ scope }: { scope: string }) {
+      renderCount += 1;
+      const [tick, setTick] = useState(0);
+      useLayoutEffect(() => {
+        if (tick === 0) {
+          startTransition(() => setTick(1));
+        }
+      }, [tick]);
+      const store = useStore(scope, ["m1", "m2"]);
+      const open = store.get("m1", DisclosureScope.Group) ?? false;
+      return createElement("div", null, `${scope}:${String(tick)}:${String(open)}`);
+    }
+
+    const view = render(
+      createElement(StrictMode, null, createElement(InlineIdsOwner, { scope: "conv-1" })),
+    );
+    expect(view.container.textContent).toBe("conv-1:1:false");
+    // StrictMode 下初始挂载 2 次 + tick 0->1 更新 2 次 = 4 次，不应触发额外布局级联重渲染。
+    expect(renderCount).toBeLessThanOrEqual(4);
   });
 });

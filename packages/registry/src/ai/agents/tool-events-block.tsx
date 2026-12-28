@@ -11,6 +11,7 @@ import type {
   UserInputAnswerMessageParams,
   UserInputAnswerOutput,
 } from "../hooks/use-chat/use-hitl";
+import { LingquQueryVerificationCard } from "./lingqu-query-verification-card";
 import { PlanApprovalBlock } from "./plan-approval-block";
 import type { PlanApprovalStateView } from "./use-plan-approval-state";
 import type { UserInputStateView } from "./use-user-input-state";
@@ -129,6 +130,7 @@ export function ToolEventsBlock({
         const { derived } = tool;
         const hasSpecializedResult = Boolean(
           tool.keyResults.length > 0 ||
+            derived.lingquQueryCard ||
             derived.mathResult ||
             derived.jsRunScriptResult ||
             derived.askUserSelectedOptions !== undefined,
@@ -242,6 +244,7 @@ export function ToolEventsBlock({
           derived.imageFileId !== undefined ||
             derived.sqlQueryResult ||
             derived.sqlChartResult ||
+            derived.lingquQueryCard ||
             derived.mathFormula ||
             derived.mathResult ||
             derived.jsRunScript ||
@@ -300,6 +303,7 @@ export function ToolEventsBlock({
             derived.imageFileId !== undefined ||
             derived.sqlQueryResult ||
             derived.sqlChartResult ||
+            derived.lingquQueryCard ||
             derived.mathFormula ||
             derived.jsRunScript ||
             derived.awaitingInput ||
@@ -307,7 +311,6 @@ export function ToolEventsBlock({
             display.unsupportedPreview,
         );
         if (!hasDedicatedView) {
-          const failed = tool.attention.failed || Boolean(display.failureKind);
           return (
             <ToolActivityRow
               key={tool.key}
@@ -318,7 +321,6 @@ export function ToolEventsBlock({
               action={display.action}
               statusLabel={statusLabels[state] ?? state}
               state={state}
-              failed={failed}
               defaultOpen={false}
               open={
                 getToolOpen ? (getToolOpen(tool.toolId) ?? false) : undefined
@@ -330,7 +332,11 @@ export function ToolEventsBlock({
               }
             >
               {showOutput ? (
-                <ToolOutput output={display.output} errorText={errorText} />
+                <ToolOutput
+                  output={display.output}
+                  errorText={errorText}
+                  state={state}
+                />
               ) : undefined}
             </ToolActivityRow>
           );
@@ -390,6 +396,11 @@ export function ToolEventsBlock({
                   embedded
                 />
               )}
+              {derived.lingquQueryCard && (
+                <div className="p-2">
+                  <LingquQueryVerificationCard card={derived.lingquQueryCard} />
+                </div>
+              )}
               {derived.mathFormula && (
                 <ToolCodeExtension
                   kind="math-formula"
@@ -422,7 +433,11 @@ export function ToolEventsBlock({
                 />
               )}
               {showOutput && (
-                <ToolOutput output={display.output} errorText={errorText} />
+                <ToolOutput
+                  output={display.output}
+                  errorText={errorText}
+                  state={state}
+                />
               )}
               {display.unsupportedPreview && (
                 <p className="p-4 text-sm text-muted-foreground">
