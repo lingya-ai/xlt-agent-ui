@@ -17,6 +17,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { RequestCanceledError } from "../../api/types";
 
 import type { TerminalWorkspaceArtifactsEvent } from "./events";
 import {
@@ -141,7 +142,7 @@ vi.mock("../../api/hooks/use-api-request", () => ({
       try {
         const response = await serviceRef.current(...params);
         if (requestId !== requestIdRef.current) {
-          throw new Error("Request was canceled");
+          throw new RequestCanceledError("canceled");
         }
         return response;
       } finally {

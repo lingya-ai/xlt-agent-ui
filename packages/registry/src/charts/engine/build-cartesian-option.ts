@@ -1,4 +1,7 @@
+import {BarChart as EChartsBarChart, LineChart as EChartsLineChart} from "echarts/charts"
 import type {BarSeriesOption, LineSeriesOption} from "echarts/charts"
+import {DataZoomComponent, GridComponent} from "echarts/components"
+import {use as registerEChartsModules} from "echarts/core"
 
 import {
   CHART_THEMES,
@@ -6,14 +9,28 @@ import {
   DEFAULT_DATA_ZOOM_CATEGORY_THRESHOLD,
 } from "../constants/chart-theme"
 import type {
-  ChartBarLineSeries,
   ChartBaseProps,
+  ChartCartesianSeries,
   ChartCategoryDatum,
   ChartOrientation,
   ResolvedChartTheme,
 } from "../types/chart"
 import {buildTooltipFormatter, safelyFormatCategory} from "./build-tooltip"
 import type {CartesianChartOption} from "./chart-option"
+
+let cartesianRegistered = false
+
+/** 幂等注册笛卡尔坐标系（柱/折/柱线/堆叠柱/面积）所需 ECharts 模块。 */
+export function registerCartesianECharts(): void {
+  if (cartesianRegistered) return
+  registerEChartsModules([
+    EChartsBarChart,
+    EChartsLineChart,
+    GridComponent,
+    DataZoomComponent,
+  ])
+  cartesianRegistered = true
+}
 
 export interface BuildCartesianOptionInput extends Pick<
   ChartBaseProps,
@@ -27,19 +44,19 @@ export interface BuildCartesianOptionInput extends Pick<
   | "onError"
 > {
   categories: readonly ChartCategoryDatum[]
-  series: readonly ChartBarLineSeries[]
+  series: readonly ChartCartesianSeries[]
   orientation: ChartOrientation
   theme: ResolvedChartTheme
   reducedMotion?: boolean
 }
 
-function axisIndex(axis: ChartBarLineSeries["axis"]): number {
+function axisIndex(axis: ChartCartesianSeries["axis"]): number {
   return axis === "secondary" ? 1 : 0
 }
 
 function buildSeries(
   input: BuildCartesianOptionInput,
-  series: ChartBarLineSeries
+  series: ChartCartesianSeries
 ): BarSeriesOption | LineSeriesOption {
   const data = input.categories.map((_, index) => series.values[index]?.value ?? null)
   const common = {
@@ -60,10 +77,11 @@ function buildSeries(
       ...(input.orientation === "vertical"
         ? {yAxisIndex: valueAxisIndex}
         : {xAxisIndex: valueAxisIndex}),
-      ...( "stackId" in series && series.stackId ? {stack: series.stackId} : {}),
+      ...(series.stackId ? {stack: series.stackId} : {}),
     }
   }
 
+  const isArea = series.type === "area"
   return {
     ...common,
     type: "line",
@@ -72,6 +90,12 @@ function buildSeries(
     symbol: "circle",
     symbolSize: 6,
     lineStyle: series.color ? {color: series.color} : undefined,
+    ...(isArea
+      ? {
+          areaStyle: {opacity: input.theme === "dark" ? 0.28 : 0.22},
+          ...(series.stackId ? {stack: series.stackId} : {}),
+        }
+      : {}),
     ...(input.orientation === "vertical"
       ? {yAxisIndex: valueAxisIndex}
       : {xAxisIndex: valueAxisIndex}),

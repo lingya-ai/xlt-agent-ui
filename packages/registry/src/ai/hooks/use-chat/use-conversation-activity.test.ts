@@ -3,6 +3,7 @@ import {ConversationReadReceiptFromJSON} from '@lingya-ai/agents-sdk/browser';
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {AgentsClient} from "@lingya-ai/agents-sdk/browser";
+import { RequestCanceledError } from "../../../api/types";
 import { useConversationActivity } from "./use-conversation-activity";
 import {type ConversationActivity, type ConversationReadReceiptActivity} from "./conversation-activity";
 
@@ -151,7 +152,7 @@ describe("会话活动生命周期", () => {
     await act(() => hook.result.current.refreshUnread());
     await act(async () => {
       resolveFirst({ conversationIds: ["a"] });
-      await expect(first).rejects.toThrow("Request was canceled");
+      await expect(first).rejects.toThrow(RequestCanceledError);
     });
     expect([...hook.result.current.unreadConversationIds]).toEqual(["b"]);
 

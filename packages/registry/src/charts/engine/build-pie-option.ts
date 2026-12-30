@@ -1,3 +1,6 @@
+import {PieChart as EChartsPieChart} from "echarts/charts"
+import {use as registerEChartsModules} from "echarts/core"
+
 import {
   CHART_THEMES,
   DEFAULT_ANIMATION_POINT_THRESHOLD,
@@ -10,6 +13,15 @@ import type {
 } from "../types/chart"
 import {buildTooltipFormatter, safelyFormatCategory} from "./build-tooltip"
 import type {PieChartOption} from "./chart-option"
+
+let pieRegistered = false
+
+/** 幂等注册饼图所需 ECharts 模块。 */
+export function registerPieECharts(): void {
+  if (pieRegistered) return
+  registerEChartsModules([EChartsPieChart])
+  pieRegistered = true
+}
 
 export interface BuildPieOptionInput extends Pick<
   ChartBaseProps,

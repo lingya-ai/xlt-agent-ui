@@ -1,7 +1,7 @@
 "use client"
 
 import {DEFAULT_CHART_HEIGHT} from "../constants/chart-theme"
-import {buildPieOption} from "../engine/build-pie-option"
+import {buildPieOption, registerPieECharts} from "../engine/build-pie-option"
 import {useChartTheme} from "../hooks/use-chart-theme"
 import {useReducedMotion} from "../hooks/use-reduced-motion"
 import type {PieChartProps} from "../types/chart"
@@ -47,6 +47,7 @@ export function PieChart({
       ariaLabel={ariaLabel}
       className={className}
       height={height}
+      registerModules={registerPieECharts}
       onError={onError}
       onExportHandleChange={onExportHandleChange}
       onReady={onReady}

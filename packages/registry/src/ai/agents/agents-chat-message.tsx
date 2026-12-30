@@ -186,6 +186,22 @@ export interface AgentsChatAssistantMessageFooterContext {
   conversationId?: string;
 }
 
+/** 判断单条消息的助手侧是否仍处于执行中（未收到 End 且未进入终态）。 */
+function isAssistantTurnStreaming(
+  assistant: readonly AssistantChatMessage[],
+  loading: boolean | undefined,
+  status: string | undefined,
+): boolean {
+  const hasEndEvent = assistant.some(
+    (event) => event.type === AiChatEventTypeEnum.End,
+  );
+  return (
+    !hasEndEvent &&
+    (Boolean(loading) || status === ConversationMessageStatus.PENDING) &&
+    (status === undefined || !isTerminalMessageStatus(status))
+  );
+}
+
 /**
  * 将文本写入剪贴板，并给出统一的成功/失败提示。
  *
@@ -657,6 +673,12 @@ const ChatMessageRow = memo(function ChatMessageRow({
     return () => io.disconnect();
   }, [loaded, id, conversationId, messageLoadRequestEvent]);
 
+  const isAssistantStreaming = isAssistantTurnStreaming(
+    assistant,
+    loading,
+    status,
+  );
+
   // 内部来源消息在排队阶段没有可展示内容（用户也无法操作），整行隐藏，避免空标签块。
   if (
     status === ConversationMessageStatus.QUEUED &&
@@ -786,7 +808,7 @@ const ChatMessageRow = memo(function ChatMessageRow({
         </div>
       )}
       {loaded ? (
-        assistant.length > 0 && (
+        (assistant.length > 0 || isAssistantStreaming) && (
           <AssistantMessageBlock
             key={`${id}-${renderVersion ?? 0}`}
             assistant={assistant}
@@ -804,14 +826,22 @@ const ChatMessageRow = memo(function ChatMessageRow({
             disclosure={disclosure}
             formatMessageTime={formatMessageTime}
             highlightSteerId={highlightSteerId}
-            footer={renderAssistantMessageFooter?.({
-              chatItem: item,
-              conversationId,
-            })}
-            statsActions={renderAssistantMessageStatsActions?.({
-              chatItem: item,
-              conversationId,
-            })}
+            footer={
+              assistant.length > 0
+                ? renderAssistantMessageFooter?.({
+                    chatItem: item,
+                    conversationId,
+                  })
+                : undefined
+            }
+            statsActions={
+              assistant.length > 0
+                ? renderAssistantMessageStatsActions?.({
+                    chatItem: item,
+                    conversationId,
+                  })
+                : undefined
+            }
           />
         )
       ) : (
@@ -1067,10 +1097,11 @@ function AssistantMessageBlock({
       (event): event is AiChatEndEvent =>
         !("rawJson" in event) && event.type === AiChatEventTypeEnum.End,
     );
-  const isStreaming =
-    !endEvent &&
-    (chatItem.loading || status === ConversationMessageStatus.PENDING) &&
-    (status === undefined || !isTerminalMessageStatus(status));
+  const isStreaming = isAssistantTurnStreaming(
+    assistant,
+    chatItem.loading,
+    status,
+  );
 
   const citationValue = useCitationData(
     assistant,

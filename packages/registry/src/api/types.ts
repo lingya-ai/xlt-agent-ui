@@ -286,6 +286,44 @@ export class ApiError extends Error {
   }
 }
 
+/** 请求被主动取消或插件拦截终止的原因分类。 */
+export type RequestCancelReason = 'canceled' | 'stopped';
+
+/**
+ * 请求被取消或被插件拦截终止时抛出的强类型错误（非业务异常）。
+ *
+ * - `reason === 'canceled'`：请求被后续同实例请求取代、组件卸载或手动 `cancel()` 取消；
+ * - `reason === 'stopped'`：请求在 `onBefore` 阶段被插件主动终止。
+ */
+export class RequestCanceledError extends Error {
+  readonly reason: RequestCancelReason;
+
+  constructor(reason: RequestCancelReason = 'canceled') {
+    super(reason === 'stopped' ? 'Request was stopped' : 'Request was canceled');
+    this.name = 'RequestCanceledError';
+    this.reason = reason;
+
+    if (Error.captureStackTrace) {
+      Error.captureStackTrace(this, RequestCanceledError);
+    }
+  }
+}
+
+/**
+ * 判断异常是否由请求 Hook 主动取消或终止引起。
+ *
+ * 通过强类型 `RequestCanceledError`（含跨 realm / 打包副本的 `name` 兜底）识别，
+ * 避免依赖脆弱的错误文案字符串匹配。
+ */
+export function isRequestCanceledError(
+  error: unknown,
+): error is RequestCanceledError {
+  if (error instanceof RequestCanceledError) {
+    return true;
+  }
+  return error instanceof Error && error.name === 'RequestCanceledError';
+}
+
 function isBusinessErrorData(value: unknown): value is {code: string} {
   return typeof value === 'object'
     && value !== null

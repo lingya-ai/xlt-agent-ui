@@ -20,7 +20,7 @@ import {cn} from "../../ui/lib/utils"
 import {toast} from "../../ui/components/sonner"
 import type {ChartExportHandle} from "../../charts/types/chart"
 
-import {type ChartSpecV1, type SqlChartResultContent} from "../hooks/use-chat/schema"
+import {type ChartSpec, type SqlChartResultContent} from "../hooks/use-chat/schema"
 import {type SqlQueryResultExportFormat, useSqlQueryResultExportRequest} from "../hooks/use-chat/use-sql-query-result"
 import {
   downloadBlob,
@@ -49,12 +49,12 @@ export interface SqlChartResultProps {
 type ResultTab = "chart" | "table"
 
 interface ChartAvailability {
-  spec?: ChartSpecV1
+  spec?: ChartSpec
   fallback: "none" | "unsupported-version" | "invalid-spec"
 }
 
 function resolveChartAvailability(result: SqlChartResultContent): ChartAvailability {
-  if (result.chart.version !== 1) return {fallback: "unsupported-version"}
+  if (result.chart.version !== 1 && result.chart.version !== 2) return {fallback: "unsupported-version"}
   return {fallback: "none", spec: result.chart}
 }
 

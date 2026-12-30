@@ -1987,7 +1987,7 @@ export const AgentsChatInput = ({
                   <div
                     role="status"
                     data-testid="agents-chat-interaction-lock-banner"
-                    className="mx-3 mt-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-800 dark:text-amber-300"
+                    className="mx-3 mt-2 rounded-md border border-warning/30 bg-warning-soft px-2.5 py-1.5 text-xs text-warning"
                   >
                     {interactionLockReason || "当前处于协作只读模式"}
                   </div>

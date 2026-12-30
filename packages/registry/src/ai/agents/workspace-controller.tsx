@@ -12,6 +12,7 @@ import {
 } from "react";
 import { useIsomorphicLayoutEffect, useMemoizedFn } from "ahooks";
 import { useApiRequest } from "../../api/hooks/use-api-request";
+import { isRequestCanceledError } from "../../api/types";
 import { useAiChatContext } from "./context";
 import { useAiChatContextEvent } from "./events";
 import { getWorkspaceNonFileArtifactPreviewUrl } from "./workspace-non-file-artifact-utils";
@@ -473,7 +474,7 @@ export function WorkspaceControllerProvider({
           generation !== generationRef.current ||
           activeContextRef.current.conversationId !== targetConversationId ||
           !activeContextRef.current.enabled ||
-          (error instanceof Error && error.message === "Request was canceled")
+          isRequestCanceledError(error)
         ) {
           return;
         }

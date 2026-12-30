@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Eraser, Paintbrush } from "lucide-react";
+import { cn } from "../../../ui/lib/utils";
 import type { ImageEditIntentMode } from "../../hooks/use-chat/schema";
 import {
   type CanvasDrawOp,
@@ -477,7 +478,7 @@ export function ImageMaskCanvas({
       />
       <canvas
         ref={overlayCanvasRef}
-        className={`absolute inset-0 size-full touch-none ${canvasCursorClass}`}
+        className={cn("absolute inset-0 size-full touch-none", canvasCursorClass)}
         onPointerEnter={handlePointerEnter}
         onPointerLeave={handlePointerLeave}
         onPointerDown={handlePointerDown}
@@ -493,21 +494,23 @@ export function ImageMaskCanvas({
           className="pointer-events-none absolute top-0 left-0 z-10 opacity-0 will-change-transform"
         >
           <div
-            className={
+            className={cn(
+              "flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[1.5px]",
               tool === "brush"
-                ? "flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[1.5px] border-blue-600 bg-blue-500/20 shadow-[0_0_0_1px_rgba(255,255,255,0.92)]"
-                : "flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[1.5px] border-dashed border-slate-900 bg-white/25 shadow-[0_0_0_1.5px_rgba(255,255,255,0.92)]"
-            }
+                ? "border-info bg-info-soft/70 shadow-xs"
+                : "border-dashed border-foreground bg-background/25 shadow-xs",
+            )}
             style={{ width: cursorDiameter, height: cursorDiameter }}
           >
-            <span className="size-1 rounded-full bg-white ring-1 ring-slate-900/80" />
+            <span className="size-1 rounded-full bg-background ring-1 ring-foreground/80" />
           </div>
           <span
-            className={
+            className={cn(
+              "absolute flex size-5 items-center justify-center rounded-full shadow-sm ring-1",
               tool === "brush"
-                ? "absolute flex size-5 items-center justify-center rounded-full bg-blue-600 text-white shadow-sm ring-1 ring-white/90"
-                : "absolute flex size-5 items-center justify-center rounded-full bg-white text-slate-900 shadow-sm ring-1 ring-slate-900/25"
-            }
+                ? "bg-info text-info-foreground ring-background/90"
+                : "bg-background text-foreground ring-foreground/25",
+            )}
             style={{ left: badgeOffset, top: badgeOffset }}
           >
             {tool === "brush" ? (

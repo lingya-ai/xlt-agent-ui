@@ -28,6 +28,8 @@ function TooltipTrigger({...props}: TooltipPrimitive.Trigger.Props) {
 
 function TooltipContent({
   className,
+  arrowClassName,
+  showArrow = true,
   side = "top",
   sideOffset = 4,
   align = "center",
@@ -49,7 +51,10 @@ function TooltipContent({
     | "collisionBoundary"
     | "collisionPadding"
     | "collisionAvoidance"
-  >) {
+  > & {
+    arrowClassName?: string
+    showArrow?: boolean
+  }) {
   return (
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Positioner
@@ -73,7 +78,15 @@ function TooltipContent({
           {...props}
         >
           {children}
-          <TooltipPrimitive.Arrow className="bg-foreground z-50 size-2.5 rotate-45 rounded-[2px] data-[side=bottom]:-top-1 data-[side=top]:-bottom-1 data-[side=left]:-right-1 data-[side=right]:-left-1" />
+          {showArrow ? (
+            <TooltipPrimitive.Arrow
+              data-slot="tooltip-arrow"
+              className={cn(
+                "bg-foreground z-50 size-2.5 rotate-45 rounded-[2px] data-[side=bottom]:-top-1 data-[side=top]:-bottom-1 data-[side=left]:-right-1 data-[side=right]:-left-1",
+                arrowClassName
+              )}
+            />
+          ) : null}
         </TooltipPrimitive.Popup>
       </TooltipPrimitive.Positioner>
     </TooltipPrimitive.Portal>

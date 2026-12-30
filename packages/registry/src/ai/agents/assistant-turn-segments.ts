@@ -243,5 +243,23 @@ export function buildAssistantTurnSegments(
     tail?.kind === AssistantTurnSegmentKind.ProcessGroup
   )
     tail.isActive = true;
+  // 消息已进入执行态但后端尚未返回任何可见事件（含仅收到 Start/UserQuery 或纯空白），
+  // 用不可展开的「正在思考」摘要行承接等待期，首个真实事件到达后无缝切换。
+  if (segments.length === 0 && executing && !messageInterrupted) {
+    segments.push({
+      kind: AssistantTurnSegmentKind.ProcessGroup,
+      key: "waiting-for-events",
+      members: [],
+      expandable: false,
+      summary: {
+        activity: { kind: ProcessActivityKind.Reasoning },
+        latestActivity: { kind: ProcessActivityKind.Reasoning },
+        categories: [],
+        observedToolCalls: 0,
+        status: ProcessActivityStatus.Running,
+      },
+      isActive: true,
+    });
+  }
   return segments;
 }

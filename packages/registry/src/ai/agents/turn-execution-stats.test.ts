@@ -104,6 +104,14 @@ describe("每轮统计", () => {
     const panel = document.querySelector('[data-slot="tooltip-content"]');
     expect(panel?.classList.contains("bg-popover")).toBe(true);
     expect(panel?.classList.contains("text-popover-foreground")).toBe(true);
+    expect(panel?.classList.contains("[&_svg]:bg-popover")).toBe(false);
+    const arrow = panel?.querySelector('[data-slot="tooltip-arrow"]');
+    expect(arrow).not.toBeNull();
+    expect(arrow?.classList.contains("bg-popover")).toBe(true);
+    expect(arrow?.classList.contains("bg-foreground")).toBe(false);
+    expect(arrow?.classList.contains("border-border")).toBe(true);
+    expect(arrow?.classList.contains("data-[side=top]:border-r")).toBe(true);
+    expect(arrow?.classList.contains("data-[side=top]:border-b")).toBe(true);
     const metrics = Array.from(panel?.querySelectorAll(".min-w-0") ?? []).slice(0, 8);
     expect(metrics.map(metric => Array.from(metric.querySelectorAll("p")).map(p => p.textContent))).toEqual([
       ["输入 Token", "13.7K"],

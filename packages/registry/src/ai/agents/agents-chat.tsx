@@ -1018,6 +1018,15 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
               pendingPlanApproval.refresh?.();
             });
           },
+          onBusinessRejection: (rejectionError) => {
+            if (
+              rejectionError.statusCode === 404 ||
+              rejectionError.statusCode === 409 ||
+              rejectionError.statusCode === 410
+            ) {
+              void lifecycle.refresh();
+            }
+          },
           onError: (message) => {
             toast.error(message);
           },

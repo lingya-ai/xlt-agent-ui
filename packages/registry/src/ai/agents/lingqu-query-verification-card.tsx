@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import {
-  BarChart3Icon,
   CheckIcon,
   Code2Icon,
   CopyIcon,
@@ -15,19 +14,16 @@ import { Button } from "../../ui/components/button";
 import { cn } from "../../ui/lib/utils";
 import type { LingquQueryCardContent } from "../hooks/use-chat/schema";
 
-type VerificationTab = "table" | "chart" | "sql";
+type VerificationTab = "table" | "sql";
 
 export interface LingquQueryVerificationCardProps {
   card: LingquQueryCardContent;
+  /** 嵌入过程折叠组活动行展开区时使用轻量边框，避免双层重卡片套娃。 */
+  embedded?: boolean;
   className?: string;
 }
 
-interface ParsedChartSeries {
-  labelColumn: string;
-  valueColumn: string;
-  items: Array<{ label: string; value: number; formatted: string }>;
-  maxAbs: number;
-}
+const STRING_COLUMN_TYPE_RE = /\b(?:char|varchar|nvarchar|nchar|text|ntext|clob|uuid|xml|json|jsonb)\b/i;
 
 function parseNumericValue(raw: string | null | undefined): number | null {
   if (raw == null) return null;
@@ -37,7 +33,14 @@ function parseNumericValue(raw: string | null | undefined): number | null {
   return Number.isFinite(num) ? num : null;
 }
 
-function isNumericColumn(rows: ReadonlyArray<ReadonlyArray<string | null>>, colIndex: number): boolean {
+function isNumericColumn(
+  rows: ReadonlyArray<ReadonlyArray<string | null>>,
+  colIndex: number,
+  declaredType?: string,
+): boolean {
+  if (declaredType && STRING_COLUMN_TYPE_RE.test(declaredType)) {
+    return false;
+  }
   let numericCount = 0;
   let nonNullCount = 0;
   for (const row of rows) {
@@ -51,69 +54,27 @@ function isNumericColumn(rows: ReadonlyArray<ReadonlyArray<string | null>>, colI
   return nonNullCount > 0 && numericCount / nonNullCount >= 0.7;
 }
 
-function deriveAutoChart(card: LingquQueryCardContent): ParsedChartSeries | null {
-  if (card.empty || card.rows.length === 0 || card.columns.length < 2) {
-    return null;
-  }
-  let valueColIndex = -1;
-  let labelColIndex = -1;
-
-  for (let i = 0; i < card.columns.length; i += 1) {
-    const numeric = isNumericColumn(card.rows, i);
-    if (!numeric && labelColIndex === -1) {
-      labelColIndex = i;
-    }
-    if (numeric && valueColIndex === -1) {
-      valueColIndex = i;
-    }
-  }
-  if (valueColIndex === -1) return null;
-  if (labelColIndex === -1) {
-    labelColIndex = valueColIndex === 0 ? 1 : 0;
-  }
-
-  const items: Array<{ label: string; value: number; formatted: string }> = [];
-  for (const row of card.rows.slice(0, 12)) {
-    const rawValue = row[valueColIndex];
-    const parsed = parseNumericValue(rawValue);
-    if (parsed === null) continue;
-    const rawLabel = row[labelColIndex];
-    items.push({
-      label: rawLabel && rawLabel.trim() ? rawLabel.trim() : "未命名",
-      value: parsed,
-      formatted: rawValue?.trim() || String(parsed),
-    });
-  }
-  if (items.length === 0) return null;
-
-  const maxAbs = Math.max(...items.map((item) => Math.abs(item.value)), 1);
-  return {
-    labelColumn: card.columns[labelColIndex] ?? "维度",
-    valueColumn: card.columns[valueColIndex] ?? "数值",
-    items,
-    maxAbs,
-  };
-}
-
 /**
- * 灵渠只读 SQL 核验光学图卡。
+ * 灵渠只读 SQL 核验图卡。
  *
- * 面向 Studio / Portal / 灵坊工作台穿透过程折叠组直出，提供：
- * - 绿色活态脉冲头（实时行数与毫秒耗时）；
- * - 精密数据表 / 自动图表 / SQL 溯源（含审计 ID 与一键复制）三态视图。
+ * 在过程折叠组按需展开（或组件画廊独立展示）时提供「精密数据表 | SQL 溯源（含审计 ID 与一键复制）」双态只读核验视图；
+ * 正式可视化图表统一由 `run_readonly_charts` 触发平台标准 `<SqlChartResult />` ECharts 引擎承载。
  */
 export function LingquQueryVerificationCard({
   card,
+  embedded = false,
   className,
 }: LingquQueryVerificationCardProps) {
   const [activeTab, setActiveTab] = useState<VerificationTab>("table");
   const [copiedField, setCopiedField] = useState<"sql" | "audit" | null>(null);
 
   const numericColumnFlags = useMemo(
-    () => card.columns.map((_, idx) => isNumericColumn(card.rows, idx)),
-    [card.columns, card.rows],
+    () =>
+      card.columns.map((_, idx) =>
+        isNumericColumn(card.rows, idx, card.columnTypes[idx]),
+      ),
+    [card.columnTypes, card.columns, card.rows],
   );
-  const autoChart = useMemo(() => deriveAutoChart(card), [card]);
 
   const handleCopy = async (field: "sql" | "audit", text: string) => {
     try {
@@ -138,13 +99,17 @@ export function LingquQueryVerificationCard({
     <section
       aria-label={titleLabel}
       data-slot="lingqu-query-verification-card"
+      data-embedded={embedded ? "true" : "false"}
       className={cn(
-        "xlt-optical-card min-w-0 overflow-hidden rounded-xl border border-border bg-card text-card-foreground",
+        "min-w-0 overflow-hidden bg-card text-card-foreground",
+        embedded
+          ? "rounded-lg border border-border-subtle"
+          : "xlt-optical-card rounded-xl border border-border",
         className,
       )}
     >
-      {/* 顶栏：绿色活脉冲 + 核验指标 + 三态视图切换 */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface-elevated px-3.5 py-2.5">
+      {/* 顶栏：绿色活脉冲 + 核验指标 + 双态视图切换 */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle bg-surface-elevated px-3.5 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <span
             aria-hidden="true"
@@ -182,21 +147,6 @@ export function LingquQueryVerificationCard({
           >
             <Table2Icon className="size-3.5" />
             <span>精密数据表</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "chart"}
-            onClick={() => setActiveTab("chart")}
-            className={cn(
-              "inline-flex items-center gap-1 rounded-sm px-2 py-1 text-xs font-medium transition-colors",
-              activeTab === "chart"
-                ? "bg-card text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <BarChart3Icon className="size-3.5" />
-            <span>自动图表</span>
           </button>
           <button
             type="button"
@@ -291,53 +241,7 @@ export function LingquQueryVerificationCard({
         )
       ) : null}
 
-      {/* 视图 2：自动图表（兼容 Chromium 102 纯语义条形分布） */}
-      {activeTab === "chart" ? (
-        autoChart ? (
-          <div className="space-y-3 p-4">
-            <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-              <span>
-                维度：<strong className="font-medium text-foreground">{autoChart.labelColumn}</strong>
-              </span>
-              <span>
-                指标：<strong className="font-medium text-foreground">{autoChart.valueColumn}</strong>
-              </span>
-            </div>
-            <div className="space-y-2">
-              {autoChart.items.map((item, index) => {
-                const widthPct = Math.max(
-                  Math.round((Math.abs(item.value) / autoChart.maxAbs) * 100),
-                  4,
-                );
-                return (
-                  <div key={`${index}:${item.label}`} className="space-y-1">
-                    <div className="flex items-center justify-between gap-3 text-xs">
-                      <span className="min-w-0 truncate text-foreground" title={item.label}>
-                        {item.label}
-                      </span>
-                      <span className="shrink-0 font-mono font-medium text-foreground ui-tabular">
-                        {item.formatted}
-                      </span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                      <div
-                        className="h-full rounded-full bg-chart-2 transition-all duration-300"
-                        style={{ width: `${widthPct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          <div className="px-4 py-8 text-center text-xs text-muted-foreground">
-            当前结果集未检测到可自动绘制的“分类 + 数值”列组合，请切换「精密数据表」查看明细。
-          </div>
-        )
-      ) : null}
-
-      {/* 视图 3：SQL 溯源与审计 ID */}
+      {/* 视图 2：SQL 溯源与审计 ID */}
       {activeTab === "sql" ? (
         <div className="space-y-3 p-3.5 text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-muted px-3 py-2">

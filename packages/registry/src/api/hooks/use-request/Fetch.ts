@@ -1,8 +1,9 @@
 'use client';
 
 import type {RefObject} from 'react';
-import type {ApiError} from '@lingya-ai/agents-sdk/browser';
-import type {FetchState, PluginReturn, Service, Subscribe} from './types';
+import type {ApiError} from "@lingya-ai/agents-sdk/browser";
+import {isRequestCanceledError, RequestCanceledError} from "../../types";
+import type {FetchState, PluginReturn, Service, Subscribe} from "./types";
 
 /**
  * Fetch class for managing request state and execution
@@ -82,7 +83,7 @@ export default class Fetch<TData, TParams extends unknown[]> {
     // stop request
     if (stopNow) {
       this._isManualCall = true;
-      return Promise.reject(new Error('Request was stopped'));
+      return Promise.reject(new RequestCanceledError('stopped'));
     }
 
     // 判断是否需要显示 loading（读取后立即重置为 true，确保下次直接调用时显示 loading）
@@ -116,7 +117,7 @@ export default class Fetch<TData, TParams extends unknown[]> {
 
       if (currentCount !== this.count) {
         // prevent run.then when request is canceled
-        return Promise.reject(new Error('Request was canceled'));
+        return Promise.reject(new RequestCanceledError('canceled'));
       }
 
       // 标记已成功加载过
@@ -141,7 +142,7 @@ export default class Fetch<TData, TParams extends unknown[]> {
     } catch (error) {
       if (currentCount !== this.count) {
         // prevent run.then when request is canceled
-        return Promise.reject(new Error('Request was canceled'));
+        return Promise.reject(new RequestCanceledError('canceled'));
       }
 
       this.setState({
@@ -171,7 +172,7 @@ export default class Fetch<TData, TParams extends unknown[]> {
   private _runAsyncInternal(...params: TParams): void {
     this.runAsync(...params).catch((error) => {
       // 忽略取消错误
-      if (error?.message === 'Request was canceled' || error?.message === 'Request was stopped') {
+      if (isRequestCanceledError(error)) {
         return;
       }
       if (!this.options.onError) {

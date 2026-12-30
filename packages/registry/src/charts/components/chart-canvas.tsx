@@ -11,6 +11,7 @@ interface ChartCanvasProps {
   ariaLabel: string
   className?: string
   height: number | string
+  registerModules?: () => void
   onError?: (error: Error) => void
   onExportHandleChange?: (handle: ChartExportHandle | null) => void
   onReady?: () => void
@@ -23,13 +24,14 @@ export function ChartCanvas({
   ariaLabel,
   className,
   height,
+  registerModules,
   onError,
   onExportHandleChange,
   onReady,
   option,
   theme,
 }: ChartCanvasProps) {
-  const containerRef = useECharts({active, option, theme, onReady, onExportHandleChange, onError})
+  const containerRef = useECharts({active, option, theme, registerModules, onReady, onExportHandleChange, onError})
   const style: CSSProperties = {
     height,
     minHeight: typeof height === "number" ? Math.max(1, height) : 1,

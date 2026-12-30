@@ -8,6 +8,10 @@ export type ChartAxis = "primary" | "secondary"
 
 export type ChartDataZoom = "none" | "auto"
 
+export type ChartFunnelSort = "none" | "descending"
+
+export type ChartScatterXAxisType = "value" | "time"
+
 export interface ChartImageExportOptions {
   /** 图片格式，默认 PNG。 */
   type?: "png" | "jpeg"
@@ -52,7 +56,14 @@ export interface ChartLineSeries extends ChartSeriesBase {
   type: "line"
 }
 
+export interface ChartAreaSeries extends ChartSeriesBase {
+  type: "area"
+  stackId?: string
+}
+
 export type ChartBarLineSeries = ChartBarSeries | ChartLineSeries
+
+export type ChartCartesianSeries = ChartBarSeries | ChartLineSeries | ChartAreaSeries
 
 export interface ChartStackedBarSeries extends ChartBarSeries {
   stackId: string
@@ -60,6 +71,81 @@ export interface ChartStackedBarSeries extends ChartBarSeries {
 
 export interface ChartPieSeries extends ChartSeriesBase {
   type: "pie"
+}
+
+export interface ChartFunnelSeries extends ChartSeriesBase {
+  type: "funnel"
+}
+
+export interface ChartRadarSeries extends ChartSeriesBase {
+  type: "radar"
+}
+
+export interface ChartScatterPoint {
+  x: number
+  y: number
+  rawX?: string | number | null
+  rawY?: string | number | null
+  formattedX?: string
+  formattedY?: string
+  size?: number | null
+  formattedSize?: string
+  label?: string
+  group?: string
+  sourceIndex: number
+}
+
+export interface ChartScatterSeries {
+  id: string
+  name: string
+  axis?: ChartAxis
+  points: readonly ChartScatterPoint[]
+  color?: string
+}
+
+export interface ChartHeatmapCell {
+  xIndex: number
+  yIndex: number
+  value: number | null
+  formattedValue?: string
+  sourceIndex: number
+}
+
+export interface ChartBoxplotPrecomputedGroup {
+  category: string
+  min: number
+  q1: number
+  median: number
+  q3: number
+  max: number
+  formattedMin?: string
+  formattedQ1?: string
+  formattedMedian?: string
+  formattedQ3?: string
+  formattedMax?: string
+}
+
+export interface ChartBoxplotRawGroup {
+  category: string
+  values: readonly number[]
+}
+
+export interface ChartBoxplotLabels {
+  max: string
+  q3: string
+  median: string
+  q1: string
+  min: string
+  sampleCount: string
+  outlier: string
+}
+
+export interface ChartSankeyEdge {
+  source: string
+  target: string
+  value: number
+  formattedValue?: string
+  sourceIndex: number
 }
 
 export interface ChartCategoryFormatterContext {
@@ -104,6 +190,12 @@ export interface LineChartProps extends ChartBaseProps {
   orientation?: ChartOrientation
 }
 
+export interface AreaChartProps extends ChartBaseProps {
+  categories: readonly ChartCategoryDatum[]
+  series: readonly ChartAreaSeries[]
+  orientation?: ChartOrientation
+}
+
 export interface BarLineChartProps extends ChartBaseProps {
   categories: readonly ChartCategoryDatum[]
   series: readonly ChartBarLineSeries[]
@@ -119,4 +211,60 @@ export interface StackedBarChartProps extends ChartBaseProps {
 export interface PieChartProps extends ChartBaseProps {
   categories: readonly ChartCategoryDatum[]
   series: ChartPieSeries
+}
+
+export interface FunnelChartProps extends ChartBaseProps {
+  categories: readonly ChartCategoryDatum[]
+  series: ChartFunnelSeries
+  sort?: ChartFunnelSort
+  conversionLabels?: {
+    overallRate: string
+    stepRate: string
+  }
+}
+
+export interface RadarChartProps extends ChartBaseProps {
+  categories: readonly ChartCategoryDatum[]
+  series: readonly ChartRadarSeries[]
+}
+
+export interface ScatterChartProps extends ChartBaseProps {
+  xAxisType: ChartScatterXAxisType
+  xAxisName?: string
+  yAxisName?: string
+  sizeName?: string
+  series: readonly ChartScatterSeries[]
+  /** 时间 X 轴格式化目标时区（LOCAL_DATE/周期字符串为 "UTC"，INSTANT 为 tenantZoneId）。 */
+  timeAxisZone?: string
+  /** 时间 X 轴区域设置（如 "zh-CN" / "en-US"）。 */
+  locale?: string
+  /** 可选数值 X 轴刻度格式化函数。 */
+  formatXAxisTick?: (value: number) => string
+  /** 可选数值 Y 轴刻度格式化函数。 */
+  formatYAxisTick?: (value: number) => string
+}
+
+export interface HeatmapChartProps extends ChartBaseProps {
+  xCategories: readonly string[]
+  yCategories: readonly string[]
+  seriesName: string
+  cells: readonly ChartHeatmapCell[]
+  formatScalar?: (value: number) => string
+}
+
+export interface BoxplotChartProps extends ChartBaseProps {
+  seriesName: string
+  mode: "raw" | "precomputed"
+  rawGroups?: readonly ChartBoxplotRawGroup[]
+  precomputedGroups?: readonly ChartBoxplotPrecomputedGroup[]
+  orientation?: ChartOrientation
+  formatScalar?: (value: number) => string
+  boxplotLabels?: ChartBoxplotLabels
+}
+
+export interface SankeyChartProps extends ChartBaseProps {
+  seriesName: string
+  edges: readonly ChartSankeyEdge[]
+  formatScalar?: (value: number) => string
+  totalFlowLabel?: string
 }

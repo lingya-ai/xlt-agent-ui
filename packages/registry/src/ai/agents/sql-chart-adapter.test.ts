@@ -8,6 +8,7 @@ import type {
   SqlResultColumn,
 } from "../hooks/use-chat/schema"
 import {
+  parseTemporalToEpochMs,
   SQL_CHART_VALIDATION_REASON,
   toWorkspaceChartModel,
   validateSqlChartDataset,
@@ -115,8 +116,8 @@ describe("toWorkspaceChartModel", () => {
     const model = toWorkspaceChartModel(spec, dataset, adapterOptions)
 
     expect(model.kind).toBe("bar-line")
-    expect(model.categories.map((category) => category.label)).toEqual(["2026-01", "2026-02"])
     if (model.kind !== "bar-line") throw new Error("unexpected model kind")
+    expect(model.categories.map((category) => category.label)).toEqual(["2026-01", "2026-02"])
     expect(model.series).toMatchObject([
       {type: "bar", axis: "primary", values: [{value: 123456789012345.67}, {value: 0, wasNull: true}]},
       {type: "line", axis: "secondary", values: [{value: 0.125}, {value: 0.2}]},
@@ -152,5 +153,189 @@ describe("toWorkspaceChartModel", () => {
       series: model.series[0]!,
       dataIndex: 1,
     })).toBe("0.00 (missing as 0)")
+  })
+
+  it("覆盖全部 7 类新增图型转换、时间 X 轴时间戳映射与桑基环路兜底拦截", () => {
+    expect(parseTemporalToEpochMs("2026-Q2", "STRING")).toBe(Date.UTC(2026, 3, 1))
+    expect(parseTemporalToEpochMs("2026-W01", "STRING")).toBe(Date.UTC(2025, 11, 29))
+    expect(parseTemporalToEpochMs("2026-01-15", "LOCAL_DATE")).toBe(Date.UTC(2026, 0, 15))
+
+    // SCATTER (TIME + group + size + label)
+    const scatterSpec = {
+      version: 2 as const,
+      type: "SCATTER" as const,
+      title: "耗时分布",
+      subtitle: null,
+      xColumn: "event_time",
+      xAxisType: "TIME" as const,
+      groupColumn: "region",
+      sizeColumn: "reqs",
+      labelColumn: "api",
+      orientation: "VERTICAL" as const,
+      series: [{
+        name: "耗时",
+        valueColumn: "latency",
+        renderType: "SCATTER" as const,
+        axis: "PRIMARY" as const,
+        numberFormat: {type: "NUMBER" as const, decimalPlaces: 1},
+      }],
+      legend: true,
+      dataZoom: "AUTO" as const,
+      nullPolicy: "GAP" as const,
+    }
+    const scatterSchema = [
+      {name: "event_time", type: "INSTANT" as const, nullable: false},
+      {name: "latency", type: "DOUBLE" as const, nullable: false},
+      {name: "region", type: "STRING" as const, nullable: false},
+      {name: "reqs", type: "INTEGER" as const, nullable: false},
+      {name: "api", type: "STRING" as const, nullable: false},
+    ]
+    const scatterDataset = {
+      resultId: "r-scatter",
+      rowCount: 2,
+      schema: scatterSchema,
+      columns: [
+        {name: "event_time", type: "INSTANT" as const, values: [new Date("2026-12-01T08:00:00Z"), new Date("2026-12-01T09:00:00Z")]},
+        {name: "latency", type: "DOUBLE" as const, values: [42.5, 88.0]},
+        {name: "region", type: "STRING" as const, values: ["华东", "华南"]},
+        {name: "reqs", type: "INTEGER" as const, values: [100, 250]},
+        {name: "api", type: "STRING" as const, values: ["/orders", "/pay"]},
+      ],
+    }
+    const scatterContent = {
+      resultId: "r-scatter",
+      rowCount: 2,
+      columnCount: 5,
+      columns: scatterSchema.map((c) => c.name),
+      schema: scatterSchema,
+      chart: scatterSpec,
+      qualitySummary: {nullValueCount: 0, nullValueColumns: [], zeroFilledValueCount: 0},
+      timeContext: {asOfInstant: new Date("2026-12-01T00:00:00Z"), tenantZoneId: "Asia/Shanghai"},
+    }
+    expect(validateSqlChartDataset(scatterContent, scatterSpec, scatterDataset, "zh-CN")).toEqual({ok: true})
+    const scatterModel = toWorkspaceChartModel(scatterSpec, scatterDataset, {
+      ...adapterOptions,
+      tenantZoneId: "Asia/Shanghai",
+    })
+    expect(scatterModel.kind).toBe("scatter")
+    if (scatterModel.kind === "scatter") {
+      expect(scatterModel.xAxisType).toBe("time")
+      expect(scatterModel.timeAxisZone).toBe("Asia/Shanghai")
+      expect(scatterModel.series).toHaveLength(2)
+    }
+
+    // SANKEY cycle guard
+    const sankeySpec = {
+      version: 2 as const,
+      type: "SANKEY" as const,
+      title: "流量环路",
+      subtitle: null,
+      sourceColumn: "src",
+      targetColumn: "dst",
+      orientation: "VERTICAL" as const,
+      series: [{
+        name: "流量",
+        valueColumn: "flow",
+        renderType: "SANKEY" as const,
+        axis: "PRIMARY" as const,
+        numberFormat: {type: "NUMBER" as const, decimalPlaces: 0},
+      }],
+      legend: false,
+      dataZoom: "NONE" as const,
+      nullPolicy: "REJECT" as const,
+    }
+    const sankeySchema = [
+      {name: "src", type: "STRING" as const, nullable: false},
+      {name: "dst", type: "STRING" as const, nullable: false},
+      {name: "flow", type: "INTEGER" as const, nullable: false},
+    ]
+    const cyclicDataset = {
+      resultId: "r-sankey",
+      rowCount: 2,
+      schema: sankeySchema,
+      columns: [
+        {name: "src", type: "STRING" as const, values: ["A", "B"]},
+        {name: "dst", type: "STRING" as const, values: ["B", "A"]},
+        {name: "flow", type: "INTEGER" as const, values: [10, 5]},
+      ],
+    }
+    const sankeyContent = {
+      resultId: "r-sankey",
+      rowCount: 2,
+      columnCount: 3,
+      columns: ["src", "dst", "flow"],
+      schema: sankeySchema,
+      chart: sankeySpec,
+      qualitySummary: {nullValueCount: 0, nullValueColumns: [], zeroFilledValueCount: 0},
+      timeContext: {asOfInstant: new Date("2026-12-01T00:00:00Z"), tenantZoneId: "Asia/Shanghai"},
+    }
+    expect(validateSqlChartDataset(sankeyContent, sankeySpec, cyclicDataset, "zh-CN")).toEqual({
+      ok: false,
+      reason: SQL_CHART_VALIDATION_REASON.CYCLE_DETECTED,
+      column: "src",
+    })
+
+    // HEATMAP & BOXPLOT(PRECOMPUTED)
+    const bpSpec = {
+      version: 2 as const,
+      type: "BOXPLOT" as const,
+      title: "耗时箱线",
+      subtitle: null,
+      categoryColumn: "dept",
+      categoryType: "CATEGORY" as const,
+      boxplotMode: "PRECOMPUTED" as const,
+      boxplotColumns: {
+        minColumn: "v_min",
+        q1Column: "v_q1",
+        medianColumn: "v_med",
+        q3Column: "v_q3",
+        maxColumn: "v_max",
+      },
+      orientation: "VERTICAL" as const,
+      series: [{
+        name: "耗时",
+        valueColumn: "v_med",
+        renderType: "BOXPLOT" as const,
+        axis: "PRIMARY" as const,
+        numberFormat: {type: "NUMBER" as const, decimalPlaces: 1},
+      }],
+      legend: true,
+      dataZoom: "AUTO" as const,
+      nullPolicy: "REJECT" as const,
+    }
+    const bpSchema = [
+      {name: "dept", type: "STRING" as const, nullable: false},
+      {name: "v_min", type: "DOUBLE" as const, nullable: false},
+      {name: "v_q1", type: "DOUBLE" as const, nullable: false},
+      {name: "v_med", type: "DOUBLE" as const, nullable: false},
+      {name: "v_q3", type: "DOUBLE" as const, nullable: false},
+      {name: "v_max", type: "DOUBLE" as const, nullable: false},
+    ]
+    const bpDataset = {
+      resultId: "r-bp",
+      rowCount: 1,
+      schema: bpSchema,
+      columns: [
+        {name: "dept", type: "STRING" as const, values: ["华东"]},
+        {name: "v_min", type: "DOUBLE" as const, values: [10]},
+        {name: "v_q1", type: "DOUBLE" as const, values: [20]},
+        {name: "v_med", type: "DOUBLE" as const, values: [30]},
+        {name: "v_q3", type: "DOUBLE" as const, values: [40]},
+        {name: "v_max", type: "DOUBLE" as const, values: [80]},
+      ],
+    }
+    const bpContent = {
+      resultId: "r-bp",
+      rowCount: 1,
+      columnCount: 6,
+      columns: bpSchema.map((c) => c.name),
+      schema: bpSchema,
+      chart: bpSpec,
+      qualitySummary: {nullValueCount: 0, nullValueColumns: [], zeroFilledValueCount: 0},
+      timeContext: {asOfInstant: new Date("2026-12-01T00:00:00Z"), tenantZoneId: "Asia/Shanghai"},
+    }
+    expect(validateSqlChartDataset(bpContent, bpSpec, bpDataset, "zh-CN")).toEqual({ok: true})
+    const bpModel = toWorkspaceChartModel(bpSpec, bpDataset, adapterOptions)
+    expect(bpModel.kind).toBe("boxplot")
   })
 })

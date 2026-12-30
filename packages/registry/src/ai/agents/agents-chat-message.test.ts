@@ -2020,4 +2020,103 @@ describe("助手整轮与普通组集成", () => {
     );
     expect(screen.queryByRole("button", { name: /普通过程/ })).toBeNull();
   });
+
+  it("消息发出等待首事件期间默认渲染不可展开的正在思考，事件到达或终态后无缝切换", () => {
+    const renderFooter = vi.fn(() =>
+      createElement("div", { "data-testid": "assistant-footer" }, "footer"),
+    );
+    const pendingItem: ChatItem = {
+      ...message("USER_MESSAGE", ConversationMessageStatus.PENDING),
+      loading: true,
+      loaded: true,
+      assistant: [],
+    };
+    const view = render(
+      createElement(AgentsChatMessage, {
+        chatList: [pendingItem],
+        conversationId: "waiting-turn",
+        renderAssistantMessageFooter: renderFooter,
+      }),
+    );
+
+    const assistant = view.container.querySelector('[data-role="assistant"]');
+    expect(assistant).toBeTruthy();
+    expect(assistant?.textContent).toBe("正在思考");
+    expect(assistant?.querySelector(".xlt-pulse-dot")).toBeTruthy();
+    expect(assistant?.querySelector(".lucide-brain")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "展开过程组" })).toBeNull();
+    // 尚无真实助手事件时不提前触发宿主 footer 扩展。
+    expect(renderFooter).not.toHaveBeenCalled();
+
+    // 仅收到 UserQuery 等非可见事件时，仍保持「正在思考」不闪烁为空白。
+    const withUserQuery = consumeChatEvent(
+      pendingItem,
+      passthrough({
+        type: AiChatEventTypeEnum.UserQuery,
+        query: "消息正文",
+      }),
+    );
+    view.rerender(
+      createElement(AgentsChatMessage, {
+        chatList: [withUserQuery],
+        conversationId: "waiting-turn",
+        renderAssistantMessageFooter: renderFooter,
+      }),
+    );
+    expect(screen.getByText("正在思考")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "展开过程组" })).toBeNull();
+
+    // 首个真实工具事件到达后无缝切换为可展开过程组。
+    const withTool: ChatItem = {
+      ...withUserQuery,
+      assistant: [
+        ...withUserQuery.assistant,
+        toolEvent("first-tool", ToolCallStatusEnum.Running, "读取配置"),
+      ],
+    };
+    view.rerender(
+      createElement(AgentsChatMessage, {
+        chatList: [withTool],
+        conversationId: "waiting-turn",
+        renderAssistantMessageFooter: renderFooter,
+      }),
+    );
+    const trigger = screen.getByRole("button", { name: "展开过程组" });
+    expect(trigger.textContent).toBe("正在读取 · 读取配置");
+
+    // 终态但无助手事件时不再显示「正在思考」。
+    view.rerender(
+      createElement(AgentsChatMessage, {
+        chatList: [
+          {
+            ...pendingItem,
+            loading: false,
+            status: ConversationMessageStatus.COMPLETED,
+            assistant: [],
+          },
+        ],
+        conversationId: "waiting-turn",
+        renderAssistantMessageFooter: renderFooter,
+      }),
+    );
+    expect(screen.queryByText("正在思考")).toBeNull();
+    expect(view.container.querySelector('[data-role="assistant"]')).toBeNull();
+  });
+
+  it("排队与等待插队消息不渲染正在思考占位", () => {
+    const queuedItem = message("USER_MESSAGE", ConversationMessageStatus.QUEUED);
+    const steeringItem: ChatItem = {
+      ...message("USER_MESSAGE", ConversationMessageStatus.QUEUED),
+      id: "steering-msg",
+      placement: AgentMessagePlacement.STEERING,
+    };
+    const { container } = render(
+      createElement(AgentsChatMessage, {
+        chatList: [queuedItem, steeringItem],
+      }),
+    );
+
+    expect(screen.queryByText("正在思考")).toBeNull();
+    expect(container.querySelector('[data-role="assistant"]')).toBeNull();
+  });
 });

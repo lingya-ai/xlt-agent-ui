@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@lingya-ai/agents-sdk': 1.4.0
+  '@lingya-ai/agents-sdk': 1.6.0
 
 importers:
 
@@ -24,8 +24,8 @@ importers:
         specifier: ^5.2.2
         version: 5.9.2(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.90.0(@types/react@19.3.0)(react@19.2.0))(zod@3.25.76)
       '@lingya-ai/agents-sdk':
-        specifier: 1.4.0
-        version: 1.4.0
+        specifier: 1.6.0
+        version: 1.6.0
       '@streamdown/cjk':
         specifier: ^1.0.3
         version: 1.0.4(@types/mdast@4.0.4)(micromark-util-types@2.0.3)(micromark@4.0.3)(react@19.2.0)(unified@11.0.5)
@@ -236,8 +236,8 @@ importers:
         specifier: ^5.2.2
         version: 5.9.2(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(react-hook-form@7.90.0(@types/react@19.3.0)(react@19.2.0))(zod@3.25.76)
       '@lingya-ai/agents-sdk':
-        specifier: 1.4.0
-        version: 1.4.0
+        specifier: 1.6.0
+        version: 1.6.0
       '@streamdown/cjk':
         specifier: ^1.0.3
         version: 1.0.4(@types/mdast@4.0.4)(micromark-util-types@2.0.3)(micromark@4.0.3)(react@19.2.0)(unified@11.0.5)
@@ -1250,8 +1250,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@lingya-ai/agents-sdk@1.4.0':
-    resolution: {integrity: sha512-0UY0qk0DJvB384doXeZ+Rp4u/pBKk+9ZKwVgDIg08FDPR/M/qFP1nPh5xF4CIqNy0BThT79NOVXXNSX66I1cdg==}
+  '@lingya-ai/agents-sdk@1.6.0':
+    resolution: {integrity: sha512-CoUpyV4hvWzDooGvcfFUzmUmQXZp1qkq/9Yzx9Itc4t/tShFj3771RjhHYEktU9oqhAFkAq0isPU9pulqWjpLg==}
     engines: {node: '>=20'}
 
   '@mapbox/node-pre-gyp@1.0.11':
@@ -6146,7 +6146,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@lingya-ai/agents-sdk@1.4.0':
+  '@lingya-ai/agents-sdk@1.6.0':
     dependencies:
       ws: 8.22.0
     transitivePeerDependencies:

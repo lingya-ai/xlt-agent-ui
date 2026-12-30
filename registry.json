@@ -35,7 +35,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "upstream": "shadcn/ui",
         "license": "MIT"
       },
@@ -71,7 +71,7 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "upstream": "shadcn/ui",
         "license": "MIT"
       },
@@ -87,7 +87,7 @@
         "@dnd-kit/react@0.5.1",
         "@file-viewer/pptx@3.2.2",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -121,8 +121,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-separator.json",
-        "http://localhost:4602/r/0.10.1/base-skeleton.json"
+        "http://localhost:4602/r/0.11.0/base-separator.json",
+        "http://localhost:4602/r/0.11.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -1466,6 +1466,11 @@
           "target": "@components/xlt-agent/blocks/agent-chat.tsx"
         },
         {
+          "path": "packages/registry/src/charts/components/area-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/area-chart.tsx"
+        },
+        {
           "path": "packages/registry/src/charts/components/bar-chart.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/components/bar-chart.tsx"
@@ -1474,6 +1479,11 @@
           "path": "packages/registry/src/charts/components/bar-line-chart.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/components/bar-line-chart.tsx"
+        },
+        {
+          "path": "packages/registry/src/charts/components/boxplot-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/boxplot-chart.tsx"
         },
         {
           "path": "packages/registry/src/charts/components/cartesian-chart.tsx",
@@ -1486,6 +1496,16 @@
           "target": "@components/xlt-agent/charts/components/chart-canvas.tsx"
         },
         {
+          "path": "packages/registry/src/charts/components/funnel-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/funnel-chart.tsx"
+        },
+        {
+          "path": "packages/registry/src/charts/components/heatmap-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/heatmap-chart.tsx"
+        },
+        {
           "path": "packages/registry/src/charts/components/line-chart.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/components/line-chart.tsx"
@@ -1494,6 +1514,21 @@
           "path": "packages/registry/src/charts/components/pie-chart.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/components/pie-chart.tsx"
+        },
+        {
+          "path": "packages/registry/src/charts/components/radar-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/radar-chart.tsx"
+        },
+        {
+          "path": "packages/registry/src/charts/components/sankey-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/sankey-chart.tsx"
+        },
+        {
+          "path": "packages/registry/src/charts/components/scatter-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/scatter-chart.tsx"
         },
         {
           "path": "packages/registry/src/charts/components/stacked-bar-chart.tsx",
@@ -1506,14 +1541,49 @@
           "target": "@components/xlt-agent/charts/constants/chart-theme.ts"
         },
         {
+          "path": "packages/registry/src/charts/engine/boxplot-stats.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/boxplot-stats.ts"
+        },
+        {
+          "path": "packages/registry/src/charts/engine/build-boxplot-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-boxplot-option.ts"
+        },
+        {
           "path": "packages/registry/src/charts/engine/build-cartesian-option.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/engine/build-cartesian-option.ts"
         },
         {
+          "path": "packages/registry/src/charts/engine/build-funnel-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-funnel-option.ts"
+        },
+        {
+          "path": "packages/registry/src/charts/engine/build-heatmap-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-heatmap-option.ts"
+        },
+        {
           "path": "packages/registry/src/charts/engine/build-pie-option.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/engine/build-pie-option.ts"
+        },
+        {
+          "path": "packages/registry/src/charts/engine/build-radar-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-radar-option.ts"
+        },
+        {
+          "path": "packages/registry/src/charts/engine/build-sankey-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-sankey-option.ts"
+        },
+        {
+          "path": "packages/registry/src/charts/engine/build-scatter-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-scatter-option.ts"
         },
         {
           "path": "packages/registry/src/charts/engine/build-tooltip.ts",
@@ -2122,11 +2192,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -2173,11 +2243,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -2190,7 +2260,7 @@
       "title": "agent-client",
       "description": "SDK 标准客户端、公开类型与契约索引",
       "dependencies": [
-        "@lingya-ai/agents-sdk@1.4.0"
+        "@lingya-ai/agents-sdk@1.6.0"
       ],
       "registryDependencies": [],
       "files": [
@@ -2226,11 +2296,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -2243,7 +2313,7 @@
       "title": "agent-server",
       "description": "服务端签名、短期令牌签发与认证 Handler",
       "dependencies": [
-        "@lingya-ai/agents-sdk@1.4.0"
+        "@lingya-ai/agents-sdk@1.6.0"
       ],
       "registryDependencies": [],
       "files": [
@@ -2274,11 +2344,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -2292,7 +2362,7 @@
       "description": "流式事件、历史恢复、完整接口 Hook 与身份 Provider",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "ahooks@3.10.0",
         "clsx@2.1.1",
         "immer@11.1.21",
@@ -2609,6 +2679,11 @@
           "target": "@components/xlt-agent/api/schemas/common.ts"
         },
         {
+          "path": "packages/registry/src/api/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/types.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/abort.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/abort.ts"
@@ -2695,11 +2770,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -2713,7 +2788,7 @@
       "description": "消息、工具过程、引用和执行状态渲染",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -2735,8 +2810,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-separator.json",
-        "http://localhost:4602/r/0.10.1/base-skeleton.json"
+        "http://localhost:4602/r/0.11.0/base-separator.json",
+        "http://localhost:4602/r/0.11.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -3490,6 +3565,11 @@
           "target": "@components/xlt-agent/api/schemas/common.ts"
         },
         {
+          "path": "packages/registry/src/api/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/types.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/abort.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/abort.ts"
@@ -3726,11 +3806,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -3745,7 +3825,7 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -3760,7 +3840,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-separator.json"
+        "http://localhost:4602/r/0.11.0/base-separator.json"
       ],
       "files": [
         {
@@ -4600,11 +4680,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -4619,7 +4699,7 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@dnd-kit/react@0.5.1",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -4630,8 +4710,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-separator.json",
-        "http://localhost:4602/r/0.10.1/base-skeleton.json"
+        "http://localhost:4602/r/0.11.0/base-separator.json",
+        "http://localhost:4602/r/0.11.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -4875,6 +4955,11 @@
           "target": "@components/xlt-agent/api/schemas/common.ts"
         },
         {
+          "path": "packages/registry/src/api/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/types.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/business-error.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/business-error.ts"
@@ -4981,11 +5066,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -4999,7 +5084,7 @@
       "description": "计划审批与用户回答",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -5016,7 +5101,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-separator.json"
+        "http://localhost:4602/r/0.11.0/base-separator.json"
       ],
       "files": [
         {
@@ -5325,6 +5410,11 @@
           "target": "@components/xlt-agent/api/schemas/common.ts"
         },
         {
+          "path": "packages/registry/src/api/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/types.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/abort.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/abort.ts"
@@ -5451,11 +5541,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -5470,7 +5560,7 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -5482,8 +5572,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-separator.json",
-        "http://localhost:4602/r/0.10.1/base-skeleton.json"
+        "http://localhost:4602/r/0.11.0/base-separator.json",
+        "http://localhost:4602/r/0.11.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -5913,11 +6003,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -5932,7 +6022,7 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -5944,8 +6034,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-separator.json",
-        "http://localhost:4602/r/0.10.1/base-skeleton.json"
+        "http://localhost:4602/r/0.11.0/base-separator.json",
+        "http://localhost:4602/r/0.11.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -6265,11 +6355,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -6283,7 +6373,7 @@
       "description": "异步任务和通知同步",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "ahooks@3.10.0",
         "clsx@2.1.1",
         "lucide-react@0.552.0",
@@ -6419,6 +6509,11 @@
           "target": "@components/xlt-agent/api/hooks/use-update.ts"
         },
         {
+          "path": "packages/registry/src/api/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/types.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/business-error.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/business-error.ts"
@@ -6485,11 +6580,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -6503,7 +6598,7 @@
       "description": "子 Agent、结果和取消控制",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -6525,8 +6620,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-separator.json",
-        "http://localhost:4602/r/0.10.1/base-skeleton.json"
+        "http://localhost:4602/r/0.11.0/base-separator.json",
+        "http://localhost:4602/r/0.11.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -7305,6 +7400,11 @@
           "target": "@components/xlt-agent/api/schemas/common.ts"
         },
         {
+          "path": "packages/registry/src/api/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/types.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/abort.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/abort.ts"
@@ -7541,11 +7641,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -7560,7 +7660,7 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -7583,8 +7683,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-separator.json",
-        "http://localhost:4602/r/0.10.1/base-skeleton.json"
+        "http://localhost:4602/r/0.11.0/base-separator.json",
+        "http://localhost:4602/r/0.11.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -8679,11 +8779,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -8698,7 +8798,7 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@file-viewer/pptx@3.2.2",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "@streamdown/code@1.1.1",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
@@ -9166,11 +9266,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -9184,7 +9284,7 @@
       "description": "知识引用展示和元数据查询",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -9193,7 +9293,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-skeleton.json"
+        "http://localhost:4602/r/0.11.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -9338,11 +9438,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -9356,7 +9456,7 @@
       "description": "SQL 数据分页、图表与导出",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -9368,7 +9468,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-skeleton.json"
+        "http://localhost:4602/r/0.11.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -9567,9 +9667,19 @@
           "target": "@components/xlt-agent/api/schemas/common.ts"
         },
         {
+          "path": "packages/registry/src/api/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/types.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/business-error.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/business-error.ts"
+        },
+        {
+          "path": "packages/registry/src/charts/components/area-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/area-chart.tsx"
         },
         {
           "path": "packages/registry/src/charts/components/bar-chart.tsx",
@@ -9582,6 +9692,11 @@
           "target": "@components/xlt-agent/charts/components/bar-line-chart.tsx"
         },
         {
+          "path": "packages/registry/src/charts/components/boxplot-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/boxplot-chart.tsx"
+        },
+        {
           "path": "packages/registry/src/charts/components/cartesian-chart.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/components/cartesian-chart.tsx"
@@ -9590,6 +9705,16 @@
           "path": "packages/registry/src/charts/components/chart-canvas.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/components/chart-canvas.tsx"
+        },
+        {
+          "path": "packages/registry/src/charts/components/funnel-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/funnel-chart.tsx"
+        },
+        {
+          "path": "packages/registry/src/charts/components/heatmap-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/heatmap-chart.tsx"
         },
         {
           "path": "packages/registry/src/charts/components/line-chart.tsx",
@@ -9602,6 +9727,21 @@
           "target": "@components/xlt-agent/charts/components/pie-chart.tsx"
         },
         {
+          "path": "packages/registry/src/charts/components/radar-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/radar-chart.tsx"
+        },
+        {
+          "path": "packages/registry/src/charts/components/sankey-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/sankey-chart.tsx"
+        },
+        {
+          "path": "packages/registry/src/charts/components/scatter-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/scatter-chart.tsx"
+        },
+        {
           "path": "packages/registry/src/charts/components/stacked-bar-chart.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/components/stacked-bar-chart.tsx"
@@ -9612,14 +9752,49 @@
           "target": "@components/xlt-agent/charts/constants/chart-theme.ts"
         },
         {
+          "path": "packages/registry/src/charts/engine/boxplot-stats.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/boxplot-stats.ts"
+        },
+        {
+          "path": "packages/registry/src/charts/engine/build-boxplot-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-boxplot-option.ts"
+        },
+        {
           "path": "packages/registry/src/charts/engine/build-cartesian-option.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/engine/build-cartesian-option.ts"
         },
         {
+          "path": "packages/registry/src/charts/engine/build-funnel-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-funnel-option.ts"
+        },
+        {
+          "path": "packages/registry/src/charts/engine/build-heatmap-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-heatmap-option.ts"
+        },
+        {
           "path": "packages/registry/src/charts/engine/build-pie-option.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/engine/build-pie-option.ts"
+        },
+        {
+          "path": "packages/registry/src/charts/engine/build-radar-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-radar-option.ts"
+        },
+        {
+          "path": "packages/registry/src/charts/engine/build-sankey-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-sankey-option.ts"
+        },
+        {
+          "path": "packages/registry/src/charts/engine/build-scatter-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-scatter-option.ts"
         },
         {
           "path": "packages/registry/src/charts/engine/build-tooltip.ts",
@@ -9778,11 +9953,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -9797,7 +9972,7 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -9825,8 +10000,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-separator.json",
-        "http://localhost:4602/r/0.10.1/base-skeleton.json"
+        "http://localhost:4602/r/0.11.0/base-separator.json",
+        "http://localhost:4602/r/0.11.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -11386,11 +11561,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -11407,7 +11582,7 @@
         "@dnd-kit/react@0.5.1",
         "@file-viewer/pptx@3.2.2",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -11441,8 +11616,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-separator.json",
-        "http://localhost:4602/r/0.10.1/base-skeleton.json"
+        "http://localhost:4602/r/0.11.0/base-separator.json",
+        "http://localhost:4602/r/0.11.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -12736,6 +12911,11 @@
           "target": "@components/xlt-agent/blocks/agent-chat.tsx"
         },
         {
+          "path": "packages/registry/src/charts/components/area-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/area-chart.tsx"
+        },
+        {
           "path": "packages/registry/src/charts/components/bar-chart.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/components/bar-chart.tsx"
@@ -12744,6 +12924,11 @@
           "path": "packages/registry/src/charts/components/bar-line-chart.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/components/bar-line-chart.tsx"
+        },
+        {
+          "path": "packages/registry/src/charts/components/boxplot-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/boxplot-chart.tsx"
         },
         {
           "path": "packages/registry/src/charts/components/cartesian-chart.tsx",
@@ -12756,6 +12941,16 @@
           "target": "@components/xlt-agent/charts/components/chart-canvas.tsx"
         },
         {
+          "path": "packages/registry/src/charts/components/funnel-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/funnel-chart.tsx"
+        },
+        {
+          "path": "packages/registry/src/charts/components/heatmap-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/heatmap-chart.tsx"
+        },
+        {
           "path": "packages/registry/src/charts/components/line-chart.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/components/line-chart.tsx"
@@ -12764,6 +12959,21 @@
           "path": "packages/registry/src/charts/components/pie-chart.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/components/pie-chart.tsx"
+        },
+        {
+          "path": "packages/registry/src/charts/components/radar-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/radar-chart.tsx"
+        },
+        {
+          "path": "packages/registry/src/charts/components/sankey-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/sankey-chart.tsx"
+        },
+        {
+          "path": "packages/registry/src/charts/components/scatter-chart.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/components/scatter-chart.tsx"
         },
         {
           "path": "packages/registry/src/charts/components/stacked-bar-chart.tsx",
@@ -12776,14 +12986,49 @@
           "target": "@components/xlt-agent/charts/constants/chart-theme.ts"
         },
         {
+          "path": "packages/registry/src/charts/engine/boxplot-stats.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/boxplot-stats.ts"
+        },
+        {
+          "path": "packages/registry/src/charts/engine/build-boxplot-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-boxplot-option.ts"
+        },
+        {
           "path": "packages/registry/src/charts/engine/build-cartesian-option.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/engine/build-cartesian-option.ts"
         },
         {
+          "path": "packages/registry/src/charts/engine/build-funnel-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-funnel-option.ts"
+        },
+        {
+          "path": "packages/registry/src/charts/engine/build-heatmap-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-heatmap-option.ts"
+        },
+        {
           "path": "packages/registry/src/charts/engine/build-pie-option.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/charts/engine/build-pie-option.ts"
+        },
+        {
+          "path": "packages/registry/src/charts/engine/build-radar-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-radar-option.ts"
+        },
+        {
+          "path": "packages/registry/src/charts/engine/build-sankey-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-sankey-option.ts"
+        },
+        {
+          "path": "packages/registry/src/charts/engine/build-scatter-option.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/engine/build-scatter-option.ts"
         },
         {
           "path": "packages/registry/src/charts/engine/build-tooltip.ts",
@@ -13362,11 +13607,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -13381,7 +13626,7 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -13405,8 +13650,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-separator.json",
-        "http://localhost:4602/r/0.10.1/base-skeleton.json"
+        "http://localhost:4602/r/0.11.0/base-separator.json",
+        "http://localhost:4602/r/0.11.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -14626,11 +14871,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -14644,7 +14889,7 @@
       "description": "会话定时日程与 Cron 编辑器",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -14655,8 +14900,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-separator.json",
-        "http://localhost:4602/r/0.10.1/base-skeleton.json"
+        "http://localhost:4602/r/0.11.0/base-separator.json",
+        "http://localhost:4602/r/0.11.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -15111,11 +15356,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -15129,7 +15374,7 @@
       "description": "语音输入、录音与转写",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
         "lucide-react@0.552.0",
@@ -15286,11 +15531,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -15304,7 +15549,7 @@
       "description": "工作区文件版本历史与回滚预览",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -15486,6 +15731,11 @@
           "target": "@components/xlt-agent/api/schemas/common.ts"
         },
         {
+          "path": "packages/registry/src/api/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/api/types.ts"
+        },
+        {
           "path": "packages/registry/src/api/utils/business-error.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/api/utils/business-error.ts"
@@ -15572,11 +15822,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -15589,7 +15839,7 @@
       "title": "agent-client-tools",
       "description": "客户端工具注册表、事件调度器、零依赖 JSON Patch 与表单桥接 Hook",
       "dependencies": [
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "react-hook-form@7.90.0",
         "zod@3.25.76"
       ],
@@ -15682,11 +15932,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -15701,7 +15951,7 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -15729,8 +15979,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-separator.json",
-        "http://localhost:4602/r/0.10.1/base-skeleton.json"
+        "http://localhost:4602/r/0.11.0/base-separator.json",
+        "http://localhost:4602/r/0.11.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -17300,11 +17550,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -17320,7 +17570,7 @@
         "@base-ui/react@1.10.0",
         "@dnd-kit/react@0.5.1",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -17348,8 +17598,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-separator.json",
-        "http://localhost:4602/r/0.10.1/base-skeleton.json"
+        "http://localhost:4602/r/0.11.0/base-separator.json",
+        "http://localhost:4602/r/0.11.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -18989,11 +19239,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -19009,7 +19259,7 @@
         "@base-ui/react@1.10.0",
         "@dnd-kit/react@0.5.1",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.4.0",
+        "@lingya-ai/agents-sdk@1.6.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -19037,8 +19287,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.10.1/base-separator.json",
-        "http://localhost:4602/r/0.10.1/base-skeleton.json"
+        "http://localhost:4602/r/0.11.0/base-separator.json",
+        "http://localhost:4602/r/0.11.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -20693,11 +20943,11 @@
         }
       ],
       "meta": {
-        "version": "0.10.1",
+        "version": "0.11.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.4.0",
+        "contractVersion": "1.6.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.4.0",
+        "sdkVersion": "1.6.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },

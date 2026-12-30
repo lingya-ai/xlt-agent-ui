@@ -5148,6 +5148,66 @@ export const messages = {
         "zh": "图表：{{title}}"
       },
       "insert": true
+    },
+    "funnelOverallRate": {
+      "locales": {
+        "en": "Overall conversion",
+        "zh": "总转化率"
+      }
+    },
+    "funnelStepRate": {
+      "locales": {
+        "en": "Step conversion",
+        "zh": "环节转化率"
+      }
+    },
+    "boxplotMax": {
+      "locales": {
+        "en": "Max",
+        "zh": "最大值"
+      }
+    },
+    "boxplotQ3": {
+      "locales": {
+        "en": "Q3",
+        "zh": "上四分位 (Q3)"
+      }
+    },
+    "boxplotMedian": {
+      "locales": {
+        "en": "Median",
+        "zh": "中位数"
+      }
+    },
+    "boxplotQ1": {
+      "locales": {
+        "en": "Q1",
+        "zh": "下四分位 (Q1)"
+      }
+    },
+    "boxplotMin": {
+      "locales": {
+        "en": "Min",
+        "zh": "最小值"
+      }
+    },
+    "boxplotSampleCount": {
+      "locales": {
+        "en": "Samples",
+        "zh": "样本数"
+      }
+    },
+    "boxplotOutlier": {
+      "locales": {
+        "en": "Outlier",
+        "zh": "离群点"
+      }
+    },
+    "sankeyTotalFlow": {
+      "locales": {
+        "en": "Total flow",
+        "zh": "节点总流量"
+      }
     }
   },
   "sql-query-data-table": {
@@ -5700,6 +5760,27 @@ export const messages = {
       "locales": {
         "en": "{{action}} {{toolName}}",
         "zh": "{{action}} {{toolName}}"
+      },
+      "insert": true
+    },
+    "lingquReadonlyQueryFallback": {
+      "locales": {
+        "en": "Read-only SQL query ({{rows}} rows · {{durationMs}}ms)",
+        "zh": "只读 SQL 查询（返回 {{rows}} 行 · {{durationMs}}ms）"
+      },
+      "insert": true
+    },
+    "lingquSampleTableWithNameFallback": {
+      "locales": {
+        "en": "Table sample · {{table}} ({{rows}} rows · {{durationMs}}ms)",
+        "zh": "表数据抽样 · {{table}}（{{rows}} 行 · {{durationMs}}ms）"
+      },
+      "insert": true
+    },
+    "lingquSampleTableFallback": {
+      "locales": {
+        "en": "Table sample ({{rows}} rows · {{durationMs}}ms)",
+        "zh": "表数据抽样（{{rows}} 行 · {{durationMs}}ms）"
       },
       "insert": true
     },

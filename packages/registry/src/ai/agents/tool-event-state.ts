@@ -166,6 +166,9 @@ export function deriveToolStates(events: AssistantChatMessage[]): Map<string, To
         if (parsedCard.success) {
           next.lingquQueryCard = parsedCard.data
         }
+        if (event.summary?.trim()) {
+          next.summary = event.summary
+        }
       }
 
       if (event.extension?.category === TOOL_EXTENSION_CATEGORY.MATH_FORMULA) {

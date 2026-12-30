@@ -3,7 +3,11 @@
 import { useAgentMessages } from "../../i18n/runtime";
 
 import { Tool, ToolContent, ToolHeader, ToolOutput } from "../components/tool";
-import { ToolAction, ToolCallStatusEnum } from "../hooks/use-chat/schema";
+import {
+  type LingquQueryCardContent,
+  ToolAction,
+  ToolCallStatusEnum,
+} from "../hooks/use-chat/schema";
 import { buildToolDisplayModel } from "./tool-display-model";
 import type {
   PlanApprovalHandlerResult,
@@ -109,6 +113,20 @@ export function ToolEventsBlock({
    */
   const fallbackTitle = (action: string, toolName: string) =>
     t.fallbackTitle({ action: actionLabels[action] ?? action, toolName }).value;
+  const resolveLingquFallbackTitle = (
+    card: LingquQueryCardContent | undefined,
+  ): string | undefined => {
+    if (!card) return undefined;
+    const rows = String(card.totalReturnedRows);
+    const durationMs = String(card.durationMs);
+    if (card.toolName === "sample_table_rows") {
+      const table = card.table?.trim();
+      return table
+        ? t.lingquSampleTableWithNameFallback({ table, rows, durationMs }).value
+        : t.lingquSampleTableFallback({ rows, durationMs }).value;
+    }
+    return t.lingquReadonlyQueryFallback({ rows, durationMs }).value;
+  };
   const statusLabels: Record<string, string> = {
     [ToolCallStatusEnum.Pending]: t.pending.value,
     [ToolCallStatusEnum.Running]: t.running.value,
@@ -152,7 +170,9 @@ export function ToolEventsBlock({
           ? ToolCallStatusEnum.Interrupted
           : display.state;
         const title =
-          display.businessTitle ?? fallbackTitle(display.action, tool.toolName);
+          display.businessTitle ??
+          resolveLingquFallbackTitle(derived.lingquQueryCard) ??
+          fallbackTitle(display.action, tool.toolName);
         // 所有终态均不合成前端默认报错文案；后端未下发 summary 时不渲染展开区域。
         const errorText = display.errorText;
         const showOutput =
@@ -299,25 +319,27 @@ export function ToolEventsBlock({
 
         const hasDedicatedView = Boolean(
           tool.specialRender === true ||
-            hasSpecializedResult ||
+            tool.keyResults.length > 0 ||
             derived.imageFileId !== undefined ||
             derived.sqlQueryResult ||
             derived.sqlChartResult ||
-            derived.lingquQueryCard ||
             derived.mathFormula ||
+            derived.mathResult ||
             derived.jsRunScript ||
+            derived.jsRunScriptResult ||
+            derived.askUserSelectedOptions !== undefined ||
             derived.awaitingInput ||
             derived.planApproval ||
             display.unsupportedPreview,
         );
         if (!hasDedicatedView) {
+          const hasActivityRowChildren = Boolean(
+            derived.lingquQueryCard || showOutput,
+          );
           return (
             <ToolActivityRow
               key={tool.key}
-              title={
-                display.businessTitle ??
-                fallbackTitle(display.action, tool.toolName)
-              }
+              title={title}
               action={display.action}
               statusLabel={statusLabels[state] ?? state}
               state={state}
@@ -331,12 +353,22 @@ export function ToolEventsBlock({
                   : undefined
               }
             >
-              {showOutput ? (
-                <ToolOutput
-                  output={display.output}
-                  errorText={errorText}
-                  state={state}
-                />
+              {hasActivityRowChildren ? (
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  {derived.lingquQueryCard && (
+                    <LingquQueryVerificationCard
+                      card={derived.lingquQueryCard}
+                      embedded
+                    />
+                  )}
+                  {showOutput && (
+                    <ToolOutput
+                      output={display.output}
+                      errorText={errorText}
+                      state={state}
+                    />
+                  )}
+                </div>
               ) : undefined}
             </ToolActivityRow>
           );
@@ -398,7 +430,10 @@ export function ToolEventsBlock({
               )}
               {derived.lingquQueryCard && (
                 <div className="p-2">
-                  <LingquQueryVerificationCard card={derived.lingquQueryCard} />
+                  <LingquQueryVerificationCard
+                    card={derived.lingquQueryCard}
+                    embedded
+                  />
                 </div>
               )}
               {derived.mathFormula && (

@@ -150,10 +150,15 @@ export function buildToolSegmentProjection(
     if ("rawJson" in event || event.type !== AiChatEventTypeEnum.ToolExecution) continue;
 
     if (event.extension?.specialRender != null) {
+      // 灵渠只读查询/抽样核验卡（含历史落库 specialRender=true 记录）统一收敛进过程折叠组，不再穿透切碎对话流。
+      const effectiveSpecialRender =
+        (event.extension.category as string) === TOOL_EXTENSION_CATEGORY.LINGQU_QUERY_CARD
+          ? false
+          : event.extension.specialRender;
       const currentSpecialRender = specialRenderByToolId.get(event.toolId);
       specialRenderByToolId.set(
         event.toolId,
-        currentSpecialRender === true || event.extension.specialRender,
+        currentSpecialRender === true || effectiveSpecialRender,
       );
     }
 

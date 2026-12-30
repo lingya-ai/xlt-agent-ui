@@ -54,6 +54,35 @@ vi.mock("../../i18n/runtime", () => ({
     }) => ({
       value: `${action} ${toolName}`,
     }),
+    lingquReadonlyQueryFallback: ({
+      rows,
+      durationMs,
+    }: {
+      rows: string;
+      durationMs: string;
+    }) => ({
+      value: `只读 SQL 查询（返回 ${rows} 行 · ${durationMs}ms）`,
+    }),
+    lingquSampleTableWithNameFallback: ({
+      table,
+      rows,
+      durationMs,
+    }: {
+      table: string;
+      rows: string;
+      durationMs: string;
+    }) => ({
+      value: `表数据抽样 · ${table}（${rows} 行 · ${durationMs}ms）`,
+    }),
+    lingquSampleTableFallback: ({
+      rows,
+      durationMs,
+    }: {
+      rows: string;
+      durationMs: string;
+    }) => ({
+      value: `表数据抽样（${rows} 行 · ${durationMs}ms）`,
+    }),
   }),
 }));
 
@@ -512,6 +541,53 @@ describe("前端工具展示fallback", () => {
     expect(screen.getByText("此工具结果暂不支持专用预览")).toBeTruthy();
     expect(screen.queryByText(/DO-NOT-DISPLAY/)).toBeNull();
     expect(screen.queryByTestId("tool-output")).toBeNull();
+  });
+
+  it("历史无 summary 的灵渠只读查询使用单层 ToolActivityRow 与本地化可读标题，不暴露裸哈希名且不重复渲染 ToolOutput", () => {
+    const lingquTool: ToolPresentation = {
+      ...baseTool,
+      toolId: "lq-1",
+      toolName: "mcp__lingqu_ds_24f54g6egpse__run_readonly_query__3aa371dfa1",
+      specialRender: false,
+      derived: {
+        action: ToolAction.READ,
+        state: ToolCallStatusEnum.Success,
+        summary: null,
+        responseData: null,
+        lingquQueryCard: {
+          toolName: "run_readonly_query",
+          sql: "SELECT item_no FROM t_bd_item_info WHERE item_subno = '6901028075015'",
+          table: null,
+          auditId: "aud-hist-25",
+          columns: ["item_no"],
+          columnTypes: ["varchar"],
+          rows: [["0000000000037"]],
+          rowCount: 1,
+          totalReturnedRows: 1,
+          durationMs: 19,
+          truncated: false,
+          empty: false,
+        },
+      },
+      attention: {
+        awaitingUserInput: false,
+        awaitingPlanApproval: false,
+        failed: false,
+      },
+    };
+
+    render(createElement(ToolEventsBlock, { tools: [lingquTool] }));
+
+    expect(screen.queryByTestId("tool")).toBeNull();
+    expect(
+      screen.queryByText(/mcp__lingqu_ds_24f54g6egpse__run_readonly_query/),
+    ).toBeNull();
+    const rowTitle = screen.getByText("只读 SQL 查询（返回 1 行 · 19ms）");
+    expect(rowTitle).toBeTruthy();
+    expect(screen.queryByTestId("tool-output")).toBeNull();
+
+    fireEvent.click(rowTitle);
+    expect(screen.getByText("0000000000037")).toBeTruthy();
   });
 });
 

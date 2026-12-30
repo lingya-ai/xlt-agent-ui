@@ -32,6 +32,8 @@ export type {
   SqlResultColumnSchema as SqlResultColumn,
   ChartNumberFormat,
   ChartSeries,
+  ChartBoxplotColumns,
+  ChartSpec,
   ChartSpec as ChartSpecV1,
   ChartQualitySummary,
   ChartTimeContext,
@@ -124,7 +126,7 @@ export const imageEditIntentModeSchema = z.enum([
   "REFERENCE_EDIT",
 ]);
 export type ChartType = ChartSpec['type'];
-export type ChartCategoryType = ChartSpec['categoryType'];
+export type ChartCategoryType = NonNullable<ChartSpec['categoryType']>;
 export type SqlChartOrientation = ChartSpec['orientation'];
 export type ChartRenderType = ChartSeries['renderType'];
 export type SqlChartAxis = ChartSeries['axis'];
@@ -132,6 +134,9 @@ export type ChartNumberFormatType = ChartNumberFormat['type'];
 export type ChartValueScale = ChartNumberFormat['valueScale'];
 export type SqlChartDataZoom = ChartSpec['dataZoom'];
 export type ChartNullPolicy = ChartSpec['nullPolicy'];
+export type ChartScatterXAxisType = NonNullable<ChartSpec['xAxisType']>;
+export type ChartBoxplotMode = NonNullable<ChartSpec['boxplotMode']>;
+export type ChartFunnelSort = NonNullable<ChartSpec['funnelSort']>;
 export type SqlColumnType = SqlResultColumnSchema['type'];
 export type KnownToolExtensionInfo = Exclude<ToolExtension, UnknownToolExtension>;
 export enum AiChatEventTypeEnum {

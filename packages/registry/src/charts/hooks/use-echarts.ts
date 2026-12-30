@@ -4,7 +4,7 @@ import {useEffect, useRef, type RefObject} from "react"
 
 import {init, type EChartsType} from "echarts/core"
 
-import {registerECharts} from "../engine/echarts-core"
+import {registerBaseECharts} from "../engine/echarts-core"
 import type {WorkspaceChartOption} from "../engine/chart-option"
 import type {ChartExportHandle, ResolvedChartTheme} from "../types/chart"
 
@@ -12,6 +12,8 @@ interface UseEChartsInput {
   active: boolean
   option: WorkspaceChartOption
   theme: ResolvedChartTheme
+  /** 幂等注册当前图型所需 ECharts 模块，在 init() 前同步执行。 */
+  registerModules?: () => void
   onReady?: () => void
   onExportHandleChange?: (handle: ChartExportHandle | null) => void
   onError?: (error: Error) => void
@@ -26,16 +28,18 @@ function hasSize(element: HTMLDivElement): boolean {
   return rect.width > 0 && rect.height > 0
 }
 
-/** 管理 ECharts Canvas 实例、尺寸监听、主题重建和销毁。 */
+/** 管理 ECharts Canvas 实例、按图型模块注册、尺寸监听、主题重建和销毁。 */
 export function useECharts(input: UseEChartsInput): RefObject<HTMLDivElement | null> {
   const containerRef = useRef<HTMLDivElement>(null)
   const instanceRef = useRef<EChartsType | null>(null)
   const optionRef = useRef(input.option)
+  const registerModulesRef = useRef(input.registerModules)
   const onReadyRef = useRef(input.onReady)
   const onExportHandleChangeRef = useRef(input.onExportHandleChange)
   const onErrorRef = useRef(input.onError)
 
   optionRef.current = input.option
+  registerModulesRef.current = input.registerModules
   onReadyRef.current = input.onReady
   onExportHandleChangeRef.current = input.onExportHandleChange
   onErrorRef.current = input.onError
@@ -55,7 +59,8 @@ export function useECharts(input: UseEChartsInput): RefObject<HTMLDivElement | n
       if (disposed || instanceRef.current || !hasSize(container)) return
 
       try {
-        registerECharts()
+        registerBaseECharts()
+        registerModulesRef.current?.()
         const instance = init(container, undefined, {renderer: "canvas"})
         instanceRef.current = instance
         instance.setOption(optionRef.current, {notMerge: true, lazyUpdate: true})

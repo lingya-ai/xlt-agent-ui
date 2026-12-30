@@ -133,8 +133,10 @@ export function TokenUsageDetails({
         {triggerContent}
       </TooltipTrigger>
       <TooltipContent
-        className="w-[34rem] max-w-[calc(100vw-2rem)] border border-border bg-popover p-3 text-popover-foreground shadow-sm [&_svg]:bg-popover [&_svg]:fill-popover"
+        className="w-[34rem] max-w-[calc(100vw-2rem)] border border-border bg-popover p-3 text-popover-foreground shadow-sm"
+        arrowClassName="rounded-none border-border bg-popover data-[side=top]:-bottom-[5.5px] data-[side=top]:border-r data-[side=top]:border-b data-[side=bottom]:-top-[5.5px] data-[side=bottom]:border-t data-[side=bottom]:border-l data-[side=left]:-right-[5.5px] data-[side=left]:border-t data-[side=left]:border-r data-[side=right]:-left-[5.5px] data-[side=right]:border-b data-[side=right]:border-l"
         side="top"
+        sideOffset={8}
       >
         <TokenUsageBreakdown usage={usage} />
       </TooltipContent>

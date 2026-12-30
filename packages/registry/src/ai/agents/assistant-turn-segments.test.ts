@@ -1,4 +1,4 @@
-import {AiChatCompressorContextStartBriefEventFromJSON, AiChatErrorBriefEventFromJSON, AiChatMessageBriefEventFromJSON, AiChatThinkBriefEventFromJSON, AiChatAwaitingInputBriefEventFromJSON, AiChatToolExecutionBriefEventFromJSON, AiChatUserSteerBriefEventFromJSON} from "@lingya-ai/agents-sdk/browser";
+import {AiChatCompressorContextStartBriefEventFromJSON, AiChatErrorBriefEventFromJSON, AiChatMessageBriefEventFromJSON, AiChatStartBriefEventFromJSON, AiChatThinkBriefEventFromJSON, AiChatAwaitingInputBriefEventFromJSON, AiChatToolExecutionBriefEventFromJSON, AiChatUserSteerBriefEventFromJSON} from "@lingya-ai/agents-sdk/browser";
 import { describe, expect, it } from "vitest";
 import {AiChatEventTypeEnum, TOOL_EXTENSION_CATEGORY, ToolAction, ToolCallStatusEnum} from "../hooks/use-chat/schema";
 import type { AssistantChatMessage } from "../hooks/use-chat/types";
@@ -150,6 +150,99 @@ describe("单视图跨阶段展示分段", () => {
     expect(interrupted[1]?.kind).toBe(
       AssistantTurnSegmentKind.SpecialRenderTool,
     );
+  });
+
+  it("历史与新版连续多次 lingquQueryCard 全部收敛进同一 ProcessGroup，而 sqlChartResult 穿透独立展示", () => {
+    const queryEvents = Array.from({ length: 5 }, (_, idx) =>
+      tool(idx + 1, `lq_${idx + 1}`, {
+        toolName: "mcp__lingqu_ds_24f54g6egpse__run_readonly_query__3aa371dfa1",
+        extension: {
+          category: TOOL_EXTENSION_CATEGORY.LINGQU_QUERY_CARD,
+          // 模拟线上已落库历史事件 specialRender=true
+          specialRender: true,
+          content: {
+            toolName: "run_readonly_query",
+            sql: `SELECT ${idx + 1}`,
+            table: null,
+            auditId: `aud-${idx + 1}`,
+            columns: ["c1"],
+            columnTypes: ["int"],
+            rows: [[String(idx + 1)]],
+            rowCount: 1,
+            totalReturnedRows: 1,
+            durationMs: 12,
+            truncated: false,
+            empty: false,
+          },
+        },
+      }),
+    );
+
+    const chartEvent = tool(10, "lq_chart_1", {
+      toolName: "mcp__lingqu_ds_24f54g6egpse__run_readonly_charts__9f8e7d6c5b",
+      summary: "生成月度销售额趋势图",
+      extension: {
+        category: TOOL_EXTENSION_CATEGORY.SQL_CHART_RESULT,
+        specialRender: true,
+        content: {
+          resultId: "res-chart-1",
+          rowCount: 3,
+          columnCount: 2,
+          columns: ["ym", "revenue"],
+          schema: [
+            { name: "ym", type: "STRING", nullable: false },
+            { name: "revenue", type: "DECIMAL", nullable: false },
+          ],
+          chart: {
+            version: 1,
+            type: "LINE",
+            title: "月度销售额趋势",
+            categoryColumn: "ym",
+            categoryType: "TIME",
+            orientation: "VERTICAL",
+            series: [
+              {
+                name: "销售额",
+                valueColumn: "revenue",
+                renderType: "LINE",
+                axis: "PRIMARY",
+                numberFormat: {
+                  type: "CURRENCY",
+                  currency: "CNY",
+                  decimalPlaces: 2,
+                },
+              },
+            ],
+            legend: true,
+            dataZoom: "AUTO",
+            nullPolicy: "GAP",
+          },
+          qualitySummary: {
+            nullValueCount: 0,
+            nullValueColumns: [],
+            zeroFilledValueCount: 0,
+          },
+          timeContext: {
+            asOfInstant: "2026-12-29T10:00:00Z",
+            tenantZoneId: "Asia/Shanghai",
+          },
+        },
+      },
+    });
+
+    const result = segment([
+      ...queryEvents,
+      chartEvent,
+      reply(11, "分析结论如上图所示。"),
+    ]);
+
+    expect(result.map((item) => item.kind)).toEqual([
+      AssistantTurnSegmentKind.ProcessGroup,
+      AssistantTurnSegmentKind.SpecialRenderTool,
+      AssistantTurnSegmentKind.Reply,
+    ]);
+    expect(groups(result)).toHaveLength(1);
+    expect(groups(result)[0]?.members).toHaveLength(5);
   });
 
   it("相邻specialRender工具各自显示，不产生空折叠组", () => {
@@ -765,5 +858,55 @@ describe("执行中插入的用户消息", () => {
       AssistantTurnSegmentKind.Reply,
       AssistantTurnSegmentKind.Steer,
     ]);
+  });
+});
+
+describe("等待首事件占位分段", () => {
+  it("执行中尚无可见事件时生成不可展开的正在思考分段，非执行或中断时不生成", () => {
+    const cases: AssistantChatMessage[][] = [
+      [],
+      [
+        AiChatStartBriefEventFromJSON({
+          type: AiChatEventTypeEnum.Start,
+          sequence: 1,
+        }),
+      ],
+      [reply(1, "  \n\t ")],
+    ];
+
+    for (const events of cases) {
+      const waiting = buildAssistantTurnSegments(
+        buildAssistantTurnProjection(events, true),
+        { executing: true },
+      );
+      expect(waiting).toHaveLength(1);
+      const group = groups(waiting)[0];
+      expect(group).toMatchObject({
+        kind: AssistantTurnSegmentKind.ProcessGroup,
+        expandable: false,
+        isActive: true,
+        members: [],
+        summary: {
+          activity: { kind: ProcessActivityKind.Reasoning },
+          latestActivity: { kind: ProcessActivityKind.Reasoning },
+          categories: [],
+          observedToolCalls: 0,
+          status: ProcessActivityStatus.Running,
+        },
+      });
+
+      expect(
+        buildAssistantTurnSegments(
+          buildAssistantTurnProjection(events, false),
+          { executing: false },
+        ),
+      ).toEqual([]);
+      expect(
+        buildAssistantTurnSegments(
+          buildAssistantTurnProjection(events, true),
+          { executing: true, messageInterrupted: true },
+        ),
+      ).toEqual([]);
+    }
   });
 });

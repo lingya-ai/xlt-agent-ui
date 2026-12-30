@@ -1,8 +1,5 @@
-import {BarChart as EChartsBarChart, LineChart as EChartsLineChart, PieChart as EChartsPieChart} from "echarts/charts"
 import {
   AriaComponent,
-  DataZoomComponent,
-  GridComponent,
   LegendComponent,
   TitleComponent,
   TooltipComponent,
@@ -10,23 +7,22 @@ import {
 import {use as registerEChartsModules} from "echarts/core"
 import {CanvasRenderer} from "echarts/renderers"
 
-let registered = false
+let baseRegistered = false
 
-/** 注册声明式组件所需的最小 ECharts 模块集合。 */
-export function registerECharts(): void {
-  if (registered) return
-
+/** 注册所有声明式图表共用的最小基础 ECharts 模块（零特定图型体积膨胀）。 */
+export function registerBaseECharts(): void {
+  if (baseRegistered) return
   registerEChartsModules([
-    EChartsBarChart,
-    EChartsLineChart,
-    EChartsPieChart,
     AriaComponent,
-    DataZoomComponent,
-    GridComponent,
     LegendComponent,
     TitleComponent,
     TooltipComponent,
     CanvasRenderer,
   ])
-  registered = true
+  baseRegistered = true
+}
+
+/** 兼容旧调用的默认基础注册入口。 */
+export function registerECharts(): void {
+  registerBaseECharts()
 }

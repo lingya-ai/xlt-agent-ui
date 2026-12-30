@@ -1,12 +1,12 @@
 "use client"
 
 import {DEFAULT_CHART_HEIGHT} from "../constants/chart-theme"
-import {buildCartesianOption} from "../engine/build-cartesian-option"
+import {buildCartesianOption, registerCartesianECharts} from "../engine/build-cartesian-option"
 import {useChartTheme} from "../hooks/use-chart-theme"
 import {useReducedMotion} from "../hooks/use-reduced-motion"
 import type {
-  ChartBarLineSeries,
   ChartBaseProps,
+  ChartCartesianSeries,
   ChartCategoryDatum,
   ChartOrientation,
 } from "../types/chart"
@@ -14,7 +14,7 @@ import {ChartCanvas} from "./chart-canvas"
 
 interface CartesianChartProps extends ChartBaseProps {
   categories: readonly ChartCategoryDatum[]
-  series: readonly ChartBarLineSeries[]
+  series: readonly ChartCartesianSeries[]
   orientation: ChartOrientation
 }
 
@@ -62,6 +62,7 @@ export function CartesianChart({
       ariaLabel={ariaLabel}
       className={className}
       height={height}
+      registerModules={registerCartesianECharts}
       onError={onError}
       onExportHandleChange={onExportHandleChange}
       onReady={onReady}

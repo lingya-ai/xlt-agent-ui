@@ -21,9 +21,16 @@ import {
 
 const LazyBarChart = lazy(() => import("../../charts/components/bar-chart").then((module) => ({default: module.BarChart})))
 const LazyLineChart = lazy(() => import("../../charts/components/line-chart").then((module) => ({default: module.LineChart})))
+const LazyAreaChart = lazy(() => import("../../charts/components/area-chart").then((module) => ({default: module.AreaChart})))
 const LazyBarLineChart = lazy(() => import("../../charts/components/bar-line-chart").then((module) => ({default: module.BarLineChart})))
 const LazyStackedBarChart = lazy(() => import("../../charts/components/stacked-bar-chart").then((module) => ({default: module.StackedBarChart})))
 const LazyPieChart = lazy(() => import("../../charts/components/pie-chart").then((module) => ({default: module.PieChart})))
+const LazyFunnelChart = lazy(() => import("../../charts/components/funnel-chart").then((module) => ({default: module.FunnelChart})))
+const LazyRadarChart = lazy(() => import("../../charts/components/radar-chart").then((module) => ({default: module.RadarChart})))
+const LazyScatterChart = lazy(() => import("../../charts/components/scatter-chart").then((module) => ({default: module.ScatterChart})))
+const LazyHeatmapChart = lazy(() => import("../../charts/components/heatmap-chart").then((module) => ({default: module.HeatmapChart})))
+const LazyBoxplotChart = lazy(() => import("../../charts/components/boxplot-chart").then((module) => ({default: module.BoxplotChart})))
+const LazySankeyChart = lazy(() => import("../../charts/components/sankey-chart").then((module) => ({default: module.SankeyChart})))
 
 import type {SqlQueryChartViewProps} from "../../integration/chart-view-props";
 
@@ -36,13 +43,11 @@ interface ChartRendererProps {
 }
 
 function ChartRenderer({active, ariaLabel, model, onError, onExportHandleChange}: ChartRendererProps) {
-  const commonProps = {
+  const baseProps = {
     active,
     animationPointThreshold: 1000,
     ariaLabel,
-    categories: model.categories,
     dataZoom: model.dataZoom,
-    formatValue: model.formatValue,
     height: 360,
     onError,
     onExportHandleChange,
@@ -53,19 +58,137 @@ function ChartRenderer({active, ariaLabel, model, onError, onExportHandleChange}
 
   switch (model.kind) {
     case "bar":
-      return <LazyBarChart {...commonProps} orientation={model.orientation} series={model.series}/>
+      return (
+        <LazyBarChart
+          {...baseProps}
+          categories={model.categories}
+          formatValue={model.formatValue}
+          orientation={model.orientation}
+          series={model.series}
+        />
+      )
     case "line":
-      return <LazyLineChart {...commonProps} orientation={model.orientation} series={model.series}/>
+      return (
+        <LazyLineChart
+          {...baseProps}
+          categories={model.categories}
+          formatValue={model.formatValue}
+          orientation={model.orientation}
+          series={model.series}
+        />
+      )
+    case "area":
+      return (
+        <LazyAreaChart
+          {...baseProps}
+          categories={model.categories}
+          formatValue={model.formatValue}
+          orientation={model.orientation}
+          series={model.series}
+        />
+      )
     case "bar-line":
-      return <LazyBarLineChart {...commonProps} orientation={model.orientation} series={model.series}/>
+      return (
+        <LazyBarLineChart
+          {...baseProps}
+          categories={model.categories}
+          formatValue={model.formatValue}
+          orientation={model.orientation}
+          series={model.series}
+        />
+      )
     case "stacked-bar":
-      return <LazyStackedBarChart {...commonProps} orientation={model.orientation} series={model.series}/>
+      return (
+        <LazyStackedBarChart
+          {...baseProps}
+          categories={model.categories}
+          formatValue={model.formatValue}
+          orientation={model.orientation}
+          series={model.series}
+        />
+      )
     case "pie":
-      return <LazyPieChart {...commonProps} series={model.series}/>
+      return (
+        <LazyPieChart
+          {...baseProps}
+          categories={model.categories}
+          formatValue={model.formatValue}
+          series={model.series}
+        />
+      )
+    case "funnel":
+      return (
+        <LazyFunnelChart
+          {...baseProps}
+          categories={model.categories}
+          conversionLabels={model.conversionLabels}
+          formatValue={model.formatValue}
+          series={model.series}
+          sort={model.sort}
+        />
+      )
+    case "radar":
+      return (
+        <LazyRadarChart
+          {...baseProps}
+          categories={model.categories}
+          formatValue={model.formatValue}
+          series={model.series}
+        />
+      )
+    case "scatter":
+      return (
+        <LazyScatterChart
+          {...baseProps}
+          formatXAxisTick={model.formatXAxisTick}
+          formatYAxisTick={model.formatYAxisTick}
+          locale={model.locale}
+          series={model.series}
+          sizeName={model.sizeName}
+          timeAxisZone={model.timeAxisZone}
+          xAxisName={model.xAxisName}
+          xAxisType={model.xAxisType}
+          yAxisName={model.yAxisName}
+        />
+      )
+    case "heatmap":
+      return (
+        <LazyHeatmapChart
+          {...baseProps}
+          cells={model.cells}
+          formatScalar={model.formatScalar}
+          seriesName={model.seriesName}
+          xCategories={model.xCategories}
+          yCategories={model.yCategories}
+        />
+      )
+    case "boxplot":
+      return (
+        <LazyBoxplotChart
+          {...baseProps}
+          boxplotLabels={model.boxplotLabels}
+          formatScalar={model.formatScalar}
+          mode={model.mode}
+          orientation={model.orientation}
+          precomputedGroups={model.precomputedGroups}
+          rawGroups={model.rawGroups}
+          seriesName={model.seriesName}
+        />
+      )
+    case "sankey":
+      return (
+        <LazySankeyChart
+          {...baseProps}
+          edges={model.edges}
+          formatScalar={model.formatScalar}
+          seriesName={model.seriesName}
+          totalFlowLabel={model.totalFlowLabel}
+        />
+      )
   }
 }
 
-/** 请求、校验并渲染单个 SQL 图表，所有异常都限制在当前结果卡片内。 */
+/** 请求、校验并渲染单个 SQL 图表（支持 12 类图型），所有异常都限制在当前结果卡片内。 */
 export function SqlQueryChartView({
   conversationId,
   result,
@@ -112,6 +235,18 @@ export function SqlQueryChartView({
         messages: {
           nullValue: t.nullValue.value,
           zeroFilledSuffix: t.zeroFilledSuffix.value,
+          funnelOverallRate: t.funnelOverallRate.value,
+          funnelStepRate: t.funnelStepRate.value,
+          boxplotLabels: {
+            max: t.boxplotMax.value,
+            q3: t.boxplotQ3.value,
+            median: t.boxplotMedian.value,
+            q1: t.boxplotQ1.value,
+            min: t.boxplotMin.value,
+            sampleCount: t.boxplotSampleCount.value,
+            outlier: t.boxplotOutlier.value,
+          },
+          sankeyTotalFlow: t.sankeyTotalFlow.value,
         },
       })
     } catch (adapterError) {
@@ -180,7 +315,6 @@ export function SqlQueryChartView({
           />
         </Suspense>
       ) : null}
-
     </div>
   )
 }
