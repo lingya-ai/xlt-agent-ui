@@ -4,6 +4,7 @@ import { lazy, Suspense, useLayoutEffect, useRef, useState } from "react";
 import { useSize } from "ahooks";
 import {
   CalendarClockIcon,
+  ClipboardListIcon,
   Compass,
   FileIcon,
   FolderOpen,
@@ -39,6 +40,7 @@ import { useWorkspaceController } from "./workspace-controller";
 import { WorkspaceFileDownloadAction } from "./workspace-file-download-action";
 import { workspaceFilePreviewers } from "./workspace-file-previewers";
 import { WorkspaceStart } from "./workspace-start";
+import { WorkspacePlanPreviewPanel } from "./workspace-plan-preview";
 import { WorkspacePageKind, type WorkspacePage } from "./workspace-tabs-state";
 
 const WorkspaceSubagents = lazy(() =>
@@ -138,6 +140,8 @@ export function WorkspaceContentTabs({ onClose }: WorkspaceContentTabsProps) {
             (child) => child.agentId === page.agentId,
           )?.title ?? t.subagents.value
         );
+      case WorkspacePageKind.PlanPreview:
+        return page.plan.title?.trim() || t.planPreview.value;
     }
   };
   const getIcon = (page: WorkspacePage) => {
@@ -158,6 +162,8 @@ export function WorkspaceContentTabs({ onClose }: WorkspaceContentTabsProps) {
         return Globe2;
       case WorkspacePageKind.File:
         return FileIcon;
+      case WorkspacePageKind.PlanPreview:
+        return ClipboardListIcon;
     }
   };
   const preview =
@@ -257,6 +263,8 @@ export function WorkspaceContentTabs({ onClose }: WorkspaceContentTabsProps) {
             loadKey={active.key + ":" + active.refreshToken}
           />
         );
+      case WorkspacePageKind.PlanPreview:
+        return <WorkspacePlanPreviewPanel plan={active.plan} />;
     }
   };
   return (

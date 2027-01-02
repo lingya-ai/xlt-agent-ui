@@ -303,6 +303,93 @@ describe("工具保护规则", () => {
     expect(isProtectedTool(item)).toBe(false);
   });
 
+  it("多题等待态受保护，逐题回答或整卡全局自由输入完成后均解除保护回归折叠组", () => {
+    const multiQuestions = [
+      {
+        question: "角色",
+        questionDetails: "角色说明",
+        options: [{ text: "团队", recommended: true }],
+        multiple: false,
+      },
+      {
+        question: "风格",
+        questionDetails: "风格说明",
+        options: [{ text: "瓷白", recommended: true }],
+        multiple: false,
+      },
+      {
+        question: "导出",
+        questionDetails: "导出说明",
+        options: [{ text: "支持", recommended: true }],
+        multiple: false,
+      },
+    ];
+    const awaiting = AiChatAwaitingInputBriefEventFromJSON({
+      type: AiChatEventTypeEnum.ToolExecutionAwaitingUserInput,
+      toolCallId: "multi-ask",
+      toolName: "askUserQuestion",
+      questionId: "q-multi",
+      question: "角色",
+      questionDetails: "角色说明",
+      options: [{ text: "团队", recommended: true }],
+      multiple: false,
+      questions: multiQuestions,
+      serverNow: "2026-08-03T00:00:00.000Z",
+      timeoutSeconds: 1800,
+    });
+
+    const pendingItem = allTools(project([awaiting]).items)[0]!;
+    expect(pendingItem.derived.awaitingInput?.questions).toHaveLength(3);
+    expect(pendingItem.attention.awaitingUserInput).toBe(true);
+    expect(isProtectedTool(pendingItem)).toBe(true);
+
+    // 逐题回答完成
+    const perItemDone = allTools(
+      project([
+        awaiting,
+        tool(2, "multi-ask", ToolCallStatusEnum.ApprovalResponded, {
+          extension: {
+            category: TOOL_EXTENSION_CATEGORY.ASK_USER_QUESTION,
+            specialRender: false,
+            content: {
+              selectedOptions: [],
+              customInput: "1. 角色：团队\n2. 风格：瓷白\n3. 导出：支持",
+              answers: [
+                { question: "角色", selectedOptions: ["团队"], customInput: null },
+                { question: "风格", selectedOptions: ["瓷白"], customInput: null },
+                { question: "导出", selectedOptions: ["支持"], customInput: null },
+              ],
+            },
+          },
+        }),
+      ]).items,
+    )[0]!;
+    expect(perItemDone.derived.hasAskUserAnswer).toBe(true);
+    expect(perItemDone.derived.askUserAnswers).toHaveLength(3);
+    expect(perItemDone.attention.awaitingUserInput).toBe(false);
+    expect(isProtectedTool(perItemDone)).toBe(false);
+
+    // 整卡全局自由补充完成
+    const globalDone = allTools(
+      project([
+        awaiting,
+        tool(2, "multi-ask", ToolCallStatusEnum.ApprovalResponded, {
+          extension: {
+            category: TOOL_EXTENSION_CATEGORY.ASK_USER_QUESTION,
+            specialRender: false,
+            content: {
+              selectedOptions: [],
+              customInput: "全部按推荐方案直接推进",
+            },
+          },
+        }),
+      ]).items,
+    )[0]!;
+    expect(globalDone.derived.hasAskUserAnswer).toBe(true);
+    expect(globalDone.attention.awaitingUserInput).toBe(false);
+    expect(isProtectedTool(globalDone)).toBe(false);
+  });
+
   it("未决的提问或计划审批在工具状态为Interrupted时仍受保护", () => {
     const awaiting = AiChatAwaitingInputBriefEventFromJSON({
       type: AiChatEventTypeEnum.ToolExecutionAwaitingUserInput,

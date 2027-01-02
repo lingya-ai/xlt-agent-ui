@@ -6,6 +6,7 @@ import {
   WorkspacePageKind,
   type WorkspaceFilePreviewInput,
   type WorkspacePage,
+  type WorkspacePlanPreviewInput,
   type WorkspaceTabsState,
 } from "./workspace-tabs-state";
 
@@ -31,6 +32,15 @@ export const workspaceFilePreviewInputSchema = z.object({
   mimeType: z.string().max(255).optional(),
   relativePath: z.string().max(4096).optional(),
 }) satisfies z.ZodType<WorkspaceFilePreviewInput>;
+
+export const workspacePlanPreviewInputSchema = z.object({
+  messageId: z.string().min(1).max(128),
+  previewFileId: z.number().int().positive(),
+  conversationId: z.string().min(1).max(128).optional(),
+  title: z.string().max(512).optional(),
+  version: z.number().int().positive().optional(),
+  totalVersions: z.number().int().positive().optional(),
+}) satisfies z.ZodType<WorkspacePlanPreviewInput>;
 
 const workspacePageSnapshotSchema = z.discriminatedUnion("kind", [
   z.object({
@@ -74,6 +84,11 @@ const workspacePageSnapshotSchema = z.discriminatedUnion("kind", [
     key: z.string().max(256),
     kind: z.literal(WorkspacePageKind.CollaborationDetail),
     agentId: z.string().min(1).max(128),
+  }),
+  z.object({
+    key: z.string().max(256),
+    kind: z.literal(WorkspacePageKind.PlanPreview),
+    plan: workspacePlanPreviewInputSchema,
   }),
 ]);
 
@@ -274,6 +289,12 @@ function normalizeWorkspacePage(page: WorkspacePage): WorkspacePage {
         key: `collaboration:${page.agentId}`,
         kind: page.kind,
         agentId: page.agentId,
+      };
+    case WorkspacePageKind.PlanPreview:
+      return {
+        key: `plan:${page.plan.messageId}:${page.plan.previewFileId}`,
+        kind: page.kind,
+        plan: { ...page.plan },
       };
   }
 }

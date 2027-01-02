@@ -30,6 +30,7 @@ import {
   AT_BOTTOM_EPSILON,
   AT_BOTTOM_LEAVE_EPSILON,
   AT_BOTTOM_SETTLE_MS,
+  DISTURB_FREE_VIEWPORT_MULTIPLIER,
   ESTIMATED_MESSAGE_HEIGHT,
   LIST_REVEAL_MIN_FRAMES,
   LIST_REVEAL_TIMEOUT_MS,
@@ -45,10 +46,88 @@ import {
   SETTLE_MAX_FRAMES,
   SETTLE_QUIET_MS,
   SETTLE_STABLE_FRAMES,
+  TOUCH_SCROLL_THRESHOLD_PX,
   USER_GESTURE_WINDOW_MS,
 } from "./message-scroll-constants";
+import type { TailReplyAnchor } from "./use-final-reply-reveal";
 
-type AutoScrollMode = "last-start" | "bottom" | "free";
+enum AutoScrollMode {
+  LastStart = "last-start",
+  ReplyStart = "reply-start",
+  Bottom = "bottom",
+  Free = "free",
+}
+
+const SCROLL_NAVIGATION_KEYS = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+  " ",
+]);
+
+/** 判断键盘事件目标是否为交互控件，避免在输入框或按钮内按方向键/空格误触发滚动退出。 */
+function isInteractiveKeyTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tagName = target.tagName;
+  if (
+    tagName === "INPUT" ||
+    tagName === "TEXTAREA" ||
+    tagName === "SELECT" ||
+    tagName === "BUTTON"
+  ) {
+    return true;
+  }
+  return target.isContentEditable;
+}
+
+/** 按 dataset 属性精确查找已挂载的虚拟行，避免使用 jsdom 不兼容的 `CSS.escape`。 */
+function findRowElement(
+  list: HTMLElement | null,
+  messageId: string,
+): HTMLElement | undefined {
+  if (!list) return undefined;
+  return Array.from(list.children).find(
+    (node): node is HTMLElement =>
+      node instanceof HTMLElement && node.dataset.messageId === messageId,
+  );
+}
+
+/** 按消息 ID 与段键精确查找最后消息置顶锚点 DOM 元素。 */
+function findReplyAnchorElement(
+  list: HTMLElement | null,
+  anchor: TailReplyAnchor,
+): HTMLElement | undefined {
+  const row = findRowElement(list, anchor.messageId);
+  if (!row) return undefined;
+  const candidates = row.querySelectorAll<HTMLElement>(
+    "[data-chat-reply-anchor]",
+  );
+  for (const candidate of Array.from(candidates)) {
+    if (candidate.dataset.chatReplyAnchor === anchor.segmentKey) {
+      return candidate;
+    }
+  }
+  return undefined;
+}
+
+/** 读取滚动内容容器（`[data-chat-scroll]`）的上下内边距。 */
+function getScrollContentPaddings(element: HTMLElement): {
+  topPadding: number;
+  bottomPadding: number;
+} {
+  const scrollContent = element.firstElementChild;
+  if (!(scrollContent instanceof HTMLElement)) {
+    return { topPadding: 0, bottomPadding: 0 };
+  }
+  const style = window.getComputedStyle(scrollContent);
+  return {
+    topPadding: Number.parseFloat(style.paddingTop) || 0,
+    bottomPadding: Number.parseFloat(style.paddingBottom) || 0,
+  };
+}
 
 const MESSAGE_GAP = 32;
 const MESSAGE_OVERSCAN = 3;
@@ -96,6 +175,14 @@ interface VirtualizedMessageListProps {
   conversationRole?: ConversationExecutionContext;
   /** 外部请求滚到指定消息（如底部待审批贴片定位计划卡片）。 */
   scrollToMessageRequest?: { messageId: string; nonce: number } | null;
+  /** 本轮实时对话出现的最后消息锚点（按 messageId + segmentKey 精确置顶）。 */
+  tailReplyAnchor?: TailReplyAnchor | null;
+  /** 单调逻辑会话代次（真实切会话或清空时递增，用于归零跑道与未读提示）。 */
+  sessionGeneration?: number;
+  /** 用户主动点击消息内折叠开合的递增代次，用于礼让滚动写入权。 */
+  userDisclosureEpoch?: number;
+  /** 用户显式点击回到底部时触发（用于快进未完成的渐进揭示）。 */
+  onScrollToBottomClick?: () => void;
   renderItem: (item: ChatItem) => ReactNode;
 }
 
@@ -140,11 +227,16 @@ export function VirtualizedMessageList({
   showMessageNavigator,
   conversationRole,
   scrollToMessageRequest,
+  tailReplyAnchor = null,
+  sessionGeneration = 0,
+  userDisclosureEpoch = 0,
+  onScrollToBottomClick,
   renderItem,
 }: VirtualizedMessageListProps) {
   const t = useAgentMessages("agents-chat-message");
   const scrollViewportRef = useRef<HTMLDivElement>(null);
   const messageListRef = useRef<HTMLDivElement>(null);
+  const runwayRef = useRef<HTMLDivElement>(null);
   const initialScrollCompletedRef = useRef(false);
   const secondNavigationFrameRef = useRef<number | undefined>(undefined);
   const scrollFrameRef = useRef<number | undefined>(undefined);
@@ -169,12 +261,38 @@ export function VirtualizedMessageList({
   const pinGenerationRef = useRef(0);
   /**
    * 当前自动定位模式：
-   * - `last-start`（默认）：停在最后一条消息开始位置（`min(lastStart, maxOffset)`），
-   *   短消息完整可见，长消息停在开头供用户从头阅读，不再拉到底部；
+   * - `last-start`（默认）：停在最后一条消息开始位置（`min(lastStart, maxOffset)`）；
+   * - `reply-start`：本轮实时出现最后消息时，精确对齐至最后消息顶部（`data-chat-reply-anchor`），
+   *   超出一屏后不再向下滚动；
    * - `bottom`：用户显式点击「回到底部」后的贴底态；
-   * - `free`：用户主动滚动或点击导航后的自由浏览态。
+   * - `free`：用户主动滚动、折叠展开或点击导航后的自由浏览态。
    */
-  const pinModeRef = useRef<AutoScrollMode>("last-start");
+  const pinModeRef = useRef<AutoScrollMode>(AutoScrollMode.LastStart);
+  /** 当前 `reply-start` 自动对齐指向的锚点。 */
+  const pinnedReplyAnchorRef = useRef<TailReplyAnchor | null>(null);
+  /**
+   * 维持底部阅读跑道的正交锚点。
+   *
+   * 与 `pinModeRef` 解耦：用户上滚切入 `free` 仅交出 `scrollTop` 自动写入权，
+   * 跑道不瞬间清零塌陷，避免 `maxScrollOffset` 骤减夹断视口；仅在会话换代、
+   * 新回合启动或内容自身超出一屏时归零。
+   */
+  const activeRunwayAnchorRef = useRef<TailReplyAnchor | null>(null);
+  /**
+   * 是否允许在极端超一屏中间图表场景下越过本轮用户消息顶边直达回复顶边：
+   * - `false`（默认，所有自动定位）：严格锁死上限在本轮行首（用户消息顶边），绝不将用户消息顶出视口；
+   * - `true`（仅用户显式点击未读圆点跳转，且本轮中间内容超一屏装不下回复开头时）：直达回复顶边。
+   */
+  const allowScrollPastTurnTopRef = useRef(false);
+  const tailReplyAnchorRef = useRef<TailReplyAnchor | null>(tailReplyAnchor);
+  tailReplyAnchorRef.current = tailReplyAnchor;
+  /** 本会话代次已处理过的最后消息锚点集合，保证同一 anchorKey 严格 at-most-once。 */
+  const anchoredReplyKeysRef = useRef<Set<string>>(new Set());
+  const prevSessionGenerationRef = useRef(sessionGeneration);
+  const prevDisclosureEpochRef = useRef(userDisclosureEpoch);
+  const touchStartYRef = useRef<number | null>(null);
+  const hasUnreadFinalReplyRef = useRef(false);
+  const [hasUnreadFinalReply, setHasUnreadFinalReply] = useState(false);
   const lastItemIdRef = useRef<string | undefined>(
     items[items.length - 1]?.id,
   );
@@ -240,16 +358,120 @@ export function VirtualizedMessageList({
     return () => window.clearTimeout(timer);
   }, [revealList]);
 
+  const setUnreadFinalReply = useCallback((next: boolean) => {
+    if (hasUnreadFinalReplyRef.current === next) return;
+    hasUnreadFinalReplyRef.current = next;
+    setHasUnreadFinalReply(next);
+  }, []);
+
   /**
-   * 按 DOM 距离计算是否在底部。
+   * 同步更新 `[data-chat-scroll-runway]` 尾部阅读跑道高度，并返回当前回合的置顶偏移。
    *
-   * 两层过滤，都是为了流式输出时不抖：
-   * 1. 滞回阈值：贴底后要超过 {@link AT_BOTTOM_LEAVE_EPSILON} 才算离开，
-   *    已离开时回到 {@link AT_BOTTOM_EPSILON} 以内才算贴底；
-   * 2. 稳定时长：目标状态要连续保持 {@link AT_BOTTOM_SETTLE_MS} 才提交。
-   *
-   * 否则虚拟器的 `followOnAppend` 每次把位置拉回底部、下一帧内容又长高，
-   * 「回到底部」按钮会逐帧显隐。
+   * 默认锚定本轮行首 $T_{\text{turn}}$（`[data-message-id]` 顶边，即用户消息顶边），
+   * 确保对话完成自动滚动时始终完整展示本轮用户消息 + 紧随其下的助手回复开头，绝不把用户消息顶出视口顶部；
+   * 仅当用户显式点击未读圆点且中间富结果超一屏装不下回复开头时，才允许直达 $T_{\text{reply}}$。
+   */
+  const syncActiveRunway = useCallback(
+    (element: HTMLElement): number | null => {
+      const runway = runwayRef.current;
+      const anchor = activeRunwayAnchorRef.current;
+      if (!anchor) {
+        if (runway && runway.style.height !== "0px" && runway.style.height !== "") {
+          runway.style.height = "0px";
+        }
+        return null;
+      }
+
+      const list = messageListRef.current;
+      const rowEl = findRowElement(list, anchor.messageId);
+      const anchorEl = findReplyAnchorElement(list, anchor);
+      if (!rowEl || !anchorEl || !list) {
+        return null;
+      }
+
+      const viewportRect = element.getBoundingClientRect();
+      const rowRect = rowEl.getBoundingClientRect();
+      const anchorRect = anchorEl.getBoundingClientRect();
+      const listRect = list.getBoundingClientRect();
+      const { topPadding, bottomPadding } = getScrollContentPaddings(element);
+
+      if (
+        viewportRect.height > 0 &&
+        rowRect.height > 0 &&
+        anchorRect.height > 0
+      ) {
+        const turnStartOffset = Math.max(
+          0,
+          element.scrollTop + (rowRect.top - viewportRect.top) - topPadding,
+        );
+        const replyStartOffset = Math.max(
+          turnStartOffset,
+          element.scrollTop + (anchorRect.top - viewportRect.top) - topPadding,
+        );
+        const prefixExceedsViewport =
+          replyStartOffset - turnStartOffset >=
+          Math.max(80, element.clientHeight - 80);
+        const pinOffset =
+          allowScrollPastTurnTopRef.current && prefixExceedsViewport
+            ? replyStartOffset
+            : turnStartOffset;
+
+        const layoutBase =
+          element.scrollTop + (listRect.bottom - viewportRect.top) + bottomPadding;
+        const requiredRunway = Math.max(
+          0,
+          Math.ceil(pinOffset + element.clientHeight - layoutBase),
+        );
+        if (runway) {
+          const nextHeight = `${requiredRunway}px`;
+          if (runway.style.height !== nextHeight) {
+            runway.style.height = nextHeight;
+          }
+        }
+        return pinOffset;
+      }
+
+      // jsdom 无真实 DOM rect 时的兜底：按虚拟项行首偏移计算，确保单测跑道与本轮起点对齐
+      const targetIndex = itemsRef.current.findIndex(
+        (item) => item.id === anchor.messageId,
+      );
+      const targetVirtual =
+        targetIndex >= 0
+          ? virtualItemsRef.current.find((entry) => entry.index === targetIndex)
+          : undefined;
+      if (!targetVirtual || !Number.isFinite(targetVirtual.start)) {
+        return null;
+      }
+      const turnStartOffset = toFinitePixels(targetVirtual.start);
+      const currentRunway = runway
+        ? Number.parseFloat(runway.style.height) || 0
+        : 0;
+      const layoutBase = Math.max(0, element.scrollHeight - currentRunway);
+      const requiredRunway = Math.max(
+        0,
+        Math.ceil(turnStartOffset + element.clientHeight - layoutBase),
+      );
+      if (runway) {
+        const nextHeight = `${requiredRunway}px`;
+        if (runway.style.height !== nextHeight) {
+          runway.style.height = nextHeight;
+        }
+      }
+      return turnStartOffset;
+    },
+    [],
+  );
+
+  const clearRunway = useCallback(() => {
+    activeRunwayAnchorRef.current = null;
+    allowScrollPastTurnTopRef.current = false;
+    if (runwayRef.current) {
+      runwayRef.current.style.height = "0px";
+    }
+  }, []);
+
+  /**
+   * 按 DOM 距离计算是否在底部；同时在用户手动滚入未读最后消息可见区域时自动清除未读圆点。
    */
   const syncAtBottom = useCallback(() => {
     const viewport = scrollViewportRef.current;
@@ -261,6 +483,34 @@ export function VirtualizedMessageList({
     const next = current
       ? distance <= AT_BOTTOM_LEAVE_EPSILON
       : distance <= AT_BOTTOM_EPSILON;
+
+    if (hasUnreadFinalReplyRef.current) {
+      if (distance <= AT_BOTTOM_EPSILON) {
+        setUnreadFinalReply(false);
+      } else if (tailReplyAnchorRef.current) {
+        const anchorEl =
+          findReplyAnchorElement(
+            messageListRef.current,
+            tailReplyAnchorRef.current,
+          ) ??
+          findRowElement(
+            messageListRef.current,
+            tailReplyAnchorRef.current.messageId,
+          );
+        if (anchorEl) {
+          const viewportRect = viewport.getBoundingClientRect();
+          const anchorRect = anchorEl.getBoundingClientRect();
+          if (
+            viewportRect.height > 0 &&
+            anchorRect.height > 0 &&
+            anchorRect.top < viewportRect.bottom &&
+            anchorRect.bottom > viewportRect.top
+          ) {
+            setUnreadFinalReply(false);
+          }
+        }
+      }
+    }
 
     if (next === current) {
       // 目标回退：丢掉待提交的切换，避免按钮晚一拍才消失
@@ -287,7 +537,7 @@ export function VirtualizedMessageList({
       atBottomRef.current = next;
       setIsAtBottom(next);
     }, AT_BOTTOM_SETTLE_MS);
-  }, []);
+  }, [setUnreadFinalReply]);
 
   const virtualizer = useVirtualizer({
     count: items.length,
@@ -398,17 +648,88 @@ export function VirtualizedMessageList({
   /**
    * 计算当前自动定位模式的目标滚动偏移：
    * - `bottom`：容器真实最大偏移 `maxOffset`；
+   * - `reply-start`：先同步跑道高度，再对齐到目标最后消息锚点 `[data-chat-reply-anchor]` 顶边；
+   *   目标行已挂载但锚点暂未渲染时保持当前位置，严禁回退到外层用户气泡顶边；
    * - `last-start`：`min(lastStart, maxOffset)`，短消息自然完整贴底、长消息停在开头；
-   *   若末条消息尚未挂载进入虚拟窗口则返回 `null`，由调用方先通过 `scrollToIndex` 挂载。
+   *   若目标消息尚未挂载进入虚拟窗口则返回 `null`，由调用方先通过 `scrollToIndex` 挂载。
    */
   const getPinnedTargetOffset = useCallback(
     (element: HTMLElement): number | null => {
       const mode = pinModeRef.current;
-      if (mode === "free") return null;
+      if (mode === AutoScrollMode.Free) return null;
+
+      if (mode === AutoScrollMode.Bottom) return getMaxScrollOffset(element);
+
+      if (mode === AutoScrollMode.ReplyStart) {
+        const anchor = pinnedReplyAnchorRef.current;
+        if (!anchor) return null;
+        if (anchor.pinStrategy === "card-visible") {
+          const rowEl = findRowElement(
+            messageListRef.current,
+            anchor.messageId,
+          );
+          const anchorEl = findReplyAnchorElement(
+            messageListRef.current,
+            anchor,
+          );
+          if (rowEl && anchorEl) {
+            const viewportRect = element.getBoundingClientRect();
+            const rowRect = rowEl.getBoundingClientRect();
+            const anchorRect = anchorEl.getBoundingClientRect();
+            if (
+              viewportRect.height > 0 &&
+              rowRect.height > 0 &&
+              anchorRect.height > 0
+            ) {
+              // 待办卡片已完整处于当前视口内时不移动滚动条，同时保留上方用户消息与上下文。
+              if (
+                anchorRect.top >= viewportRect.top &&
+                anchorRect.bottom <= viewportRect.bottom
+              ) {
+                return element.scrollTop;
+              }
+              const { topPadding } = getScrollContentPaddings(element);
+              const turnStartOffset = Math.max(
+                0,
+                element.scrollTop + (rowRect.top - viewportRect.top) - topPadding,
+              );
+              // 自动定位严禁越过本轮行首 turnStartOffset 把用户消息顶出视口顶边
+              return Math.min(turnStartOffset, getMaxScrollOffset(element));
+            }
+            const targetIndex = itemsRef.current.findIndex(
+              (item) => item.id === anchor.messageId,
+            );
+            const targetVirtual =
+              targetIndex >= 0
+                ? virtualItemsRef.current.find(
+                    (entry) => entry.index === targetIndex,
+                  )
+                : undefined;
+            if (targetVirtual && Number.isFinite(targetVirtual.start)) {
+              return Math.min(
+                toFinitePixels(targetVirtual.start),
+                getMaxScrollOffset(element),
+              );
+            }
+            return getMaxScrollOffset(element);
+          }
+          if (rowEl) {
+            return element.scrollTop;
+          }
+          return null;
+        }
+        const syncedOffset = syncActiveRunway(element);
+        if (syncedOffset !== null) {
+          return Math.min(syncedOffset, getMaxScrollOffset(element));
+        }
+        // 目标行已挂载但锚点暂未就绪时保持当前偏移，绝不反向拉回用户气泡顶部。
+        if (findRowElement(messageListRef.current, anchor.messageId)) {
+          return element.scrollTop;
+        }
+        return null;
+      }
 
       const maxOffset = getMaxScrollOffset(element);
-      if (mode === "bottom") return maxOffset;
-
       const currentItems = itemsRef.current;
       const lastIndex = currentItems.length - 1;
       const lastItem = lastIndex >= 0 ? currentItems[lastIndex] : undefined;
@@ -416,25 +737,12 @@ export function VirtualizedMessageList({
 
       // 优先读取真实 DOM 几何：自动包含顶部 padding 与「加载更早消息」占位高度，
       // 扣除容器顶内边距使消息顶部保持自然的阅读呼吸边距。
-      const list = messageListRef.current;
-      const row = list
-        ? Array.from(list.children).find(
-            (node): node is HTMLElement =>
-              node instanceof HTMLElement &&
-              node.dataset.messageId === lastItem.id,
-          )
-        : undefined;
+      const row = findRowElement(messageListRef.current, lastItem.id);
       if (row) {
         const viewportRect = element.getBoundingClientRect();
         const rowRect = row.getBoundingClientRect();
         if (viewportRect.height > 0 && rowRect.height > 0) {
-          const scrollContent = element.firstElementChild;
-          const topPadding =
-            scrollContent instanceof HTMLElement
-              ? Number.parseFloat(
-                  window.getComputedStyle(scrollContent).paddingTop,
-                ) || 0
-              : 0;
+          const { topPadding } = getScrollContentPaddings(element);
           const domStart = Math.max(
             0,
             element.scrollTop + (rowRect.top - viewportRect.top) - topPadding,
@@ -451,28 +759,22 @@ export function VirtualizedMessageList({
       }
       return Math.min(toFinitePixels(lastVirtual.start), maxOffset);
     },
-    [],
+    [syncActiveRunway],
   );
 
   /**
-   * 精确对齐到当前自动定位目标（最后一条消息起点，或用户显式点击后的最底端）。
-   *
-   * 两条约束决定了实现方式：
-   * 1. `virtualizer.scrollToEnd()` 用内部缓存的 `scrollRect.height` 计算目标偏移，
-   *    视口高度刚变化（composer 长高、首帧尚未测量）时该缓存是旧值，会写到旧位置；
-   * 2. 直接改 DOM 而不通知虚拟器，会让它的内部 `scrollOffset` 落后，下一次测量补偿
-   *    又用旧值把位置写回去。
+   * 精确对齐到当前自动定位目标（最后一条消息起点、最后回复锚点顶边或最底端）。
    */
   const alignToPinTarget = useCallback(
     (options?: { force?: boolean }) => {
       const viewport = scrollViewportRef.current;
-      if (!viewport || pinModeRef.current === "free") return;
+      if (!viewport || pinModeRef.current === AutoScrollMode.Free) return;
 
-      // 单飞：自动定位有初始挂载、新消息追加、回底按钮、ResizeObserver settle、
+      // 单飞：自动定位有初始挂载、新消息追加、最后消息锚点、回底按钮、ResizeObserver settle、
       // 滚动看门狗多个入口，并发进来会互相改写 scrollTop，同一时刻只允许一条收敛链。
       if (pinLockRef.current && !options?.force) return;
 
-      // 抢占式调用（用户点「回到底部」或新消息追加）递增代号，旧链的后续帧与释放动作全部失效。
+      // 抢占式调用（用户点回底、新消息追加或最后消息出现）递增代号，旧链的后续帧全部失效。
       pinGenerationRef.current += 1;
       const generation = pinGenerationRef.current;
       pinLockRef.current = true;
@@ -493,14 +795,31 @@ export function VirtualizedMessageList({
       // rAF 在隐藏标签页会停摆，收敛链可能永远拿不到下一帧，用硬超时释放锁。
       pinLockTimerRef.current = window.setTimeout(finish, PIN_LOCK_TIMEOUT_MS);
 
+      const resolveMountTargetIndex = (): number => {
+        if (
+          pinModeRef.current === AutoScrollMode.ReplyStart &&
+          pinnedReplyAnchorRef.current
+        ) {
+          return itemsRef.current.findIndex(
+            (item) => item.id === pinnedReplyAnchorRef.current?.messageId,
+          );
+        }
+        return itemsRef.current.length - 1;
+      };
+
+      const maxRetries =
+        pinModeRef.current === AutoScrollMode.ReplyStart
+          ? NAVIGATE_RETRY_LIMIT
+          : PIN_RETRY_FRAMES;
+
       const alignOnce = (): boolean => {
         const element = scrollViewportRef.current;
-        if (!element || pinModeRef.current === "free") return true;
+        if (!element || pinModeRef.current === AutoScrollMode.Free) return true;
         const target = getPinnedTargetOffset(element);
         if (target === null) {
-          const lastIndex = itemsRef.current.length - 1;
-          if (lastIndex < 0) return true;
-          virtualizer.scrollToIndex(lastIndex, {
+          const targetIndex = resolveMountTargetIndex();
+          if (targetIndex < 0) return true;
+          virtualizer.scrollToIndex(targetIndex, {
             align: "start",
             behavior: "auto",
           });
@@ -516,16 +835,15 @@ export function VirtualizedMessageList({
         return;
       }
 
-      // 行高可能在随后几帧继续回流（字体、图片、文本重排），单次对齐会被顶开，
-      // 这里在有限帧内收敛，一旦落定立即停止。
+      // 行高可能在随后几帧继续回流或跨虚拟窗口挂载，在有限帧内收敛，一旦落定立即停止。
       let attempts = 0;
       const converge = () => {
         if (generation !== pinGenerationRef.current) return;
         const element = scrollViewportRef.current;
         if (
           !element ||
-          pinModeRef.current === "free" ||
-          attempts >= PIN_RETRY_FRAMES
+          pinModeRef.current === AutoScrollMode.Free ||
+          attempts >= maxRetries
         ) {
           finish();
           return;
@@ -542,6 +860,38 @@ export function VirtualizedMessageList({
     [getPinnedTargetOffset, virtualizer, writeScrollOffset],
   );
 
+  // 虚拟器更新 listHeight 的同一提交帧同步更新跑道高度，消除与 ResizeObserver 的 1 帧相位差抖动。
+  useLayoutEffect(() => {
+    const viewport = scrollViewportRef.current;
+    if (!viewport || activeRunwayAnchorRef.current === null) return;
+    syncActiveRunway(viewport);
+  }, [listHeight, syncActiveRunway]);
+
+  // 真实会话代次切换时（不含新草稿转正），同步归零跑道、清除未读圆点与锚点记录。
+  useLayoutEffect(() => {
+    if (sessionGeneration === prevSessionGenerationRef.current) return;
+    prevSessionGenerationRef.current = sessionGeneration;
+    clearRunway();
+    pinnedReplyAnchorRef.current = null;
+    anchoredReplyKeysRef.current.clear();
+    setUnreadFinalReply(false);
+    pinModeRef.current = AutoScrollMode.LastStart;
+    initialScrollCompletedRef.current = false;
+  }, [clearRunway, sessionGeneration, setUnreadFinalReply]);
+
+  // 处于 `reply-start` 时用户手动展开/收起折叠块：礼让滚动写入权切入 `free`，保留跑道不塌陷。
+  useLayoutEffect(() => {
+    if (userDisclosureEpoch === prevDisclosureEpochRef.current) return;
+    prevDisclosureEpochRef.current = userDisclosureEpoch;
+    if (pinModeRef.current === AutoScrollMode.ReplyStart) {
+      pinModeRef.current = AutoScrollMode.Free;
+      if (correctionTimerRef.current !== undefined) {
+        window.clearTimeout(correctionTimerRef.current);
+        correctionTimerRef.current = undefined;
+      }
+    }
+  }, [userDisclosureEpoch]);
+
   useLayoutEffect(() => {
     const previousLastId = lastItemIdRef.current;
     const lastItem = items[items.length - 1];
@@ -552,41 +902,146 @@ export function VirtualizedMessageList({
       dismissedUnloadedIdsRef.current.clear();
       pendingResumeDeltaRef.current = 0;
       lastItemIdRef.current = undefined;
+      clearRunway();
+      pinnedReplyAnchorRef.current = null;
+      anchoredReplyKeysRef.current.clear();
+      setUnreadFinalReply(false);
       setActiveScrollGate(null);
       return;
     }
 
     lastItemIdRef.current = nextLastId;
 
-    // 末尾追加新消息（前插历史不会改变末尾 ID）：将新消息定位到视口顶部（不跟到底部）。
-    // 若用户正在更早的历史消息中自由浏览且新消息非执行中状态，则不打断当前阅读位置。
+    // 末尾追加新消息（前插历史不会改变末尾 ID）：清除上一轮跑道并定位到新消息开头。
     if (
       initialScrollCompletedRef.current &&
       nextLastId !== undefined &&
       previousLastId !== undefined &&
       nextLastId !== previousLastId &&
-      (pinModeRef.current !== "free" ||
+      (pinModeRef.current !== AutoScrollMode.Free ||
         atBottomRef.current ||
         lastItem?.loading === true)
     ) {
-      pinModeRef.current = "last-start";
+      clearRunway();
+      pinnedReplyAnchorRef.current = null;
+      setUnreadFinalReply(false);
+      pinModeRef.current = AutoScrollMode.LastStart;
       alignToPinTarget({ force: true });
     }
-  }, [alignToPinTarget, items, setActiveScrollGate]);
+  }, [alignToPinTarget, clearRunway, items, setActiveScrollGate, setUnreadFinalReply]);
+
+  // 本轮实时对话出现最后消息锚点时：近距离/跟随态置顶并同步撑开跑道，远距离深翻历史免打扰并点亮未读圆点。
+  useLayoutEffect(() => {
+    if (!tailReplyAnchor) {
+      // 新一轮回合启动（含挂尾排队消息原位转正为 PENDING）时，释放上一轮跑道并移交定位。
+      if (isExecutingRef.current && activeRunwayAnchorRef.current !== null) {
+        clearRunway();
+        pinnedReplyAnchorRef.current = null;
+        setUnreadFinalReply(false);
+        if (pinModeRef.current === AutoScrollMode.ReplyStart) {
+          pinModeRef.current = AutoScrollMode.LastStart;
+          alignToPinTarget({ force: true });
+        }
+      }
+      return;
+    }
+
+    if (anchoredReplyKeysRef.current.has(tailReplyAnchor.anchorKey)) {
+      return;
+    }
+    anchoredReplyKeysRef.current.add(tailReplyAnchor.anchorKey);
+
+    const viewport = scrollViewportRef.current;
+    if (!viewport) return;
+
+    const withinActiveGesture =
+      pinModeRef.current === AutoScrollMode.Free &&
+      performance.now() - lastUserGestureAtRef.current < USER_GESTURE_WINDOW_MS;
+
+    const isFollowing = pinModeRef.current !== AutoScrollMode.Free;
+    const distanceFromBottom =
+      viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
+    const withinDisturbFreeDistance =
+      viewport.clientHeight > 0 &&
+      distanceFromBottom <=
+        viewport.clientHeight * DISTURB_FREE_VIEWPORT_MULTIPLIER;
+
+    let targetRowVisible = false;
+    const targetRow = findRowElement(
+      messageListRef.current,
+      tailReplyAnchor.messageId,
+    );
+    if (targetRow) {
+      const viewportRect = viewport.getBoundingClientRect();
+      const rowRect = targetRow.getBoundingClientRect();
+      targetRowVisible =
+        viewportRect.height > 0 &&
+        rowRect.height > 0 &&
+        rowRect.bottom > viewportRect.top &&
+        rowRect.top < viewportRect.bottom;
+    }
+
+    const shouldAutoPin =
+      !withinActiveGesture &&
+      (isFollowing || targetRowVisible || withinDisturbFreeDistance);
+
+    const isCardVisibleOnly = tailReplyAnchor.pinStrategy === "card-visible";
+
+    if (!shouldAutoPin) {
+      // 仅已完成的最终回复点亮回底按钮未读圆点；执行期待办卡片已由底部贴片独立承载定位入口。
+      if (!isCardVisibleOnly) {
+        setUnreadFinalReply(true);
+      }
+      return;
+    }
+
+    setUnreadFinalReply(false);
+    allowScrollPastTurnTopRef.current = false;
+    pinModeRef.current = AutoScrollMode.ReplyStart;
+    pinnedReplyAnchorRef.current = tailReplyAnchor;
+    if (isCardVisibleOnly) {
+      clearRunway();
+    } else {
+      activeRunwayAnchorRef.current = tailReplyAnchor;
+    }
+    alignToPinTarget({ force: true });
+
+    // 极端场景：本轮中间包含超一屏大图表，锚定用户消息顶边后最终回复仍完全落在视口底边外时，点亮未读圆点提示下方有完成回复。
+    if (!isCardVisibleOnly && targetRow) {
+      const anchorEl = findReplyAnchorElement(
+        messageListRef.current,
+        tailReplyAnchor,
+      );
+      if (anchorEl) {
+        const vpRect = viewport.getBoundingClientRect();
+        const rowRect = targetRow.getBoundingClientRect();
+        const anchorRect = anchorEl.getBoundingClientRect();
+        const { topPadding } = getScrollContentPaddings(viewport);
+        if (
+          vpRect.height > 0 &&
+          rowRect.height > 0 &&
+          anchorRect.height > 0 &&
+          anchorRect.top - rowRect.top + topPadding >= viewport.clientHeight
+        ) {
+          setUnreadFinalReply(true);
+        }
+      }
+    }
+  }, [alignToPinTarget, clearRunway, setUnreadFinalReply, tailReplyAnchor]);
 
   useLayoutEffect(() => {
     isExecutingRef.current = isExecuting;
     // 流式刚结束时按当前定位模式收口一次：
-    // - `last-start` 且消息超过一屏时，当前已停在消息开头，alignOnce 会跳过写入；
+    // - `reply-start` / `last-start` 且消息超过一屏时，当前已停在锚点开头，alignOnce 会跳过写入；
     // - `last-start` 且消息不足一屏、或用户显式 `bottom` 时，补齐末尾测量差额。
-    if (!isExecuting && pinModeRef.current !== "free") {
+    if (!isExecuting && pinModeRef.current !== AutoScrollMode.Free) {
       alignToPinTarget();
     }
   }, [alignToPinTarget, isExecuting]);
 
   useLayoutEffect(() => {
     if (items.length === 0 || initialScrollCompletedRef.current) return;
-    pinModeRef.current = "last-start";
+    pinModeRef.current = AutoScrollMode.LastStart;
     alignToPinTarget();
     initialScrollCompletedRef.current = true;
     const viewport = scrollViewportRef.current;
@@ -608,7 +1063,7 @@ export function VirtualizedMessageList({
     const viewport = scrollViewportRef.current;
     if (!viewport) return;
     if (isExecutingRef.current) return;
-    if (pinModeRef.current === "free") return;
+    if (pinModeRef.current === AutoScrollMode.Free) return;
     if (
       performance.now() - lastUserGestureAtRef.current <
       USER_GESTURE_WINDOW_MS
@@ -650,13 +1105,16 @@ export function VirtualizedMessageList({
    * - 长消息 `last-start`：目标仍为 `lastStart`，保持消息开头不被推走。
    */
   const pinAfterViewportResize = useCallback(() => {
-    if (pinModeRef.current === "free") return;
     const element = scrollViewportRef.current;
     if (!element) return;
+    if (activeRunwayAnchorRef.current !== null) {
+      syncActiveRunway(element);
+    }
+    if (pinModeRef.current === AutoScrollMode.Free) return;
     const target = getPinnedTargetOffset(element);
     if (target === null || Math.abs(element.scrollTop - target) <= 1) return;
     writeScrollOffset(target);
-  }, [getPinnedTargetOffset, writeScrollOffset]);
+  }, [getPinnedTargetOffset, syncActiveRunway, writeScrollOffset]);
 
   // 滚轮事件拦截：触及未加载消息边界时先拦截超限滚动并展示对应方向加载态。
   useEffect(() => {
@@ -672,7 +1130,7 @@ export function VirtualizedMessageList({
       scrollDirectionRef.current = direction;
       userScrolledRef.current = true;
       lastUserGestureAtRef.current = performance.now();
-      pinModeRef.current = "free";
+      pinModeRef.current = AutoScrollMode.Free;
       if (isNavigatingRef.current) return;
 
       const activeGate = scrollGateRef.current;
@@ -734,7 +1192,7 @@ export function VirtualizedMessageList({
       // 500ms 节流窗口再纠正，会让列表先被压住半秒再弹回，看起来就是打字时上下抽搐；
       // 所以在同一次滚动事件内立即贴底，浏览器通常不会为中间位置合成一帧。
       if (
-        pinModeRef.current !== "free" &&
+        pinModeRef.current !== AutoScrollMode.Free &&
         !isExecutingRef.current &&
         performance.now() - lastUserGestureAtRef.current >
           USER_GESTURE_WINDOW_MS
@@ -750,7 +1208,7 @@ export function VirtualizedMessageList({
         lastScrollTopRef.current = element.scrollTop;
       } else if (
         isRevealedRef.current &&
-        pinModeRef.current === "free" &&
+        pinModeRef.current === AutoScrollMode.Free &&
         !isNavigatingRef.current
       ) {
         const delta = element.scrollTop - lastScrollTopRef.current;
@@ -829,8 +1287,8 @@ export function VirtualizedMessageList({
     writeScrollOffset,
   ]);
 
-  // 标记用户是否主动滚动过：首屏未交互前应始终贴底，
-  // 因为首次 scrollToEnd 可能落在「测量尚未收敛」的较小总高上，之后内容长高会留下缺口。
+  // 仅响应真实用户滚动手势（滚轮、触屏位移滑动、原生滚动条槽位点击、非控件导航键），
+  // 避免回合内点击计划审批、提问选项、折叠按钮或复制文本误触发 `free` 态。
   useEffect(() => {
     const viewport = scrollViewportRef.current;
     if (!viewport) return;
@@ -838,27 +1296,72 @@ export function VirtualizedMessageList({
     const markUserScroll = () => {
       userScrolledRef.current = true;
       lastUserGestureAtRef.current = performance.now();
-      // 用户主动滚动后放弃自动定位意图，滚动看门狗不再纠正位置。
-      pinModeRef.current = "free";
+      pinModeRef.current = AutoScrollMode.Free;
       if (correctionTimerRef.current !== undefined) {
         window.clearTimeout(correctionTimerRef.current);
         correctionTimerRef.current = undefined;
       }
     };
-    viewport.addEventListener("wheel", markUserScroll, { passive: true });
-    viewport.addEventListener("touchstart", markUserScroll, { passive: true });
-    viewport.addEventListener("pointerdown", markUserScroll);
-    viewport.addEventListener("keydown", markUserScroll);
+
+    const handleWheelGesture = (event: WheelEvent) => {
+      if (event.deltaY === 0) return;
+      markUserScroll();
+    };
+
+    const handleTouchStart = (event: TouchEvent) => {
+      touchStartYRef.current = event.touches[0]?.clientY ?? null;
+    };
+
+    const handleTouchMove = (event: TouchEvent) => {
+      const startY = touchStartYRef.current;
+      const currentY = event.touches[0]?.clientY;
+      if (startY === null || currentY === undefined) return;
+      if (Math.abs(currentY - startY) > TOUCH_SCROLL_THRESHOLD_PX) {
+        markUserScroll();
+      }
+    };
+
+    const handleTouchEnd = () => {
+      touchStartYRef.current = null;
+    };
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target !== viewport) return;
+      // 仅点击落在容器自身原生滚动条槽位内才判定为拖动滚动条。
+      const clickedScrollbar =
+        event.offsetX >= viewport.clientWidth ||
+        event.offsetY >= viewport.clientHeight;
+      if (clickedScrollbar) {
+        markUserScroll();
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!SCROLL_NAVIGATION_KEYS.has(event.key)) return;
+      if (isInteractiveKeyTarget(event.target)) return;
+      markUserScroll();
+    };
+
+    viewport.addEventListener("wheel", handleWheelGesture, { passive: true });
+    viewport.addEventListener("touchstart", handleTouchStart, { passive: true });
+    viewport.addEventListener("touchmove", handleTouchMove, { passive: true });
+    viewport.addEventListener("touchend", handleTouchEnd, { passive: true });
+    viewport.addEventListener("touchcancel", handleTouchEnd, { passive: true });
+    viewport.addEventListener("pointerdown", handlePointerDown);
+    viewport.addEventListener("keydown", handleKeyDown);
     return () => {
-      viewport.removeEventListener("wheel", markUserScroll);
-      viewport.removeEventListener("touchstart", markUserScroll);
-      viewport.removeEventListener("pointerdown", markUserScroll);
-      viewport.removeEventListener("keydown", markUserScroll);
+      viewport.removeEventListener("wheel", handleWheelGesture);
+      viewport.removeEventListener("touchstart", handleTouchStart);
+      viewport.removeEventListener("touchmove", handleTouchMove);
+      viewport.removeEventListener("touchend", handleTouchEnd);
+      viewport.removeEventListener("touchcancel", handleTouchEnd);
+      viewport.removeEventListener("pointerdown", handlePointerDown);
+      viewport.removeEventListener("keydown", handleKeyDown);
     };
   }, []);
 
   // 内容测量收敛、图片回流或 composer 出现都会改变视口高度/内容高度，
-  // 这些变化不一定会触发滚动事件，需要独立重算底部状态。
+  // 这些变化不一定会触发滚动事件，需要独立重算跑道与底部状态。
   useEffect(() => {
     const viewport = scrollViewportRef.current;
     const messageList = messageListRef.current;
@@ -867,7 +1370,7 @@ export function VirtualizedMessageList({
     }
 
     // 视口高度变化（输入框长高、窗口缩放）与内容高度变化要分开处理：
-    // 前者必须同帧贴底，后者仍走 settle，避免流式输出逐帧写滚动位置。
+    // 前者同帧重算跑道并贴齐，后者同帧补偿跑道并在流式/settle 时按模式处理。
     let lastViewportHeight = viewport.clientHeight;
     let settleTimer: number | undefined;
     const observer = new ResizeObserver((entries) => {
@@ -880,32 +1383,35 @@ export function VirtualizedMessageList({
 
       if (viewportHeightChanged) {
         pinAfterViewportResize();
-      } else if (isExecutingRef.current && pinModeRef.current !== "free") {
-        // 流式输出期间合并到单帧推进：
-        // - `last-start`：当新消息还不足一屏时平滑推进，一旦其顶部到达视口上沿即停止，绝不拉到底部；
-        // - `bottom`：仅在用户显式点击「回到底部」后继续跟底。
-        if (streamingAlignFrameRef.current === undefined) {
-          streamingAlignFrameRef.current = window.requestAnimationFrame(() => {
-            streamingAlignFrameRef.current = undefined;
-            const element = scrollViewportRef.current;
-            if (!element || pinModeRef.current === "free") return;
-            const target = getPinnedTargetOffset(element);
-            if (target === null) return;
-            if (element.scrollTop < target - 1) {
-              writeScrollOffset(target);
-            }
-          });
+      } else {
+        if (activeRunwayAnchorRef.current !== null) {
+          syncActiveRunway(viewport);
+        }
+        if (isExecutingRef.current && pinModeRef.current !== AutoScrollMode.Free) {
+          // 流式输出期间合并到单帧推进：
+          // - `last-start` / `reply-start`：不足一屏时平滑推进，超出一屏即停止，绝不拉到底部；
+          // - `bottom`：仅在用户显式点击「回到底部」后继续跟底。
+          if (streamingAlignFrameRef.current === undefined) {
+            streamingAlignFrameRef.current = window.requestAnimationFrame(() => {
+              streamingAlignFrameRef.current = undefined;
+              const element = scrollViewportRef.current;
+              if (!element || pinModeRef.current === AutoScrollMode.Free) return;
+              const target = getPinnedTargetOffset(element);
+              if (target === null) return;
+              if (element.scrollTop < target - 1) {
+                writeScrollOffset(target);
+              }
+            });
+          }
         }
       }
       syncAtBottom();
 
       // 尺寸停稳后按自动定位模式决定是否重新对齐：
-      // - 首屏、正在输入 → 保持锚定在最后一条消息起点（或显式贴底）；
-      // - 用户已滚动离开、或点了导航跳转 → 自由浏览，不动。
       if (settleTimer !== undefined) window.clearTimeout(settleTimer);
       settleTimer = window.setTimeout(() => {
         settleTimer = undefined;
-        if (pinModeRef.current === "free") return;
+        if (pinModeRef.current === AutoScrollMode.Free) return;
         if (isExecutingRef.current) return;
         // 已经在收敛的定位链会把位置写到位，这里再插一次只会和它互相改写。
         if (pinLockRef.current) return;
@@ -931,6 +1437,7 @@ export function VirtualizedMessageList({
     alignToPinTarget,
     getPinnedTargetOffset,
     pinAfterViewportResize,
+    syncActiveRunway,
     syncAtBottom,
     writeScrollOffset,
   ]);
@@ -961,7 +1468,7 @@ export function VirtualizedMessageList({
       const offset = viewport?.scrollTop ?? 0;
       const target = viewport ? getPinnedTargetOffset(viewport) : null;
       const alignedToTarget =
-        pinModeRef.current === "free" ||
+        pinModeRef.current === AutoScrollMode.Free ||
         (target !== null && Math.abs(offset - target) <= 2);
       const offsetStable = Math.abs(offset - previousOffset) <= 1;
       previousOffset = offset;
@@ -1000,7 +1507,11 @@ export function VirtualizedMessageList({
   // 向上分页加载期间启用顶部加载门禁，避免未加载占位全部到达前直接滚穿到顶部。
   useLayoutEffect(() => {
     const viewport = scrollViewportRef.current;
-    if (!viewport || !isRevealedRef.current || pinModeRef.current !== "free")
+    if (
+      !viewport ||
+      !isRevealedRef.current ||
+      pinModeRef.current !== AutoScrollMode.Free
+    )
       return;
 
     if (hasOlderMessages && isLoadingOlder) {
@@ -1206,13 +1717,33 @@ export function VirtualizedMessageList({
   );
 
   const handleScrollToBottom = useCallback(() => {
-    pinModeRef.current = "bottom";
+    // 清理可能激活的历史滚动门禁，防止 220ms 恢复定时器把跳转拉回旧锚点。
     pendingResumeDeltaRef.current = 0;
     pendingGateRestoreRef.current = null;
     setActiveScrollGate(null);
+
+    if (hasUnreadFinalReplyRef.current && tailReplyAnchorRef.current) {
+      setUnreadFinalReply(false);
+      // 用户显式点击未读提示按钮：常规回合落在本轮起点同时展示问答，若中间图表超一屏则直达回复顶边。
+      allowScrollPastTurnTopRef.current = true;
+      pinModeRef.current = AutoScrollMode.ReplyStart;
+      pinnedReplyAnchorRef.current = tailReplyAnchorRef.current;
+      activeRunwayAnchorRef.current = tailReplyAnchorRef.current;
+      alignToPinTarget({ force: true });
+      return;
+    }
+
+    setUnreadFinalReply(false);
+    onScrollToBottomClick?.();
+    pinModeRef.current = AutoScrollMode.Bottom;
     // 用户显式回底优先于正在进行的收敛链，强制抢占一次。
     alignToPinTarget({ force: true });
-  }, [alignToPinTarget, setActiveScrollGate]);
+  }, [
+    alignToPinTarget,
+    onScrollToBottomClick,
+    setActiveScrollGate,
+    setUnreadFinalReply,
+  ]);
 
   const handleNavigate = useCallback(
     (messageId: string, index: number) => {
@@ -1223,7 +1754,7 @@ export function VirtualizedMessageList({
       if (resolvedIndex < 0) return;
 
       // 用户显式跳到某条消息，放弃自动定位意图与当前滚动门禁，避免把跳转拉回原地。
-      pinModeRef.current = "free";
+      pinModeRef.current = AutoScrollMode.Free;
       pendingResumeDeltaRef.current = 0;
       pendingGateRestoreRef.current = null;
       setActiveScrollGate(null);
@@ -1355,6 +1886,14 @@ export function VirtualizedMessageList({
               );
             })}
           </div>
+          {/* 动态尾部阅读跑道：位于虚拟列表容器外侧下方，不污染虚拟器行高测算，用于支撑最后消息置顶显示。 */}
+          <div
+            ref={runwayRef}
+            aria-hidden="true"
+            data-chat-scroll-runway
+            className="pointer-events-none w-full shrink-0"
+            style={{ height: "0px" }}
+          />
         </div>
       </div>
 
@@ -1411,7 +1950,7 @@ export function VirtualizedMessageList({
               type="button"
               size="icon"
               variant="outline"
-              className="pointer-events-auto rounded-full"
+              className="pointer-events-auto relative rounded-full"
               aria-label={t.scrollToBottom.value}
               onClick={handleScrollToBottom}
             >
@@ -1426,6 +1965,13 @@ export function VirtualizedMessageList({
                 </span>
               ) : (
                 <ArrowDownIcon aria-hidden="true" />
+              )}
+              {hasUnreadFinalReply && !isExecuting && (
+                <span
+                  aria-hidden="true"
+                  data-unread-final-reply-dot
+                  className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-brand-action ring-2 ring-background"
+                />
               )}
             </Button>
           )}

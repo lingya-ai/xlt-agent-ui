@@ -4,15 +4,16 @@ import {z} from "zod"
 import type {AgentsClient} from "@lingya-ai/agents-sdk/browser";
 
 import {useAiChatRequestSignal} from '../../agents/context';
+import {askUserQuestionItemAnswerSchema} from './schema';
 export type {
   OperationResult as UserInputAnswerOutput,
-  OperationResult as PlanApprovalOutput,
+  PlanApprovalResult as PlanApprovalOutput,
   UserInputStatus as UserInputStatusOutput,
   ClientToolCallStatusOutput,
   ClientToolResultInput,
   ClientToolResultOutput,
 } from '@lingya-ai/agents-sdk/browser';
-import type {ClientToolResultInput, OperationResult as PlanApprovalOutput} from '@lingya-ai/agents-sdk/browser';
+import type {ClientToolResultInput, PlanApprovalResult as PlanApprovalOutput} from '@lingya-ai/agents-sdk/browser';
 
 // ============ Schema ============
 
@@ -21,9 +22,16 @@ export const userInputAnswerParamsSchema = z.object({
   questionId: z.string().min(1),
   selectedOptions: z.array(z.string().min(1)),
   customInput: z.string().trim().min(1).nullable(),
+  answers: z.array(askUserQuestionItemAnswerSchema).optional(),
   conversationId: z.string().min(1),
   messageId: z.string().min(1),
-}).refine(({selectedOptions, customInput}) => {
+}).refine(({selectedOptions, customInput, answers}) => {
+  if (answers && answers.length > 0) {
+    return answers.every((item) => {
+      const hasCustom = Boolean(item.customInput?.trim())
+      return hasCustom ? item.selectedOptions.length === 0 : item.selectedOptions.length > 0
+    })
+  }
   return customInput ? selectedOptions.length === 0 : selectedOptions.length > 0
 }, {
   message: "预设选项和自定义回答必须且只能提供一种",
@@ -44,8 +52,12 @@ export type PlanApprovalMessageParams = {
   approved: boolean;
   feedback?: string;
   messageId: string;
-  /** 仅用于前端按 messageId + toolId 索引本地决策态，不随后端请求发送。 */
+  /** 仅用于前端按 messageId + toolId 索引本地决策态及断线续接精确路由。 */
   toolId?: string;
+  /** 计划审批静态快照文件 ID，用于断线续接时精确标识目标计划快照。 */
+  previewFileId?: number;
+  /** 是否已明确处于断线/超时终态，命中时直接走统一对话入口续接而不再请求在线审批。 */
+  disconnected?: boolean;
 };
 
 export type PlanApprovalHandlerResult =

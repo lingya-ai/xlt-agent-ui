@@ -198,9 +198,10 @@ export function buildAssistantTurnSegments(
       const replyPreview = getActivityPreview(replyText);
       if (members.length > 0)
         preview = replyPreview ?? preview;
+      // 方案 3B：执行期所有模型文本（无论首行是否带加粗/标题）统一收纳为阶段过程，
+      // 仅在回合完成（!executing）时将末条非空正文独立显露并衔接置顶柔性幕布，根除双轨割裂与中途跳变。
       const protectedReply =
-        item.important ||
-        (item.key === projection.lastNonEmptyReplyKey && !executing);
+        !executing && item.key === projection.lastNonEmptyReplyKey;
       // 执行中的末条文字仍可能是阶段说明，用过程消息折叠项承接，避免下一阶段到来后拆组再合并。
       if (!protectedReply) {
         textActivity = {

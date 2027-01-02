@@ -1,8 +1,18 @@
-import type {AiChatEvent, ImageEditIntent} from './schema';
+import type {
+  AiChatEvent,
+  ElementAnnotation,
+  ElementAnnotationInput,
+  ImageEditIntent,
+  PlanApprovalResumeInput,
+  UserMessageTurnMode,
+} from './schema';
 import type {AiChatInput, ConversationUserMessage, ConversationMessage} from '@lingya-ai/agents-sdk/browser';
 import type {AgentsClient} from "@lingya-ai/agents-sdk/browser";
 import type {ConversationReference} from './conversation-reference';
+import type {SelectedSkillReference} from './selected-skill';
 import type {AgentMessagePlacement} from './agent-message-placement';
+
+export type {PlanApprovalResumeInput};
 
 import type { ChatStreamTransport } from "./chat-stream-transport";
 
@@ -54,11 +64,17 @@ export type PromptVariable = {
 
 /** 尚未提交的 UI 消息允许缺少服务端生成的元数据 */
 export type UserChatMessage = Pick<ConversationUserMessage, 'text' | 'attachments'> &
-  Partial<Pick<ConversationUserMessage, 'executionType'>> & {
+  Partial<Pick<ConversationUserMessage, 'executionType' | 'type' | 'metadata'>> & {
     /** 本条用户消息显式引用的历史会话；只表达意图，不授予读取权限。 */
     referenceConversations?: ConversationReference[] | null;
     /** 本条用户消息携带的结构化图片编辑意图。 */
     imageEditIntents?: ImageEditIntent[] | null;
+    /** 本条用户消息携带的结构化页面元素批注。 */
+    elementAnnotations?: ElementAnnotation[] | null;
+    /** 本条用户消息主动指定的技能列表。 */
+    selectedSkills?: SelectedSkillReference[] | null;
+    /** 本条用户消息的模式回执（显式/延续计划或目标）。 */
+    turnMode?: UserMessageTurnMode | null;
   };
 export type AssistantChatMessage = AiChatEvent;
 
@@ -159,7 +175,21 @@ export type SendCallback = {
 };
 
 /** 输入区编辑中的 SDK 请求体；发送时补上 query。 */
-export type UserChatQuery = Partial<AiChatInput>;
+export type UserChatQuery = Omit<
+  Partial<AiChatInput>,
+  'referenceConversations' | 'selectedSkills' | 'elementAnnotations'
+> & {
+  /** 仅前端使用的派生计划态（含技能 planFirst 派生），用于客户端工具只读过滤与模型记忆，禁止上送服务端。 */
+  derivedPlanMode?: boolean;
+  /** 仅前端使用的乐观占位预览消息，由单一纯函数生成，禁止上送服务端。 */
+  preview?: UserChatMessage;
+  /** 本条消息引用的历史会话（含前端展示 title）。 */
+  referenceConversations?: ConversationReference[] | null;
+  /** 本条消息主动指定的技能列表（含前端展示 title/source）。 */
+  selectedSkills?: SelectedSkillReference[] | null;
+  /** 本条消息携带的结构化页面元素批注。 */
+  elementAnnotations?: ElementAnnotationInput[] | null;
+};
 
 export type UseChatOptions = {
   /** 暂停读取和订阅，不中断服务器正在执行的任务。 */

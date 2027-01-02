@@ -2,8 +2,9 @@
 
 import {cjk} from "@streamdown/cjk";
 import {useEffect, useMemo, useState} from "react";
-import type {ComponentProps} from "react";
+import type {ComponentProps, ComponentType} from "react";
 import type {Streamdown} from "streamdown";
+import type {MermaidDiagramBlockProps} from "../../file-preview/components/markdown/mermaid-diagram-block";
 
 /**
  * Streamdown 插件集合类型。
@@ -78,11 +79,20 @@ export function detectRichMarkdown(children: unknown): RichMarkdownFeatures {
 
 type RichPluginKey = keyof RichMarkdownFeatures;
 
+let loadedMermaidRenderer: ComponentType<MermaidDiagramBlockProps> | null =
+  null;
+
 const pluginLoaders: Record<RichPluginKey, () => Promise<unknown>> = {
   code: () => import("@streamdown/code").then((module) => module.code),
   math: () => import("@streamdown/math").then((module) => module.math),
-  mermaid: () =>
-    import("@streamdown/mermaid").then((module) => module.mermaid),
+  mermaid: async () => {
+    const [mermaidMod, rendererMod] = await Promise.all([
+      import("@streamdown/mermaid"),
+      import("./mermaid-diagram-renderer"),
+    ]);
+    loadedMermaidRenderer = rendererMod.LocalizedMermaidDiagramBlock;
+    return mermaidMod.mermaid;
+  },
 };
 
 /** 已解析的富文本插件，模块级缓存，保证同一文档每个插件只加载一次。 */
@@ -149,8 +159,16 @@ export function useStreamdownPlugins(
     };
   }, [code, math, mermaid]);
 
-  return useMemo(
-    () => ({cjk, ...loaded}) as StreamdownPluginSet,
-    [loaded],
-  );
+  return useMemo(() => {
+    const base: Record<string, unknown> = {cjk, ...loaded};
+    if (loaded.mermaid && loadedMermaidRenderer) {
+      base.renderers = [
+        {
+          language: "mermaid",
+          component: loadedMermaidRenderer,
+        },
+      ];
+    }
+    return base as StreamdownPluginSet;
+  }, [loaded]);
 }

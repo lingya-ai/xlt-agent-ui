@@ -27,7 +27,7 @@ const chart = {
 }
 
 function createToolEvent(
-  sequence: number | undefined,
+  _sequence: number | undefined,
   summary: string | null,
   overrides: Record<string, unknown> = {}
 ) {
@@ -137,10 +137,10 @@ describe("deriveToolStates", () => {
     expect(derived?.sqlResultSummary).toBe("图表已生成")
     expect(derived?.sqlQueryResult).toBeUndefined()
   })
+
   it("等待用户输入事件会保留服务端倒计时时间", () => {
     const awaitingInputEvent = AiChatAwaitingInputBriefEventFromJSON({
       type: AiChatEventTypeEnum.ToolExecutionAwaitingUserInput,
-      sequence: 1,
       toolCallId: "tool-1",
       toolName: "ask_user",
       questionId: "question-1",
@@ -166,32 +166,135 @@ describe("deriveToolStates", () => {
         {text: "停止", recommended: false},
       ],
       multiple: false,
+      questions: [
+        {
+          question: "是否继续？",
+          questionDetails: "继续后将执行后续步骤。",
+          options: [
+            {text: "继续", recommended: true},
+            {text: "停止", recommended: false},
+          ],
+          multiple: false,
+        },
+      ],
       serverNow: new Date("2026-08-03T00:00:00.000Z"),
       timeoutSeconds: 60,
     })
   })
 
-  it("SDK 可选问题说明未提供时不自动补空字符串",()=>{
- const serverNow=new Date("2026-08-03T00:00:00Z");
- const event={type:"tool-execution-awaiting-user-input" as const,toolCallId:"tool-1",toolName:"ask_user",questionId:"q",question:"是否继续？",options:[{text:"继续",recommended:true}],multiple:false,serverNow,timeoutSeconds:60,questionDetails:undefined};
- const derived=deriveToolStates([event]).get("tool-1");
- expect(derived?.awaitingInput?.serverNow).toBe(serverNow);
- expect(derived?.awaitingInput?.questionDetails).toBeUndefined();
-})
+  it("多题等待事件与多题逐题回答扩展准确写入 questions、askUserAnswers 与 hasAskUserAnswer", () => {
+    const multiQuestions = [
+      {
+        question: "使用角色",
+        questionDetails: "决定默认首页结构。",
+        options: [
+          {text: "团队协作", recommended: true},
+          {text: "仅高管", recommended: false},
+        ],
+        multiple: false,
+      },
+      {
+        question: "扩展能力",
+        questionDetails: "可多选。",
+        options: [
+          {text: "导入导出", recommended: true},
+          {text: "审批提醒", recommended: true},
+        ],
+        multiple: true,
+      },
+      {
+        question: "视觉风格",
+        questionDetails: "决定主题配色。",
+        options: [
+          {text: "瓷白工作台", recommended: true},
+          {text: "深碳指挥舱", recommended: false},
+        ],
+        multiple: false,
+      },
+    ]
+    const awaiting = AiChatAwaitingInputBriefEventFromJSON({
+      type: AiChatEventTypeEnum.ToolExecutionAwaitingUserInput,
+      toolCallId: "tool-multi",
+      toolName: "askUserQuestion",
+      questionId: "q-multi",
+      question: multiQuestions[0]!.question,
+      questionDetails: multiQuestions[0]!.questionDetails,
+      options: multiQuestions[0]!.options,
+      multiple: false,
+      questions: multiQuestions,
+      serverNow: "2026-08-03T00:00:00.000Z",
+      timeoutSeconds: 1800,
+    })
 
-  it("SDK 可选问题说明保持 null",()=>{
- const serverNow=new Date("2026-08-03T00:00:00Z");
- const event={type:"tool-execution-awaiting-user-input" as const,toolCallId:"tool-1",toolName:"ask_user",questionId:"q",question:"是否继续？",options:[{text:"继续",recommended:true}],multiple:false,serverNow,timeoutSeconds:60,questionDetails:null};
- const derived=deriveToolStates([event]).get("tool-1");
- expect(derived?.awaitingInput?.serverNow).toBe(serverNow);
- expect(derived?.awaitingInput?.questionDetails).toBeNull();
-})
+    const pendingDerived = deriveToolStates([awaiting]).get("tool-multi")
+    expect(pendingDerived?.awaitingInput?.questions).toHaveLength(3)
+    expect(pendingDerived?.hasAskUserAnswer).toBeUndefined()
+
+    const answered = createToolEvent(2, "已回答", {
+      toolId: "tool-multi",
+      status: ToolCallStatusEnum.ApprovalResponded,
+      extension: {
+        category: TOOL_EXTENSION_CATEGORY.ASK_USER_QUESTION,
+        content: {
+          selectedOptions: [],
+          customInput: "1. 使用角色：团队协作\n2. 扩展能力：导入导出\n3. 视觉风格：瓷白工作台",
+          answers: [
+            {question: "使用角色", selectedOptions: ["团队协作"], customInput: null},
+            {question: "扩展能力", selectedOptions: ["导入导出"], customInput: null},
+            {question: "视觉风格", selectedOptions: ["瓷白工作台"], customInput: null},
+          ],
+        },
+      },
+    })
+    const completedDerived = deriveToolStates([awaiting, answered]).get("tool-multi")
+    expect(completedDerived?.hasAskUserAnswer).toBe(true)
+    expect(completedDerived?.askUserAnswers).toHaveLength(3)
+    expect(completedDerived?.askUserSelectedOptions).toEqual([])
+  })
+
+  it("SDK 可选问题说明未提供时不自动补空字符串", () => {
+    const serverNow = new Date("2026-08-03T00:00:00Z");
+    const event = {
+      type: "tool-execution-awaiting-user-input" as const,
+      toolCallId: "tool-1",
+      toolName: "ask_user",
+      questionId: "q",
+      question: "是否继续？",
+      options: [{text: "继续", recommended: true}],
+      multiple: false,
+      serverNow,
+      timeoutSeconds: 60,
+      questionDetails: undefined,
+    };
+    const derived = deriveToolStates([event]).get("tool-1");
+    expect(derived?.awaitingInput?.serverNow).toBe(serverNow);
+    expect(derived?.awaitingInput?.questionDetails).toBeUndefined();
+  })
+
+  it("SDK 可选问题说明保持 null", () => {
+    const serverNow = new Date("2026-08-03T00:00:00Z");
+    const event = {
+      type: "tool-execution-awaiting-user-input" as const,
+      toolCallId: "tool-1",
+      toolName: "ask_user",
+      questionId: "q",
+      question: "是否继续？",
+      options: [{text: "继续", recommended: true}],
+      multiple: false,
+      serverNow,
+      timeoutSeconds: 60,
+      questionDetails: null,
+    };
+    const derived = deriveToolStates([event]).get("tool-1");
+    expect(derived?.awaitingInput?.serverNow).toBe(serverNow);
+    expect(derived?.awaitingInput?.questionDetails).toBeNull();
+  })
 
   it("SDK 回答扩展直接使用 selectedOptions", () => {
     const answeredEvent = createToolEvent(1, "已回答", {
       extension: {
         category: TOOL_EXTENSION_CATEGORY.ASK_USER_QUESTION,
-        content: {selectedOptions:["继续"],customInput:null},
+        content: {selectedOptions: ["继续"], customInput: null},
       },
     })
 
@@ -272,5 +375,4 @@ describe("deriveToolStates", () => {
       feedback: "请精简阶段二并补充验收标准",
     })
   })
-
 })

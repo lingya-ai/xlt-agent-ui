@@ -93,6 +93,7 @@ vi.mock("../../i18n/runtime", async () => {
               default: "调用工具",
               thinking: "思考过程",
               thinkingRunning: "正在思考",
+              generatingReply: "正在生成回复",
               runningSearch: "正在搜索",
               runningRead: "正在读取",
               runningWrite: "正在写入",
@@ -142,6 +143,29 @@ vi.mock("../../i18n/runtime", async () => {
             value: `需要关注 · ${activity}`,
           }),
         };
+      case "user-message-skills":
+        return { skillsLabel: { value: "本轮技能" } };
+      case "user-message-context-rail":
+        return {
+          railLabel: { value: "本条消息上下文" },
+          planModeLabel: { value: "计划模式" },
+          goalModeLabel: { value: "目标模式" },
+          planFirstHint: { value: "先规划后执行" },
+          morePrefix: { value: "还有" },
+          listSeparator: { value: "、" },
+          moreModeCount: ({ count }: { count: number }) => ({
+            value: `${count} 项模式`,
+          }),
+          moreSkillCount: ({ count }: { count: number }) => ({
+            value: `${count} 个技能`,
+          }),
+          moreReferenceCount: ({ count }: { count: number }) => ({
+            value: `${count} 个引用`,
+          }),
+          modeGroupLabel: "模式",
+          skillsGroupLabel: "本轮技能",
+          referencesGroupLabel: "引用会话",
+        };
       default:
         throw new Error(`测试缺少独立字典mock: ${key}`);
     }
@@ -166,7 +190,11 @@ vi.mock("../../i18n/runtime", async () => {
   };
 });
 
-const virtualRows = vi.hoisted(() => ({ hidden: new Set<string>() }));
+const virtualRows = vi.hoisted(() => ({
+  hidden: new Set<string>(),
+  lastTailReplyAnchor: null as unknown,
+  listRenderCount: 0,
+}));
 vi.mock("./events.ts", () => ({
   useOptionalAiChatContextEvent: () => ({}),
   useAiChatContextEvent: () => ({ messageLoadRequestEvent: { emit: vi.fn() } }),
@@ -175,11 +203,15 @@ vi.mock("./virtualized-message-list", () => ({
   VirtualizedMessageList: ({
     items,
     renderItem,
+    tailReplyAnchor,
   }: {
     items: ChatItem[];
     renderItem: (item: ChatItem) => ReactNode;
-  }) =>
-    createElement(
+    tailReplyAnchor?: unknown;
+  }) => {
+    virtualRows.lastTailReplyAnchor = tailReplyAnchor ?? null;
+    virtualRows.listRenderCount += 1;
+    return createElement(
       "div",
       null,
       items
@@ -191,13 +223,19 @@ vi.mock("./virtualized-message-list", () => ({
             renderItem(item),
           ),
         ),
-    ),
+    );
+  },
 }));
 vi.mock("../components/message", () => ({
   Message: ({ children, from }: { children: ReactNode; from: string }) =>
     createElement("div", { "data-role": from }, children),
-  MessageContent: ({ children }: { children: ReactNode }) =>
-    createElement("div", null, children),
+  MessageContent: ({
+    children,
+    ...props
+  }: {
+    children: ReactNode;
+    [key: string]: unknown;
+  }) => createElement("div", props, children),
   MessageResponse: ({
     children,
     className,
@@ -231,12 +269,14 @@ vi.mock("./tool-events-block", () => ({
   ToolEventsBlock: ({
     tools,
     messageInterrupted,
+    recoverablePlanToolId,
     getToolOpen,
     onToolOpenChange,
     onUserInputAnswer,
   }: {
     tools: import("./tool-presentation-projection").ToolPresentation[];
     messageInterrupted?: boolean;
+    recoverablePlanToolId?: string;
     getToolOpen?: (toolId: string) => boolean | undefined;
     onToolOpenChange?: (toolId: string, open: boolean) => void;
     onUserInputAnswer?: unknown;
@@ -246,6 +286,7 @@ vi.mock("./tool-events-block", () => ({
       {
         "data-testid": "tool-events",
         "data-message-interrupted": String(Boolean(messageInterrupted)),
+        "data-recoverable-plan-tool-id": recoverablePlanToolId ?? "",
       },
       tools.map((tool) =>
         createElement(
@@ -1089,9 +1130,9 @@ describe("助手整轮与普通组集成", () => {
       createElement(AgentsChatMessage, { ...props, chatList: [initial] }),
     );
     const trigger = screen.getByRole("button", { name: "展开过程组" });
-    // 初始只有过程文本时也提供展开入口，标题保持稳定的“正在思考”，未点开前不渲染 Markdown 正文。
+    // 初始只有过程文本时也提供展开入口，标题清晰提示“正在生成回复”，未点开前不渲染 Markdown 正文。
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
-    expect(trigger.textContent).toBe("正在思考");
+    expect(trigger.textContent).toBe("正在生成回复");
     expect(screen.queryByTestId("citation-markdown")).toBeNull();
     const events = [
       toolEvent("a", ToolCallStatusEnum.Running, "读取中"),
@@ -1121,7 +1162,7 @@ describe("助手整轮与普通组集成", () => {
       expect(header.textContent).toContain(
         event.type === AiChatEventTypeEnum.ToolExecution
           ? "正在读取"
-          : "正在思考",
+          : "正在生成回复",
       );
       expect(screen.getAllByTestId("tool-a")).toHaveLength(1);
       // 展开过程组后过程文本仅作为收起态触发行，不渲染 Markdown。
@@ -1271,7 +1312,7 @@ describe("助手整轮与普通组集成", () => {
     );
     act(() => vi.advanceTimersByTime(150));
     const settledTrigger = screen.getByRole("button", { name: "展开过程组" });
-    expect(settledTrigger.textContent).toBe("正在思考");
+    expect(settledTrigger.textContent).toBe("正在生成回复");
     expect(settledTrigger.textContent).not.toContain("助手最新行");
     expect(settledTrigger.textContent).not.toContain("读取配置");
     expect(settledTrigger.getAttribute("aria-expanded")).toBe("false");
@@ -1305,7 +1346,10 @@ describe("助手整轮与普通组集成", () => {
       loading: true,
       assistant: [
         toolEvent("old", ToolCallStatusEnum.Running, "旧执行细节"),
-        textEvent("**重要提示** 上阶段结束", "old-reply"),
+        passthrough({
+          type: AiChatEventTypeEnum.CompressorContextStart,
+          key: "old-boundary",
+        }),
         passthrough({
           ...toolEvent("current", ToolCallStatusEnum.Running, "最新执行细节"),
           action: ToolAction.SEARCH,
@@ -1371,7 +1415,10 @@ describe("助手整轮与普通组集成", () => {
       assistant: [
         ...runningItem.assistant,
         toolEvent("stage-1", ToolCallStatusEnum.Success),
-        textEvent("**阶段结论** 第一阶段完成", "stage-1-summary"),
+        passthrough({
+          type: AiChatEventTypeEnum.CompressorContextStart,
+          key: "stage-1-boundary",
+        }),
         passthrough({
           ...toolEvent("stage-2", ToolCallStatusEnum.Running, "搜索文档"),
           action: ToolAction.SEARCH,
@@ -1587,7 +1634,7 @@ describe("助手整轮与普通组集成", () => {
     );
   });
 
-  it("普通工具默认收纳，富结果、重要与末条文本、轮级错误和制品保持可见", () => {
+  it("普通工具与中间阶段文本（含加粗标题）默认收纳，富结果、末条文本、轮级错误和制品保持可见", () => {
     const rich = passthrough({
       ...toolEvent("rich"),
       extension: {
@@ -1600,7 +1647,7 @@ describe("助手整轮与普通组集成", () => {
       ...message("USER_MESSAGE"),
       assistant: [
         toolEvent("ordinary"),
-        textEvent("**重要提示** 保留", "important"),
+        textEvent("**重要提示** 阶段说明", "important"),
         rich,
         toolEvent("failed", ToolCallStatusEnum.Error, "工具失败原因"),
         textEvent("末条非空回复", "final"),
@@ -1634,7 +1681,7 @@ describe("助手整轮与普通组集成", () => {
       3,
     );
     expect(screen.queryByTestId("tool-ordinary")).toBeNull();
-    expect(screen.getByText("**重要提示** 保留")).toBeTruthy();
+    expect(screen.queryByText("**重要提示** 阶段说明")).toBeNull();
     expect(screen.getByText("末条非空回复")).toBeTruthy();
     expect(screen.getByTestId("tool-rich").getAttribute("data-open")).toBe("true");
     expect(screen.queryByTestId("tool-failed")).toBeNull();
@@ -1673,34 +1720,39 @@ describe("助手整轮与普通组集成", () => {
     expect(screen.getAllByTestId("tool-same")).toHaveLength(1);
   });
 
-  it("普通阶段回复默认收纳且展开后渲染Markdown，重要阶段及末条文本始终可见", () => {
+  it("所有中间阶段回复（含首行加粗标题）统一默认收纳且展开后按需渲染Markdown，仅末条文本直接可见", () => {
     const item: ChatItem = {
       ...message("USER_MESSAGE"),
       assistant: [
         textEvent("普通阶段回复\n详细阶段说明", "stage"),
         toolEvent("one"),
-        textEvent("**重要阶段** 信息", "important"),
+        textEvent("**重要阶段**\n阶段补充信息", "important"),
         toolEvent("two"),
         textEvent("最终非空文本", "final"),
       ],
     };
     render(createElement(AgentsChatMessage, { chatList: [item] }));
     expect(screen.queryByText("普通阶段回复")).toBeNull();
-    expect(screen.getByText("**重要阶段** 信息")).toBeTruthy();
+    expect(screen.queryByText("重要阶段")).toBeNull();
     expect(screen.getByText("最终非空文本")).toBeTruthy();
-    fireEvent.click(screen.getAllByRole("button", { name: "展开过程组" })[0]!);
+    fireEvent.click(screen.getByRole("button", { name: "展开过程组" }));
     expect(
       screen.getByRole("button", { name: "普通阶段回复" }).getAttribute(
         "aria-expanded",
       ),
     ).toBe("false");
     expect(
+      screen.getByRole("button", { name: "重要阶段" }).getAttribute(
+        "aria-expanded",
+      ),
+    ).toBe("false");
+    expect(
       screen.getAllByTestId("citation-markdown").map((el) => el.textContent),
-    ).toEqual(["**重要阶段** 信息", "最终非空文本"]);
+    ).toEqual(["最终非空文本"]);
     fireEvent.click(screen.getByRole("button", { name: "普通阶段回复" }));
     expect(
       screen.getAllByTestId("citation-markdown").map((el) => el.textContent),
-    ).toEqual(["普通阶段回复\n详细阶段说明", "**重要阶段** 信息", "最终非空文本"]);
+    ).toEqual(["普通阶段回复\n详细阶段说明", "最终非空文本"]);
   });
 
   it("虚拟行卸载、renderVersion更新仍恢复组、工具与思考/消息披露覆盖", () => {
@@ -2118,5 +2170,322 @@ describe("助手整轮与普通组集成", () => {
 
     expect(screen.queryByText("正在思考")).toBeNull();
     expect(container.querySelector('[data-role="assistant"]')).toBeNull();
+  });
+
+  it("开启 enableFinalReplyReveal 后实时回合完成时渐进渲染且不重渲染历史行，结束后展示统计栏", () => {
+    vi.useFakeTimers();
+    try {
+      const historyItem: ChatItem = {
+        ...message("USER_MESSAGE", ConversationMessageStatus.COMPLETED),
+        id: "hist-1",
+        loading: false,
+        assistant: [textEvent("历史回答正文内容", "h1"), passthrough({
+          type: AiChatEventTypeEnum.End,
+          sequence: 2,
+          executionTimeMillis: 800,
+          totalUsage: { promptTokens: 5, completionTokens: 10, totalTokens: 15 },
+          nonFileArtifacts: [],
+        })],
+      };
+      const longFinalText =
+        "这是实时完成的最终长回复内容，用于验证逐帧渐进揭示与历史行零重渲染隔离效果。".repeat(
+          14,
+        );
+      const liveStreamingItem: ChatItem = {
+        ...message("USER_MESSAGE", ConversationMessageStatus.PENDING),
+        id: "live-2",
+        loading: true,
+        assistant: [textEvent(longFinalText, "f1")],
+      };
+      const renderFooter = vi.fn(({ chatItem }: { chatItem: ChatItem }) =>
+        createElement("div", { "data-testid": `footer-${chatItem.id}` }, "扩展尾注"),
+      );
+
+      const view = render(
+        createElement(AgentsChatMessage, {
+          chatList: [historyItem, liveStreamingItem],
+          conversationId: "reveal-conv",
+          enableFinalReplyReveal: true,
+          renderAssistantMessageFooter: renderFooter,
+        }),
+      );
+
+      const liveCompletedItem: ChatItem = {
+        ...liveStreamingItem,
+        loading: false,
+        status: ConversationMessageStatus.COMPLETED,
+        assistant: [
+          textEvent(longFinalText, "f1"),
+          passthrough({
+            type: AiChatEventTypeEnum.End,
+            sequence: 2,
+            executionTimeMillis: 1500,
+            totalUsage: {
+              promptTokens: 10,
+              completionTokens: 40,
+              totalTokens: 50,
+            },
+            nonFileArtifacts: [],
+          }),
+        ],
+      };
+
+      view.rerender(
+        createElement(AgentsChatMessage, {
+          chatList: [historyItem, liveCompletedItem],
+          conversationId: "reveal-conv",
+          enableFinalReplyReveal: true,
+          renderAssistantMessageFooter: renderFooter,
+        }),
+      );
+
+      // 1. 传递了最后消息置顶锚点，且 DOM 附带 data-chat-reply-anchor
+      expect(virtualRows.lastTailReplyAnchor).toMatchObject({
+        messageId: "live-2",
+        isTextReply: true,
+      });
+      const liveRow = screen.getByTestId("row-live-2");
+      const anchorNode = liveRow.querySelector("[data-chat-reply-anchor]");
+      expect(anchorNode).toBeTruthy();
+
+      // 2. 方案 A 一次静态渲染 + 柔性幕布：首帧已完整渲染正文并附带揭示幕布，统计行与宿主 footer 预占位隐藏避免末尾高度跳动
+      expect(
+        liveRow.querySelector('[data-testid="citation-markdown"]')?.textContent,
+      ).toBe(longFinalText);
+      expect(anchorNode?.getAttribute("data-chat-reply-revealing")).toBe("true");
+      expect(
+        liveRow
+          .querySelector("[data-chat-end-metrics-reveal]")
+          ?.getAttribute("data-chat-end-metrics-reveal"),
+      ).toBe("hidden");
+      expect(
+        liveRow
+          .querySelector("[data-chat-footer-reveal]")
+          ?.getAttribute("data-chat-footer-reveal"),
+      ).toBe("hidden");
+
+      // 3. 记录幕布推进前列表容器与历史行的渲染次数，验证推进与落定全程历史行与列表容器零陪绑重渲染
+      const listRenderCountBeforeTick = virtualRows.listRenderCount;
+      const historyFooterCallsBeforeTick = renderFooter.mock.calls.filter(
+        ([ctx]) => ctx.chatItem.id === "hist-1",
+      ).length;
+
+      // 推进至幕布完成：揭示标记移除，统计行与宿主 footer 恢复交互可见，列表与历史行 0 次重渲染
+      act(() => {
+        vi.advanceTimersByTime(2500);
+      });
+      expect(
+        liveRow.querySelector('[data-testid="citation-markdown"]')?.textContent,
+      ).toBe(longFinalText);
+      expect(anchorNode?.getAttribute("data-chat-reply-revealing")).toBeNull();
+      expect(
+        liveRow.querySelector("[data-chat-end-metrics-reveal]"),
+      ).toBeNull();
+      expect(liveRow.querySelector("[data-chat-footer-reveal]")).toBeNull();
+      expect(screen.getByTestId("footer-live-2")).toBeTruthy();
+      expect(liveRow.querySelector('button[aria-label="复制回复"]')).toBeTruthy();
+      expect(virtualRows.listRenderCount).toBe(listRenderCountBeforeTick);
+      expect(
+        renderFooter.mock.calls.filter(([ctx]) => ctx.chatItem.id === "hist-1")
+          .length,
+      ).toBe(historyFooterCallsBeforeTick);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("默认关闭 enableFinalReplyReveal 时实时完成直接同步展示全文与统计栏，不产出置顶锚点", () => {
+    const longFinalText = "默认关闭渐进揭示时用于内嵌子智能体与回放器场景。".repeat(
+      14,
+    );
+    const streamingItem: ChatItem = {
+      ...message("USER_MESSAGE", ConversationMessageStatus.PENDING),
+      id: "sub-1",
+      loading: true,
+      assistant: [textEvent(longFinalText, "s1")],
+    };
+    const view = render(
+      createElement(AgentsChatMessage, {
+        chatList: [streamingItem],
+        conversationId: "sub-conv",
+      }),
+    );
+    view.rerender(
+      createElement(AgentsChatMessage, {
+        chatList: [
+          {
+            ...streamingItem,
+            loading: false,
+            status: ConversationMessageStatus.COMPLETED,
+            assistant: [
+              textEvent(longFinalText, "s1"),
+              passthrough({
+                type: AiChatEventTypeEnum.End,
+                sequence: 2,
+                executionTimeMillis: 900,
+                totalUsage: {
+                  promptTokens: 5,
+                  completionTokens: 20,
+                  totalTokens: 25,
+                },
+                nonFileArtifacts: [],
+              }),
+            ],
+          },
+        ],
+        conversationId: "sub-conv",
+      }),
+    );
+
+    expect(virtualRows.lastTailReplyAnchor).toBeNull();
+    const row = screen.getByTestId("row-sub-1");
+    expect(
+      row.querySelector('[data-testid="citation-markdown"]')?.textContent,
+    ).toBe(longFinalText);
+    expect(row.querySelector('button[aria-label="复制回复"]')).toBeTruthy();
+  });
+
+  it("流式多帧推进与回合启停期间，已挂载的已完成历史行 0 次重渲染（canSteer 收窄至 QUEUED 行）", () => {
+    const historyItem: ChatItem = {
+      ...message("USER_MESSAGE", ConversationMessageStatus.COMPLETED),
+      id: "hist-memo-1",
+      loading: false,
+      assistant: [textEvent("已完成的历史回复", "h1")],
+    };
+    const stableSteer = vi.fn(async () => undefined);
+    const renderFooter = vi.fn(({ chatItem }: { chatItem: ChatItem }) =>
+      createElement("div", { "data-testid": `footer-${chatItem.id}` }, "尾注"),
+    );
+
+    const view = render(
+      createElement(AgentsChatMessage, {
+        chatList: [historyItem],
+        isExecuting: false,
+        conversationId: "memo-conv",
+        onSteerQueuedMessage: stableSteer,
+        renderAssistantMessageFooter: renderFooter,
+      }),
+    );
+
+    const countHistoryRenders = () =>
+      renderFooter.mock.calls.filter(([ctx]) => ctx.chatItem.id === "hist-memo-1")
+        .length;
+    const baselineHistoryRenders = countHistoryRenders();
+    expect(baselineHistoryRenders).toBe(1);
+
+    // 1. 新回合启动（isExecuting: false -> true）并经历多帧 Think / Message 流式提交
+    const frames = [
+      [passthrough({ type: AiChatEventTypeEnum.Think, key: "t1", message: "思考1" })],
+      [passthrough({ type: AiChatEventTypeEnum.Think, key: "t1", message: "思考12" })],
+      [
+        passthrough({ type: AiChatEventTypeEnum.Think, key: "t1", message: "思考12" }),
+        textEvent("**带标题回复**\n第一行", "m1"),
+      ],
+      [
+        passthrough({ type: AiChatEventTypeEnum.Think, key: "t1", message: "思考12" }),
+        textEvent("**带标题回复**\n第一行\n第二行", "m1"),
+      ],
+    ];
+    for (const assistantEvents of frames) {
+      view.rerender(
+        createElement(AgentsChatMessage, {
+          chatList: [
+            historyItem,
+            {
+              ...message("USER_MESSAGE", ConversationMessageStatus.PENDING),
+              id: "live-memo-2",
+              loading: true,
+              assistant: assistantEvents,
+            },
+          ],
+          isExecuting: true,
+          conversationId: "memo-conv",
+          onSteerQueuedMessage: stableSteer,
+          renderAssistantMessageFooter: renderFooter,
+        }),
+      );
+    }
+
+    // 2. 回合结束（isExecuting: true -> false）
+    view.rerender(
+      createElement(AgentsChatMessage, {
+        chatList: [
+          historyItem,
+          {
+            ...message("USER_MESSAGE", ConversationMessageStatus.COMPLETED),
+            id: "live-memo-2",
+            loading: false,
+            assistant: [textEvent("**带标题回复**\n完整内容", "m1")],
+          },
+        ],
+        isExecuting: false,
+        conversationId: "memo-conv",
+        onSteerQueuedMessage: stableSteer,
+        renderAssistantMessageFooter: renderFooter,
+      }),
+    );
+
+    expect(countHistoryRenders()).toBe(baselineHistoryRenders);
+  });
+
+  it("ERROR 终态消息将 messageInterrupted=true 传给工具块以收敛未决审批，且仅向命中末尾行透传标量 recoverablePlanToolId", () => {
+    const historyItem: ChatItem = {
+      ...message("USER_MESSAGE", ConversationMessageStatus.COMPLETED),
+      id: "m-hist",
+      assistant: [textEvent("历史轮次回复", "r-hist")],
+    };
+    const disconnectedErrorItem: ChatItem = {
+      ...message("USER_MESSAGE", ConversationMessageStatus.ERROR),
+      id: "m-err-plan",
+      assistant: [
+        passthrough({
+          type: AiChatEventTypeEnum.ToolExecution,
+          sequence: 1,
+          toolId: "call-plan-err",
+          toolName: "submit_plan",
+          status: ToolCallStatusEnum.AwaitingApproval,
+          extension: {
+            category: TOOL_EXTENSION_CATEGORY.PLAN_APPROVAL,
+            content: {
+              previewFileId: 256,
+              serverNow: "2027-01-02T14:44:14Z",
+              approvalTimeoutAt: "2027-01-02T15:14:14Z",
+            },
+          },
+        }),
+        passthrough({
+          type: AiChatEventTypeEnum.Error,
+          sequence: 2,
+          message: "消息执行节点失联且租约已过期，系统已自动终止",
+        }),
+        passthrough({
+          type: AiChatEventTypeEnum.End,
+          sequence: 3,
+          executionTimeMillis: 1000,
+          totalUsage: { inputTokens: 10, outputTokens: 20, totalTokens: 30 },
+        }),
+      ],
+    };
+
+    const { container } = render(
+      createElement(AgentsChatMessage, {
+        chatList: [historyItem, disconnectedErrorItem],
+        isExecuting: false,
+        conversationId: "conv-err",
+        recoverablePlanTarget: {
+          messageId: "m-err-plan",
+          toolId: "call-plan-err",
+        },
+      }),
+    );
+
+    const errRow = container.querySelector('[data-testid="row-m-err-plan"]');
+    const toolEvents = errRow?.querySelector('[data-testid="tool-events"]');
+    expect(toolEvents?.getAttribute("data-message-interrupted")).toBe("true");
+    expect(toolEvents?.getAttribute("data-recoverable-plan-tool-id")).toBe(
+      "call-plan-err",
+    );
+    // ERROR 消息不应额外渲染 INTERRUPTED 专属的“本轮已停止”条，保持原有红色错误事件展示
+    expect(screen.queryByText("本轮已停止")).toBeNull();
   });
 });

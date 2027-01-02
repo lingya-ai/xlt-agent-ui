@@ -196,6 +196,7 @@ export function buildToolSegmentProjection(
     const attention: ToolAttention = {
       awaitingUserInput:
         derived.awaitingInput !== undefined &&
+        !derived.hasAskUserAnswer &&
         derived.askUserSelectedOptions === undefined &&
         AWAITING_USER_INPUT_ACTIVE_STATES.has(derived.state),
       awaitingPlanApproval:

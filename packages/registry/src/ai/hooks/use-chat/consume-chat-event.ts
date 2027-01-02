@@ -41,8 +41,15 @@ export function consumeChatEvent(
           ...chatItem.user,
           executionType,
           text: data.query,
-          attachments: data.attachments,
+          attachments: data.attachments ?? chatItem.user?.attachments,
+          referenceConversations:
+            data.referenceConversations ?? chatItem.user?.referenceConversations,
           imageEditIntents: data.imageEditIntents ?? chatItem.user?.imageEditIntents,
+          selectedSkills: data.selectedSkills ?? chatItem.user?.selectedSkills,
+          elementAnnotations:
+            data.elementAnnotations ?? chatItem.user?.elementAnnotations,
+          turnMode:
+            data.turnMode !== undefined ? data.turnMode : chatItem.user?.turnMode,
         },
         assistant: [...chatItem.assistant, { ...data }],
       };

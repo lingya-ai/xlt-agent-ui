@@ -3,8 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   buildAskUserQuestionAnswer,
   buildAskUserQuestionAnswerFromChatInput,
+  buildMultiQuestionAnswer,
+  createInitialQuestionDrafts,
   getRecommendedOptions,
+  isDraftsMatchingRecommended,
   isValidAskUserQuestionAnswer,
+  isValidMultiQuestionDrafts,
   isValidSelectedOptions,
   orderSelectedOptions,
   toggleSelectedOption,
@@ -140,6 +144,96 @@ describe("ask user question selection", () => {
     ).toEqual({
       selectedOptions: [],
       customInput: "a b",
+    });
+  });
+
+  it("多题默认推荐初始化、单源提交载荷组装与底部输入框防误配", () => {
+    const multiQuestions = [
+      {
+        question: "面向角色",
+        questionDetails: "决定默认首页结构",
+        options: [
+          { text: "团队协作工作台", recommended: true },
+          { text: "高管看板", recommended: false },
+        ],
+        multiple: false,
+      },
+      {
+        question: "扩展模块",
+        questionDetails: "决定首批内置能力",
+        options: [
+          { text: "导入导出", recommended: true },
+          { text: "审批提醒", recommended: true },
+          { text: "扫码枪", recommended: false },
+        ],
+        multiple: true,
+      },
+    ];
+
+    const drafts = createInitialQuestionDrafts(multiQuestions);
+    expect(drafts).toEqual([
+      {
+        selectedOptions: ["团队协作工作台"],
+        customInput: "",
+        customInputActive: false,
+      },
+      {
+        selectedOptions: ["导入导出", "审批提醒"],
+        customInput: "",
+        customInputActive: false,
+      },
+    ]);
+    expect(isValidMultiQuestionDrafts(multiQuestions, drafts)).toBe(true);
+    expect(isDraftsMatchingRecommended(multiQuestions, drafts)).toBe(true);
+
+    // 多题载荷遵循后端单源原则：顶层 selectedOptions=[], customInput=null
+    expect(buildMultiQuestionAnswer(multiQuestions, drafts)).toEqual({
+      selectedOptions: [],
+      customInput: null,
+      answers: [
+        {
+          question: "面向角色",
+          selectedOptions: ["团队协作工作台"],
+          customInput: null,
+        },
+        {
+          question: "扩展模块",
+          selectedOptions: ["导入导出", "审批提醒"],
+          customInput: null,
+        },
+      ],
+    });
+
+    // 单题载荷顶层直接携带选项并附带 1 元素 answers
+    const singleQuestion = [multiQuestions[0]!];
+    expect(
+      buildMultiQuestionAnswer(singleQuestion, [drafts[0]!]),
+    ).toEqual({
+      selectedOptions: ["团队协作工作台"],
+      customInput: null,
+      answers: [
+        {
+          question: "面向角色",
+          selectedOptions: ["团队协作工作台"],
+          customInput: null,
+        },
+      ],
+    });
+
+    // 多题场景下即使底部输入框文本与第 1 题某选项完全同名，也一律走全局 customInput，避免后端 400
+    expect(
+      buildAskUserQuestionAnswerFromChatInput("团队协作工作台", multiQuestions),
+    ).toEqual({
+      selectedOptions: [],
+      customInput: "团队协作工作台",
+    });
+
+    // 单题 questions 列表仍支持精确匹配预设选项
+    expect(
+      buildAskUserQuestionAnswerFromChatInput("团队协作工作台", singleQuestion),
+    ).toEqual({
+      selectedOptions: ["团队协作工作台"],
+      customInput: null,
     });
   });
 });

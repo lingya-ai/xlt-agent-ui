@@ -17,6 +17,10 @@ import { formatWorkingDuration } from "../lib/time";
 export interface UserInputDockProps {
   /** 待回答的提问正文摘要 */
   question?: string;
+  /** 同卡合并问题总数（>= 2 时在标题旁展示双语题数胶囊） */
+  questionCount?: number;
+  /** 卡片中已确认（已查看且有效）的题数；多题且有值时以「已确认 x/n」替代题数胶囊 */
+  confirmedCount?: number;
   /** 服务端生成等待事件时的 UTC 时间 */
   serverNow?: Date | string;
   /** 服务端配置的等待超时秒数 */
@@ -41,6 +45,8 @@ export interface UserInputDockProps {
  */
 export function UserInputDock({
   question,
+  questionCount = 1,
+  confirmedCount,
   serverNow = "",
   timeoutSeconds = 0,
   canExecute = true,
@@ -68,13 +74,23 @@ export function UserInputDock({
       data-slot="user-input-dock"
       className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-xs"
     >
-      <div className="flex min-w-0 flex-1 items-center gap-2">
+      <div className="flex min-w-0 grow shrink basis-64 flex-wrap items-center gap-x-2 gap-y-1">
         <span className="flex size-5 shrink-0 items-center justify-center rounded bg-muted text-primary">
           <MessageSquareIcon className="size-3.5" aria-hidden="true" />
         </span>
         <span className="shrink-0 font-medium text-foreground">
           {t.userInputDockTitle}
         </span>
+        {questionCount >= 2 && (
+          <span className="inline-flex shrink-0 items-center rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground tabular-nums">
+            {confirmedCount === undefined
+              ? t.userInputDockQuestionCount({ count: questionCount })
+              : t.userInputDockConfirmed({
+                  confirmed: Math.min(confirmedCount, questionCount),
+                  count: questionCount,
+                })}
+          </span>
+        )}
         {trimmedQuestion && (
           <span
             className="min-w-0 flex-1 truncate text-muted-foreground"
@@ -97,7 +113,7 @@ export function UserInputDock({
         )}
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+      <div className="ml-auto flex shrink-0 flex-wrap items-center gap-1.5">
         {onLocate && (
           <Button
             type="button"

@@ -23,6 +23,21 @@ const SUBPATH_EXPORTS: Record<string, Record<string, string>> = {
     "create-client-search": "client/create-client-search",
     "use-client-search": "client/use-client-search",
   },
+  charts: {
+    types: "types/chart",
+    "bar-chart": "components/bar-chart",
+    "line-chart": "components/line-chart",
+    "area-chart": "components/area-chart",
+    "stacked-bar-chart": "components/stacked-bar-chart",
+    "pie-chart": "components/pie-chart",
+    "combo-chart": "components/combo-chart",
+    "funnel-chart": "components/funnel-chart",
+    "radar-chart": "components/radar-chart",
+    "scatter-chart": "components/scatter-chart",
+    "heatmap-chart": "components/heatmap-chart",
+    "boxplot-chart": "components/boxplot-chart",
+    "sankey-chart": "components/sankey-chart",
+  },
 };
 
 /** 把 `@workspace/<pkg>/<sub>` 的子路径还原为包内相对文件路径。 */

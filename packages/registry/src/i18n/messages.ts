@@ -455,6 +455,38 @@ export const messages = {
         "en": "The assistant is waiting for your plan approval. Please approve, reject, or stop the current run first",
         "zh": "智能体正在等待你审批计划，请先审批或停止当前执行"
       }
+    },
+    "resumePlanApprovedQuery": {
+      "locales": {
+        "en": "Plan approved. Please start executing the plan immediately.",
+        "zh": "已批准计划，请立即按计划开始执行。"
+      }
+    },
+    "resumePlanApprovedWithNoteQuery": {
+      "locales": {
+        "en": "Plan approved. Please execute the plan with the following note:\n{{feedback}}",
+        "zh": "已批准计划，请按计划并结合以下补充说明开始执行：\n{{feedback}}"
+      },
+      "insert": true
+    },
+    "resumePlanRevisionWithFeedbackQuery": {
+      "locales": {
+        "en": "Please revise the plan based on the following feedback and submit it for approval again:\n{{feedback}}",
+        "zh": "请根据以下修改意见修订计划并重新提交审批：\n{{feedback}}"
+      },
+      "insert": true
+    },
+    "resumePlanRevisionQuery": {
+      "locales": {
+        "en": "Please revise the plan and submit it for approval again.",
+        "zh": "请修订计划并重新提交审批。"
+      }
+    },
+    "resumePlanContinuationUnavailable": {
+      "locales": {
+        "en": "This plan can no longer be resumed. Please refresh or send a new message.",
+        "zh": "原计划已无法继续恢复，请刷新后重试或直接发送新消息"
+      }
     }
   },
   "agents-chat-async-tasks": {
@@ -619,10 +651,34 @@ export const messages = {
         "zh": "目标"
       }
     },
+    "goalDisabledByPlanSkill": {
+      "locales": {
+        "en": "Selected skill requires planning first and cannot create a goal at the same time",
+        "zh": "所选技能需先规划，不能同时创建目标"
+      }
+    },
+    "goalDisabledByActiveGoal": {
+      "locales": {
+        "en": "An active goal is already running",
+        "zh": "当前已有进行中的目标"
+      }
+    },
+    "goalExitedByPlanSkill": {
+      "locales": {
+        "en": "Exited goal mode: selected skill requires planning first",
+        "zh": "已退出目标模式：所选技能需先规划"
+      }
+    },
     "disablePlanMode": {
       "locales": {
         "en": "Turn off plan mode",
         "zh": "关闭计划模式"
+      }
+    },
+    "planModeLockedBySkill": {
+      "locales": {
+        "en": "Plan mode is enabled by the selected skill; remove the skill to exit",
+        "zh": "当前已选技能要求计划模式，移除对应技能后自动退出"
       }
     },
     "disableGoalMode": {
@@ -668,6 +724,12 @@ export const messages = {
         "zh": "批准执行"
       }
     },
+    "planApprovalDockApproveWithNote": {
+      "locales": {
+        "en": "Approve with note",
+        "zh": "附带说明批准"
+      }
+    },
     "planApprovalDockSubmitting": {
       "locales": {
         "en": "Submitting...",
@@ -676,8 +738,8 @@ export const messages = {
     },
     "planApprovalFeedbackPlaceholder": {
       "locales": {
-        "en": "Type revision feedback and press Enter to send back, or click Approve & run above...",
-        "zh": "直接输入修改意见回车退回调整计划，或点击上方「批准执行」..."
+        "en": "Type a note: press Enter to request changes, or click Approve with note above...",
+        "zh": "输入说明后回车退回修改计划，或点击上方「附带说明批准」直接执行..."
       }
     },
     "planApprovalSendFeedback": {
@@ -697,6 +759,20 @@ export const messages = {
         "en": "Question awaiting answer",
         "zh": "待回答提问"
       }
+    },
+    "userInputDockQuestionCount": {
+      "locales": {
+        "en": "{{count}} questions",
+        "zh": "共 {{count}} 题"
+      },
+      "insert": true
+    },
+    "userInputDockConfirmed": {
+      "locales": {
+        "en": "{{confirmed}}/{{count}} confirmed",
+        "zh": "已确认 {{confirmed}}/{{count}}"
+      },
+      "insert": true
     },
     "userInputDockRemaining": {
       "locales": {
@@ -721,6 +797,12 @@ export const messages = {
       "locales": {
         "en": "Type your answer to the question above and press Enter to submit, or select an option above...",
         "zh": "直接输入对上方提问的回复并回车提交，或在上方选择预设选项..."
+      }
+    },
+    "userInputMultiAnswerPlaceholder": {
+      "locales": {
+        "en": "Text typed here is submitted as an overall supplement answering all questions; press Enter to submit, or answer each question above...",
+        "zh": "此处输入将作为整体补充说明回答全部问题并回车提交，也可在上方逐题选择..."
       }
     },
     "userInputSendAnswer": {
@@ -1321,6 +1403,57 @@ export const messages = {
         "zh": "已自动过滤 {{count}} 处未通过证据白名单的引用"
       },
       "insert": true
+    },
+    "elementAnnotationsCount": {
+      "locales": {
+        "en": "{{count}} Annotations",
+        "zh": "{{count}} 条批注"
+      },
+      "insert": true
+    },
+    "elementAnnotationCallsite": {
+      "locales": {
+        "en": "Callsite",
+        "zh": "调用点"
+      }
+    },
+    "elementAnnotationDefinition": {
+      "locales": {
+        "en": "Definition",
+        "zh": "底层定义"
+      }
+    },
+    "elementAnnotationAnchorOnly": {
+      "locales": {
+        "en": "Element anchor (details in message)",
+        "zh": "仅锚定元素（由正文统一说明）"
+      }
+    },
+    "elementAnnotationInstanceOf": {
+      "locales": {
+        "en": "Item {{index}}/{{total}}",
+        "zh": "第 {{index}}/{{total}} 项"
+      },
+      "insert": true
+    },
+    "elementAnnotationsDialogTitle": {
+      "locales": {
+        "en": "Element Annotations ({{count}})",
+        "zh": "页面元素批注（{{count}} 条）"
+      },
+      "insert": true
+    },
+    "elementAnnotationsDialogDesc": {
+      "locales": {
+        "en": "Inspect the selected page elements and modification notes attached to this message.",
+        "zh": "查看本条消息关联的页面元素定位与修改说明。"
+      }
+    },
+    "elementAnnotationsClose": {
+      "locales": {
+        "en": "Close",
+        "zh": "关闭"
+      }
     }
   },
   "agents-chat-queue": {
@@ -1335,6 +1468,13 @@ export const messages = {
       "locales": {
         "en": "Message with {{count}} attachments",
         "zh": "包含 {{count}} 个附件的消息"
+      },
+      "insert": true
+    },
+    "annotationOnly": {
+      "locales": {
+        "en": "{{count}} annotations",
+        "zh": "{{count}} 条批注"
       },
       "insert": true
     },
@@ -2103,6 +2243,24 @@ export const messages = {
         "zh": "提交"
       }
     },
+    "confirmAnswer": {
+      "locales": {
+        "en": "Confirm answers",
+        "zh": "确认回答"
+      }
+    },
+    "nextQuestion": {
+      "locales": {
+        "en": "Next",
+        "zh": "下一题"
+      }
+    },
+    "previousQuestion": {
+      "locales": {
+        "en": "Previous",
+        "zh": "上一题"
+      }
+    },
     "submitting": {
       "locales": {
         "en": "Submitting",
@@ -2113,6 +2271,49 @@ export const messages = {
       "locales": {
         "en": "Recommended",
         "zh": "推荐"
+      }
+    },
+    "resetToRecommended": {
+      "locales": {
+        "en": "Reset to recommended",
+        "zh": "恢复推荐选项"
+      }
+    },
+    "questionTab": {
+      "locales": {
+        "en": "Q{{index}}",
+        "zh": "问题{{index}}"
+      },
+      "insert": true
+    },
+    "selectionRequired": {
+      "locales": {
+        "en": "Select an option",
+        "zh": "请选择一项"
+      }
+    },
+    "multiSelectionRequired": {
+      "locales": {
+        "en": "Select at least one option",
+        "zh": "请至少选择一项"
+      }
+    },
+    "customInputRequired": {
+      "locales": {
+        "en": "Enter your custom answer",
+        "zh": "请输入自定义回答"
+      }
+    },
+    "customExclusiveHint": {
+      "locales": {
+        "en": "A custom answer replaces the preset options for this question",
+        "zh": "自定义回答与预设选项互斥，本题将只提交自定义内容"
+      }
+    },
+    "customInputOption": {
+      "locales": {
+        "en": "Other (custom answer)",
+        "zh": "其他（自定义回答）"
       }
     },
     "copyOption": {
@@ -2135,8 +2336,8 @@ export const messages = {
     },
     "customInputPlaceholder": {
       "locales": {
-        "en": "Or type your own answer...",
-        "zh": "或输入自定义回答..."
+        "en": "Type your own answer...",
+        "zh": "输入自定义回答..."
       }
     }
   },
@@ -3994,6 +4195,98 @@ export const messages = {
       }
     }
   },
+  "mermaid-diagram-block": {
+    "label": {
+      "locales": {
+        "zh": "Mermaid 图表",
+        "en": "Mermaid Diagram"
+      }
+    },
+    "scrollHint": {
+      "locales": {
+        "zh": "可横向滚动",
+        "en": "Scroll horizontally"
+      }
+    },
+    "scrollVerticalHint": {
+      "locales": {
+        "zh": "可纵向滚动",
+        "en": "Scroll vertically"
+      }
+    },
+    "scrollBothHint": {
+      "locales": {
+        "zh": "可横纵滚动",
+        "en": "Scroll to pan"
+      }
+    },
+    "zoomIn": {
+      "locales": {
+        "zh": "放大",
+        "en": "Zoom in"
+      }
+    },
+    "zoomOut": {
+      "locales": {
+        "zh": "缩小",
+        "en": "Zoom out"
+      }
+    },
+    "resetZoom": {
+      "locales": {
+        "zh": "重置缩放",
+        "en": "Reset zoom"
+      }
+    },
+    "copyCode": {
+      "locales": {
+        "zh": "复制源码",
+        "en": "Copy source"
+      }
+    },
+    "copied": {
+      "locales": {
+        "zh": "已复制",
+        "en": "Copied"
+      }
+    },
+    "downloadSvg": {
+      "locales": {
+        "zh": "下载 SVG",
+        "en": "Download SVG"
+      }
+    },
+    "viewFullscreen": {
+      "locales": {
+        "zh": "全屏查看",
+        "en": "Fullscreen"
+      }
+    },
+    "fullscreenTitle": {
+      "locales": {
+        "zh": "流程图全屏预览",
+        "en": "Diagram Fullscreen Preview"
+      }
+    },
+    "fullscreenHint": {
+      "locales": {
+        "zh": "滚轮或 +/- 缩放 · 拖拽或方向键平移 · 0 复位",
+        "en": "Wheel or +/- to zoom · Drag or arrows to pan · 0 to reset"
+      }
+    },
+    "rendering": {
+      "locales": {
+        "zh": "正在绘制图表...",
+        "en": "Rendering diagram..."
+      }
+    },
+    "renderError": {
+      "locales": {
+        "zh": "图表渲染失败，已回退展示原始源码",
+        "en": "Failed to render diagram; showing source code"
+      }
+    }
+  },
   "message": {
     "previousBranch": {
       "locales": {
@@ -4220,8 +4513,8 @@ export const messages = {
     },
     "approveWithNote": {
       "locales": {
-        "en": "Add note and approve",
-        "zh": "添加说明并批准"
+        "en": "Approve with note",
+        "zh": "附带说明批准执行"
       }
     },
     "requestChanges": {
@@ -4286,8 +4579,8 @@ export const messages = {
     },
     "feedbackPlaceholder": {
       "locales": {
-        "en": "Describe what should be changed (optional; Ctrl/Cmd + Enter to submit)...",
-        "zh": "输入修改意见（选填，Ctrl/Cmd + Enter 提交）..."
+        "en": "Type revision feedback or an execution note (Ctrl/Cmd + Enter to request changes)...",
+        "zh": "输入修改意见（退回修改）或补充微调说明（附带说明批准），Ctrl/Cmd + Enter 提交修改意见..."
       }
     },
     "cancel": {
@@ -4327,6 +4620,36 @@ export const messages = {
         "zh": "审批已超时，请发送消息重新生成计划。"
       }
     },
+    "disconnectedRecoveryHint": {
+      "locales": {
+        "en": "The connection was interrupted. You can still approve to continue or request changes.",
+        "zh": "执行连接已中断，可在此继续批准执行或提出修改意见。"
+      }
+    },
+    "timeoutRecoveryHint": {
+      "locales": {
+        "en": "Approval timed out. You can still approve to continue or request changes.",
+        "zh": "计划审批已超时，可在此继续批准执行或提出修改意见。"
+      }
+    },
+    "resumeApprove": {
+      "locales": {
+        "en": "Approve & continue",
+        "zh": "批准并继续执行"
+      }
+    },
+    "resumeApproveWithNote": {
+      "locales": {
+        "en": "Approve with note & continue",
+        "zh": "附带说明批准并继续"
+      }
+    },
+    "resumeRequestChanges": {
+      "locales": {
+        "en": "Request changes",
+        "zh": "提出修改意见"
+      }
+    },
     "blocked": {
       "locales": {
         "en": "Revision requested",
@@ -4364,6 +4687,12 @@ export const messages = {
         "zh": "全屏阅读"
       }
     },
+    "openInWorkspace": {
+      "locales": {
+        "en": "Open in workspace",
+        "zh": "在工作区展开"
+      }
+    },
     "copyPlan": {
       "locales": {
         "en": "Copy plan",
@@ -4392,6 +4721,220 @@ export const messages = {
       "locales": {
         "en": "Toggle plan card",
         "zh": "展开或收起计划卡片"
+      }
+    }
+  },
+  "plan-document-renderer": {
+    "summaryBadge": {
+      "locales": {
+        "en": "Plan Overview",
+        "zh": "计划概览"
+      }
+    },
+    "riskLow": {
+      "locales": {
+        "en": "Low risk",
+        "zh": "低风险"
+      }
+    },
+    "riskMedium": {
+      "locales": {
+        "en": "Moderate risk",
+        "zh": "需关注风险"
+      }
+    },
+    "riskHigh": {
+      "locales": {
+        "en": "High risk · irreversible changes",
+        "zh": "高风险 · 含不可逆变更"
+      }
+    },
+    "assumptionsTitle": {
+      "locales": {
+        "en": "Verified assumptions",
+        "zh": "前置前提与范围边界"
+      }
+    },
+    "chartDefaultTitle": {
+      "locales": {
+        "en": "Quantitative Comparison",
+        "zh": "定量数据对比"
+      }
+    },
+    "chartLoading": {
+      "locales": {
+        "en": "Loading chart...",
+        "zh": "图表加载中..."
+      }
+    },
+    "chartFunnelOverallRate": {
+      "locales": {
+        "en": "Overall conversion",
+        "zh": "总转化率"
+      }
+    },
+    "chartFunnelStepRate": {
+      "locales": {
+        "en": "Step conversion",
+        "zh": "环节转化率"
+      }
+    },
+    "roadmapTitle": {
+      "locales": {
+        "en": "Execution Roadmap",
+        "zh": "实施路线图"
+      }
+    },
+    "roadmapPhaseCount": {
+      "locales": {
+        "en": "{{count}} phases",
+        "zh": "{{count}} 个阶段"
+      },
+      "insert": true
+    },
+    "expandAllPhases": {
+      "locales": {
+        "en": "Expand details",
+        "zh": "展开全部细节"
+      }
+    },
+    "collapseAllPhases": {
+      "locales": {
+        "en": "Collapse details",
+        "zh": "收起细节"
+      }
+    },
+    "parallelBadge": {
+      "locales": {
+        "en": "Parallel",
+        "zh": "并行"
+      }
+    },
+    "deliverablesLabel": {
+      "locales": {
+        "en": "Deliverables",
+        "zh": "交付物"
+      }
+    },
+    "stepsLabel": {
+      "locales": {
+        "en": "Execution steps",
+        "zh": "实施步骤"
+      }
+    },
+    "verificationLabel": {
+      "locales": {
+        "en": "Verification",
+        "zh": "验收标准"
+      }
+    },
+    "impactDefaultTitle": {
+      "locales": {
+        "en": "Change Scope & Impact",
+        "zh": "变更范围与影响边界"
+      }
+    },
+    "impactActionAdd": {
+      "locales": {
+        "en": "Add",
+        "zh": "新增"
+      }
+    },
+    "impactActionModify": {
+      "locales": {
+        "en": "Modify",
+        "zh": "调整"
+      }
+    },
+    "impactActionDelete": {
+      "locales": {
+        "en": "Delete",
+        "zh": "删除"
+      }
+    },
+    "impactActionKeep": {
+      "locales": {
+        "en": "Unchanged",
+        "zh": "保持不变"
+      }
+    },
+    "diffDefaultTitle": {
+      "locales": {
+        "en": "Key Changes & Specifications",
+        "zh": "关键变更与规格对照"
+      }
+    },
+    "diffItemCount": {
+      "locales": {
+        "en": "{{count}} items",
+        "zh": "{{count}} 项对照"
+      },
+      "insert": true
+    },
+    "diffBeforeLabel": {
+      "locales": {
+        "en": "Before",
+        "zh": "修改前"
+      }
+    },
+    "diffAfterLabel": {
+      "locales": {
+        "en": "After",
+        "zh": "修改后"
+      }
+    },
+    "diffTargetSpecLabel": {
+      "locales": {
+        "en": "Target specification",
+        "zh": "目标规格"
+      }
+    },
+    "diffRemovedLabel": {
+      "locales": {
+        "en": "Removed content",
+        "zh": "移除原内容"
+      }
+    },
+    "diffReasonPrefix": {
+      "locales": {
+        "en": "Rationale: ",
+        "zh": "依据："
+      }
+    },
+    "wireframePresetLight": {
+      "locales": {
+        "en": "Light preset",
+        "zh": "亮色预设"
+      }
+    },
+    "wireframePresetDark": {
+      "locales": {
+        "en": "Dark preset",
+        "zh": "暗色预设"
+      }
+    },
+    "wireframePreviewTag": {
+      "locales": {
+        "en": "Wireframe",
+        "zh": "布局草图"
+      }
+    },
+    "wireframeSurfacePageTag": {
+      "locales": {
+        "en": "Page Layout",
+        "zh": "版面草图"
+      }
+    },
+    "wireframeSurfaceSlideTag": {
+      "locales": {
+        "en": "Slide Layout",
+        "zh": "幻灯片版式"
+      }
+    },
+    "wireframeSurfaceSheetTag": {
+      "locales": {
+        "en": "Sheet Layout",
+        "zh": "表格看板草图"
       }
     }
   },
@@ -4590,6 +5133,12 @@ export const messages = {
       "locales": {
         "zh": "正在思考",
         "en": "Thinking"
+      }
+    },
+    "generatingReply": {
+      "locales": {
+        "zh": "正在生成回复",
+        "en": "Generating reply"
       }
     },
     "runningSearch": {
@@ -5638,6 +6187,57 @@ export const messages = {
         "zh": "多选"
       }
     },
+    "multiQuestionCount": {
+      "locales": {
+        "en": "{{count}} questions",
+        "zh": "共 {{count}} 题"
+      },
+      "insert": true
+    },
+    "answered": {
+      "locales": {
+        "en": "Answered",
+        "zh": "已回答"
+      }
+    },
+    "answeredMulti": {
+      "locales": {
+        "en": "Answered {{count}} questions",
+        "zh": "已回答 {{count}} 个问题"
+      },
+      "insert": true
+    },
+    "questionLabel": {
+      "locales": {
+        "en": "Q{{index}}",
+        "zh": "问题{{index}}"
+      },
+      "insert": true
+    },
+    "customAnswerLabel": {
+      "locales": {
+        "en": "Custom",
+        "zh": "自定义"
+      }
+    },
+    "showDetails": {
+      "locales": {
+        "en": "Show details",
+        "zh": "展开详情"
+      }
+    },
+    "hideDetails": {
+      "locales": {
+        "en": "Hide details",
+        "zh": "收起详情"
+      }
+    },
+    "globalCustomAnswerLabel": {
+      "locales": {
+        "en": "Overall supplement",
+        "zh": "整体补充说明"
+      }
+    },
     "checkingStatus": {
       "locales": {
         "en": "Checking whether this question is still active...",
@@ -6001,6 +6601,12 @@ export const messages = {
         "en": "Please wait for the previous response to complete",
         "zh": "请等待上条信息响应完成"
       }
+    },
+    "executionRecovering": {
+      "locales": {
+        "en": "The previous execution host restarted. Recovering automatically — please wait a few seconds.",
+        "zh": "上次执行节点已重启，系统正在自动恢复会话状态，请稍候几秒。"
+      }
     }
   },
   "use-chat-stop": {
@@ -6094,6 +6700,83 @@ export const messages = {
       "locales": {
         "en": "Use as reference",
         "zh": "引用为参考图"
+      }
+    }
+  },
+  "user-message-context-rail": {
+    "railLabel": {
+      "locales": {
+        "zh": "本轮上下文要素",
+        "en": "Turn context items"
+      }
+    },
+    "modeGroupLabel": {
+      "locales": {
+        "zh": "模式",
+        "en": "Mode"
+      }
+    },
+    "skillsGroupLabel": {
+      "locales": {
+        "zh": "本轮技能",
+        "en": "Turn skills"
+      }
+    },
+    "referencesGroupLabel": {
+      "locales": {
+        "zh": "引用会话",
+        "en": "Referenced conversations"
+      }
+    },
+    "planModeLabel": {
+      "locales": {
+        "zh": "计划",
+        "en": "Plan"
+      }
+    },
+    "goalModeLabel": {
+      "locales": {
+        "zh": "目标",
+        "en": "Goal"
+      }
+    },
+    "planFirstHint": {
+      "locales": {
+        "zh": "该技能会先给出规划，经你批准后再执行",
+        "en": "This skill creates a plan for your approval before executing"
+      }
+    },
+    "morePrefix": {
+      "locales": {
+        "zh": "另有",
+        "en": "And"
+      }
+    },
+    "moreModeCount": {
+      "locales": {
+        "zh": "{{count}} 个模式",
+        "en": "{{count}} mode"
+      },
+      "insert": true
+    },
+    "moreSkillCount": {
+      "locales": {
+        "zh": "{{count}} 个技能",
+        "en": "{{count}} skills"
+      },
+      "insert": true
+    },
+    "moreReferenceCount": {
+      "locales": {
+        "zh": "{{count}} 个引用会话",
+        "en": "{{count}} referenced conversations"
+      },
+      "insert": true
+    },
+    "listSeparator": {
+      "locales": {
+        "zh": "、",
+        "en": ", "
       }
     }
   },
@@ -6407,6 +7090,12 @@ export const messages = {
       "locales": {
         "zh": "文件预览",
         "en": "File preview"
+      }
+    },
+    "planPreview": {
+      "locales": {
+        "zh": "执行计划",
+        "en": "Execution Plan"
       }
     },
     "taskUnavailable": {
@@ -6920,6 +7609,208 @@ export const messages = {
         "zh": "历史版本",
         "en": "Historical version"
       }
+    }
+  },
+  "workspace-plan-preview": {
+    "planTitle": {
+      "locales": {
+        "en": "Execution Plan",
+        "zh": "执行计划"
+      }
+    },
+    "versionBadge": {
+      "locales": {
+        "en": "v{{version}}",
+        "zh": "v{{version}}"
+      },
+      "insert": true
+    },
+    "copyPlan": {
+      "locales": {
+        "en": "Copy plan",
+        "zh": "复制计划"
+      }
+    },
+    "copiedPlan": {
+      "locales": {
+        "en": "Plan copied",
+        "zh": "已复制计划内容"
+      }
+    },
+    "copyPlanFailed": {
+      "locales": {
+        "en": "Copy failed",
+        "zh": "复制失败"
+      }
+    },
+    "loadingPlan": {
+      "locales": {
+        "en": "Loading plan...",
+        "zh": "加载计划中..."
+      }
+    },
+    "planLoadError": {
+      "locales": {
+        "en": "Failed to load plan",
+        "zh": "计划加载失败"
+      }
+    },
+    "retryLoad": {
+      "locales": {
+        "en": "Retry",
+        "zh": "重试"
+      }
+    },
+    "noContent": {
+      "locales": {
+        "en": "No plan content",
+        "zh": "暂无计划内容"
+      }
+    },
+    "unavailable": {
+      "locales": {
+        "en": "This plan snapshot is unavailable",
+        "zh": "此计划快照暂不可用"
+      }
+    },
+    "approve": {
+      "locales": {
+        "en": "Approve & start",
+        "zh": "批准并开始执行"
+      }
+    },
+    "approveWithNote": {
+      "locales": {
+        "en": "Approve with note",
+        "zh": "附带说明批准执行"
+      }
+    },
+    "addNote": {
+      "locales": {
+        "en": "Add note",
+        "zh": "填写说明"
+      }
+    },
+    "submitChanges": {
+      "locales": {
+        "en": "Send revision feedback",
+        "zh": "提交修改意见"
+      }
+    },
+    "cancel": {
+      "locales": {
+        "en": "Cancel",
+        "zh": "取消"
+      }
+    },
+    "feedbackPlaceholder": {
+      "locales": {
+        "en": "Type an execution note (Approve with note) or revision feedback (Send feedback)...",
+        "zh": "输入补充微调说明（附带说明批准）或修改意见（提交修改意见）..."
+      }
+    },
+    "returnToModify": {
+      "locales": {
+        "en": "Request changes",
+        "zh": "退回修改"
+      }
+    },
+    "submitting": {
+      "locales": {
+        "en": "Submitting...",
+        "zh": "提交中..."
+      }
+    },
+    "awaitingApproval": {
+      "locales": {
+        "en": "Awaiting approval",
+        "zh": "待审批"
+      }
+    },
+    "approvalSubmitted": {
+      "locales": {
+        "en": "Response submitted",
+        "zh": "已提交审批"
+      }
+    },
+    "approved": {
+      "locales": {
+        "en": "Approved",
+        "zh": "已批准"
+      }
+    },
+    "approvedSummary": {
+      "locales": {
+        "en": "Approved — execution resumed",
+        "zh": "已批准执行"
+      }
+    },
+    "rejected": {
+      "locales": {
+        "en": "Revision requested",
+        "zh": "已退回修改"
+      }
+    },
+    "rejectedSummary": {
+      "locales": {
+        "en": "Sent back for revision",
+        "zh": "已退回修改"
+      }
+    },
+    "skipped": {
+      "locales": {
+        "en": "Interrupted",
+        "zh": "已中断"
+      }
+    },
+    "timeout": {
+      "locales": {
+        "en": "Approval timed out",
+        "zh": "审批已超时"
+      }
+    },
+    "timeoutHint": {
+      "locales": {
+        "en": "This plan approval timed out. Send a message to generate a new plan.",
+        "zh": "审批已超时，请发送消息重新生成计划。"
+      }
+    },
+    "disconnectedRecoveryHint": {
+      "locales": {
+        "en": "The connection was interrupted. You can still approve to continue or request changes.",
+        "zh": "执行连接已中断，可在此继续批准执行或提出修改意见。"
+      }
+    },
+    "timeoutRecoveryHint": {
+      "locales": {
+        "en": "Approval timed out. You can still approve to continue or request changes.",
+        "zh": "计划审批已超时，可在此继续批准执行或提出修改意见。"
+      }
+    },
+    "resumeApprove": {
+      "locales": {
+        "en": "Approve & continue",
+        "zh": "批准并继续执行"
+      }
+    },
+    "resumeApproveWithNote": {
+      "locales": {
+        "en": "Approve with note & continue",
+        "zh": "附带说明批准并继续"
+      }
+    },
+    "resumeRequestChanges": {
+      "locales": {
+        "en": "Request changes",
+        "zh": "提出修改意见"
+      }
+    },
+    "remaining": {
+      "locales": {
+        "en": "{{duration}} remaining",
+        "zh": "剩余 {{duration}}"
+      },
+      "insert": true
     }
   },
   "workspace-sheet-panel": {

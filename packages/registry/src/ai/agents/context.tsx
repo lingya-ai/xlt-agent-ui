@@ -108,12 +108,6 @@ export interface AiChatContextOptions {
   ) => Promise<void> | void;
 
   /**
-   * 发送消息前对查询正文做同步纯转换（如注入点选锚点或运行时异常前缀）。
-   * 仅作用于提交给后端的 query，不修改外部组件状态。
-   */
-  transformSubmitQuery?: (query: string) => string;
-
-  /**
    * 发送消息前回调（可用于自动保存等操作）
    */
   onBeforeSubmit?: (

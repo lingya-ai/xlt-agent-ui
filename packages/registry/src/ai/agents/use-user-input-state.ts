@@ -1,11 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import type {
   UserInputAnswerMessageParams,
   UserInputAnswerOutput,
 } from "../hooks/use-chat/use-hitl";
-import type { AskUserQuestionAnswer } from "../lib/ask-user-question";
+import type {
+  AskCardDraftSnapshot,
+  AskUserQuestionAnswer,
+} from "../lib/ask-user-question";
 
 export interface UserInputStateView {
   /** 判断某道提问是否正处于提交中（卡片与底部输入框按 questionId 共享互斥锁）。 */
@@ -14,6 +24,12 @@ export interface UserInputStateView {
   getAnswer: (questionId: string) => AskUserQuestionAnswer | undefined;
   /** 判断该 questionId 是否已在当前内存会话中成功提交回答。 */
   hasAnswered: (questionId: string) => boolean;
+  /** 读取提问卡片的作答草稿快照（免疫虚拟列表卸载）。 */
+  getDraft: (questionId: string) => AskCardDraftSnapshot | undefined;
+  /** 写入提问卡片的作答草稿快照。 */
+  saveDraft: (questionId: string, snapshot: AskCardDraftSnapshot) => void;
+  /** 订阅草稿变化，供底部贴片按需读取作答进度。 */
+  subscribeDrafts: (listener: () => void) => () => void;
 }
 
 export interface UserInputStateController extends UserInputStateView {
@@ -38,6 +54,7 @@ interface UserInputStore {
  * - 提交互斥锁按 `questionId` 控制：提问卡片与底部聊天框共享同一把锁，防并发重复提交。
  * - 已回答结果按 `questionId` 缓存在当前内存会话中，保证底部提交或虚拟列表滚出重挂后
  *   仍即时回显已回答态，不会因 SSE 终态事件尚未落库而误显为「已过期」。
+ * - 作答草稿按 `questionId` 存放在 ref 中（不触发整页重渲染），卡片重挂时恢复；底部贴片通过订阅读取进度。
  * - 切换会话立即重置，不跨会话串态。
  */
 export function useUserInputState(
@@ -46,6 +63,11 @@ export function useUserInputState(
   const scope = conversationId ?? "__local__";
   const activeScopeRef = useRef(scope);
   const submittingSetRef = useRef<Set<string>>(new Set());
+  const draftsRef = useRef<{
+    scope: string;
+    drafts: Map<string, AskCardDraftSnapshot>;
+  }>({ scope, drafts: new Map() });
+  const draftListenersRef = useRef<Set<() => void>>(new Set());
 
   const [store, setStore] = useState<UserInputStore>(() => ({
     scope,
@@ -56,6 +78,10 @@ export function useUserInputState(
   useEffect(() => {
     activeScopeRef.current = scope;
     submittingSetRef.current = new Set();
+    if (draftsRef.current.scope !== scope) {
+      draftsRef.current = { scope, drafts: new Map() };
+      draftListenersRef.current.forEach((listener) => listener());
+    }
     setStore((previous) =>
       previous.scope === scope
         ? previous
@@ -83,7 +109,7 @@ export function useUserInputState(
       params: UserInputAnswerMessageParams,
       executor: () => Promise<UserInputAnswerOutput>,
     ): Promise<UserInputAnswerOutput> => {
-      const { questionId, selectedOptions, customInput } = params;
+      const { questionId, selectedOptions, customInput, answers } = params;
       if (submittingSetRef.current.has(questionId)) {
         return { success: false };
       }
@@ -105,6 +131,17 @@ export function useUserInputState(
           const answer: AskUserQuestionAnswer = {
             selectedOptions: [...selectedOptions],
             customInput: customInput?.trim() ? customInput.trim() : null,
+            ...(answers && answers.length > 0
+              ? {
+                  answers: answers.map((item) => ({
+                    question: item.question,
+                    selectedOptions: [...(item.selectedOptions ?? [])],
+                    customInput: item.customInput?.trim()
+                      ? item.customInput.trim()
+                      : null,
+                  })),
+                }
+              : {}),
           };
           setStore((previous) => {
             if (previous.scope !== submitScope) return previous;
@@ -143,14 +180,71 @@ export function useUserInputState(
     [scope, store.answers, store.scope],
   );
 
+  const getDraft = useCallback(
+    (questionId: string) => {
+      if (draftsRef.current.scope !== scope) return undefined;
+      return draftsRef.current.drafts.get(questionId);
+    },
+    [scope],
+  );
+
+  const saveDraft = useCallback(
+    (questionId: string, snapshot: AskCardDraftSnapshot) => {
+      if (draftsRef.current.scope !== scope) return;
+      draftsRef.current.drafts.set(questionId, snapshot);
+      draftListenersRef.current.forEach((listener) => listener());
+    },
+    [scope],
+  );
+
+  const subscribeDrafts = useCallback((listener: () => void) => {
+    draftListenersRef.current.add(listener);
+    return () => {
+      draftListenersRef.current.delete(listener);
+    };
+  }, []);
+
   return useMemo(
     () => ({
       isSubmitting,
       getAnswer,
       hasAnswered,
+      getDraft,
+      saveDraft,
+      subscribeDrafts,
       submit,
       releaseSubmitting,
     }),
-    [getAnswer, hasAnswered, isSubmitting, releaseSubmitting, submit],
+    [
+      getAnswer,
+      getDraft,
+      hasAnswered,
+      isSubmitting,
+      releaseSubmitting,
+      saveDraft,
+      submit,
+      subscribeDrafts,
+    ],
   );
+}
+
+/**
+ * 订阅指定提问的已确认题数（已查看且作答有效）；尚无草稿时返回 `undefined`。
+ * 只在题数变化时触发重渲染。
+ */
+export function useUserInputDraftProgress(
+  state: UserInputStateView | undefined,
+  questionId: string | undefined,
+): number | undefined {
+  const subscribe = useCallback(
+    (listener: () => void) =>
+      state ? state.subscribeDrafts(listener) : () => undefined,
+    [state],
+  );
+  const getSnapshot = useCallback(() => {
+    if (!state || !questionId) return -1;
+    return state.getDraft(questionId)?.confirmedCount ?? -1;
+  }, [questionId, state]);
+  const confirmed = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return confirmed < 0 ? undefined : confirmed;
 }

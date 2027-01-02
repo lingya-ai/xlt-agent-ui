@@ -1,12 +1,16 @@
 "use client";
 
 import {useEffect, useMemo, useState} from "react";
+import {
+  buildMermaidRenderConfig,
+  type MermaidRenderConfig,
+} from "../../file-preview/utils/mermaid-config";
 
 type DocumentTheme = "dark" | "light";
 
-/** Streamdown 的 mermaid 选项形状（只用到 theme）。 */
+/** Streamdown 的 mermaid 选项形状。 */
 interface MermaidStreamdownOptions {
-  config: {theme: "dark" | "default"};
+  config: MermaidRenderConfig;
 }
 
 /** 读取 html 上的主题标记（next-themes 使用 class 策略）。 */
@@ -44,8 +48,6 @@ export function useDocumentTheme(): DocumentTheme {
   return theme;
 }
 
-let wheelGuardInstalled = false;
-
 /**
  * 关掉 mermaid 图内的滚轮缩放，只保留左下角的放大/缩小/重置按钮。
  *
@@ -53,11 +55,15 @@ let wheelGuardInstalled = false;
  * 把滚轮当缩放（`preventDefault` + 改 scale），在聊天里滚动经过图表就被缩放。
  * 上游没有提供开关，这里在 document 捕获阶段拦截：只 `stopPropagation`，
  * 不 `preventDefault`，所以页面照常滚动。
+ * 通过 `document.documentElement.dataset.xltMermaidWheelGuard` 与 `@workspace/file-preview`
+ * 跨包共享单次幂等注册标记。
  */
 export function useMermaidWheelGuard(): void {
   useEffect(() => {
-    if (wheelGuardInstalled || typeof document === "undefined") return;
-    wheelGuardInstalled = true;
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    if (root.dataset.xltMermaidWheelGuard === "1") return;
+    root.dataset.xltMermaidWheelGuard = "1";
 
     document.addEventListener(
       "wheel",
@@ -89,7 +95,7 @@ export function useMermaidOptions(): {
   useMermaidWheelGuard();
 
   const options = useMemo<MermaidStreamdownOptions>(
-    () => ({config: {theme: theme === "dark" ? "dark" : "default"}}),
+    () => ({config: buildMermaidRenderConfig(theme === "dark")}),
     [theme],
   );
 

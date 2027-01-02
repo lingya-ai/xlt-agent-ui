@@ -120,6 +120,19 @@ export interface AdvisorBridgeContextValue {
 
 const UNDO_BANNER_AUTO_DISMISS_MS = 30_000;
 
+function isSameAdvisorRouteContext(
+  a: AdvisorRouteContextSummary | null,
+  b: AdvisorRouteContextSummary | null,
+): boolean {
+  if (a === b) return true;
+  if (a === null || b === null) return false;
+  return (
+    a.route === b.route &&
+    a.shortLabel === b.shortLabel &&
+    a.summary === b.summary
+  );
+}
+
 const AdvisorBridgeContext = createContext<AdvisorBridgeContextValue | null>(
   null,
 );
@@ -200,7 +213,9 @@ export function AdvisorBridgeProvider({
 
   const setRouteContext = useCallback(
     (next: AdvisorRouteContextSummary | null) => {
-      setRouteContextState(next);
+      setRouteContextState((prev) =>
+        isSameAdvisorRouteContext(prev, next) ? prev : next,
+      );
       const nextKey = next?.route ?? null;
       if (nextKey !== null && nextKey !== routeKeyRef.current) {
         routeKeyRef.current = nextKey;

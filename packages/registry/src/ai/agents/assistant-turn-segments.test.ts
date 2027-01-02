@@ -97,7 +97,11 @@ describe("单视图跨阶段展示分段", () => {
     expect(waiting?.isActive).toBe(true);
     expect(waiting?.summary.activity?.kind).toBe(ProcessActivityKind.Idle);
     expect(waiting?.summary.latestActivity?.detail).toBe("读取数据");
-    expect(groups(project([...events, reply(3, "**重要提示** 下一阶段")]))[0]?.isActive).toBe(false);
+    // 方案 3B：执行期带加粗标题的阶段说明同样收纳在活动过程组内，不提前结束过程组
+    expect(
+      groups(project([...events, reply(3, "**重要提示** 下一阶段")]))[0]
+        ?.isActive,
+    ).toBe(true);
     expect(groups(project(events, true, true))[0]?.isActive).toBe(false);
     expect(groups(project(events, false))[0]?.isActive).toBe(false);
     expect(
@@ -309,7 +313,7 @@ describe("单视图跨阶段展示分段", () => {
     expect(toolIds(completed)).toEqual(["a", "b", "c"]);
   });
 
-  it("执行中仍保留重要回复，失败工具不拆组，普通阶段收纳进过程组", () => {
+  it("方案 3B：执行中带加粗/标题的阶段说明与普通文本统一收纳进同一活动过程组，失败工具不拆组", () => {
     const events = [
       tool(1, "a"),
       reply(2, "**重要提示**"),
@@ -325,13 +329,13 @@ describe("单视图跨阶段展示分段", () => {
     });
     expect(result.map((item) => item.kind)).toEqual([
       AssistantTurnSegmentKind.ProcessGroup,
-      AssistantTurnSegmentKind.Reply,
-      AssistantTurnSegmentKind.ProcessGroup,
     ]);
-    expect(groups(result).map((item) => item.isActive)).toEqual([false, true]);
+    expect(groups(result).map((item) => item.isActive)).toEqual([true]);
     expect(
-      groups(result)[1]?.members.map((member) => member.kind),
+      groups(result)[0]?.members.map((member) => member.kind),
     ).toEqual([
+      ProcessMemberKind.Tool,
+      ProcessGroupMemberKind.Message,
       ProcessMemberKind.Tool,
       ProcessGroupMemberKind.Message,
       ProcessMemberKind.Tool,
@@ -444,7 +448,7 @@ describe("单视图跨阶段展示分段", () => {
     expect(summary?.detail).toBe("检索中");
   });
 
-  it("重要回复和末条非空回复均打断合并，包括末条之后仍有工具", () => {
+  it("方案 3B：中间带加粗标题的阶段说明统一收纳，仅末条非空回复独立展示（含末条之后仍有工具）", () => {
     const result = segment([
       tool(1, "a"),
       reply(2, "**重要提示** 内容"),
@@ -453,14 +457,14 @@ describe("单视图跨阶段展示分段", () => {
       tool(5, "c"),
       reply(6, "  "),
     ]);
-    expect(groups(result)).toHaveLength(3);
+    expect(groups(result)).toHaveLength(2);
     expect(
       result
         .filter((item) => item.kind === AssistantTurnSegmentKind.Reply)
         .map((item) =>
           item.reply.events.map((event) => event.message).join(""),
         ),
-    ).toEqual(["**重要提示** 内容", "末条回复"]);
+    ).toEqual(["末条回复"]);
   });
 
   it.each([

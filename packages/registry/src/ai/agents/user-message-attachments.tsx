@@ -21,12 +21,14 @@ import {
 import type { MediaAttachment } from "../hooks/use-chat/schema";
 import { useFileBlobUrlRequest } from "../hooks/use-chat/use-file-preview-url-callback";
 import { useOptionalAiChatConfigContext } from "./config";
-import { useAiChatContext } from "./context";
+import { useOptionalAiChatContext } from "./context";
 import { useOptionalAiChatContextEvent } from "./events";
 import { FilePreviewSheet } from "./file-preview-sheet";
 
 export type UserMessageAttachmentsProps = {
   attachments: MediaAttachment[];
+  /** 只读审计模式（如管理端）：不发文件下载请求，降级展示文件名与大小。 */
+  readOnly?: boolean;
 };
 
 interface SelectedFile {
@@ -67,12 +69,51 @@ function toAttachmentData(
  */
 export function UserMessageAttachments({
   attachments,
+  readOnly = false,
 }: UserMessageAttachmentsProps) {
   const t = useAgentMessages("user-message-attachment-list");
+  const chatContext = useOptionalAiChatContext();
+  const effectiveReadOnly = readOnly || !chatContext;
   const [menuOpen, setMenuOpen] = useState(false);
   const [selected, setSelected] = useState<SelectedFile | null>(null);
 
   if (attachments.length === 0) return null;
+
+  if (effectiveReadOnly) {
+    return (
+      <div
+        role="group"
+        aria-label={t.attachmentsLabel.value}
+        className="flex w-fit max-w-full flex-wrap items-center justify-end gap-1.5"
+      >
+        {attachments.map((attachment) => (
+          <span
+            key={attachment.fileId}
+            title={attachment.fileName}
+            className="inline-flex h-6 max-w-56 items-center gap-1 rounded-md border border-border bg-muted px-2 text-xs text-foreground"
+          >
+            {isImageAttachment(attachment) ? (
+              <ImageIcon
+                className="size-3 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+            ) : (
+              <FileTextIcon
+                className="size-3 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+            )}
+            <span className="truncate">{attachment.fileName}</span>
+            {attachment.fileSize != null && (
+              <span className="shrink-0 text-[11px] text-muted-foreground tabular-nums">
+                {formatFileSize(attachment.fileSize)}
+              </span>
+            )}
+          </span>
+        ))}
+      </div>
+    );
+  }
 
   const visibleAttachments =
     attachments.length > MAX_ROW_ITEMS
@@ -153,9 +194,11 @@ export function UserMessageAttachments({
                     <span className="min-w-0 flex-1 truncate">
                       {attachment.fileName}
                     </span>
-                    <span className="shrink-0 text-xs text-muted-foreground">
-                      {formatFileSize(attachment.fileSize)}
-                    </span>
+                    {attachment.fileSize != null && (
+                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                        {formatFileSize(attachment.fileSize)}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
@@ -187,17 +230,17 @@ function UserImageTile({
   attachment: MediaAttachment;
   onPreview: (attachment: MediaAttachment) => void;
 }) {
-  const { conversationId, httpClient } = useAiChatContext();
+  const chatContext = useOptionalAiChatContext();
 
-  if (!conversationId) {
+  if (!chatContext?.conversationId) {
     return <UserFileTile attachment={attachment} onPreview={onPreview} />;
   }
 
   return (
     <UserImageTileContent
       attachment={attachment}
-      conversationId={conversationId}
-      httpClient={httpClient}
+      conversationId={chatContext.conversationId}
+      httpClient={chatContext.httpClient}
       onPreview={onPreview}
     />
   );
@@ -211,7 +254,7 @@ function UserImageTileContent({
 }: {
   attachment: MediaAttachment;
   conversationId: string;
-  httpClient: ReturnType<typeof useAiChatContext>["httpClient"];
+  httpClient: NonNullable<ReturnType<typeof useOptionalAiChatContext>>["httpClient"];
   onPreview: (attachment: MediaAttachment) => void;
 }) {
   const t = useAgentMessages("user-message-attachments");

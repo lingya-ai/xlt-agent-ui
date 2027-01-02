@@ -9,6 +9,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AgentsChatInput } from "./agents-chat-input";
+import { ConversationMessageStatus } from "../hooks/use-chat/conversation-message";
+import type { ChatItem } from "../hooks/use-chat/types";
 import type { AgentGoalController } from "../hooks/use-chat/use-agent-goal";
 
 vi.hoisted(() => {
@@ -62,7 +64,8 @@ vi.mock("../../i18n/runtime", () => ({
           };
           return key === "compactContextDescription" ||
             key === "planApprovalDockRemaining" ||
-            key === "userInputDockRemaining"
+            key === "userInputDockRemaining" ||
+            key === "userInputDockQuestionCount"
             ? () => node
             : node;
         },
@@ -139,7 +142,37 @@ vi.mock("./agents-chat-async-tasks", () => ({
   AgentsChatAsyncTasks: () => null,
 }));
 vi.mock("./agents-chat-subagents", () => ({ AgentsChatSubagents: () => null }));
-vi.mock("./agents-chat-queue", () => ({ AgentsChatQueue: () => null }));
+vi.mock("./agents-chat-queue", () => ({
+  AgentsChatQueue: ({
+    messages,
+    canEdit,
+    onEdit,
+  }: {
+    messages: readonly ChatItem[];
+    canEdit?: boolean;
+    onEdit?: (message: ChatItem) => Promise<void>;
+  }) =>
+    messages.length > 0 && onEdit
+      ? createElement(
+          "div",
+          null,
+          messages.map((message) =>
+            createElement(
+              "button",
+              {
+                key: message.id,
+                type: "button",
+                disabled: !canEdit,
+                onClick: () => {
+                  void onEdit(message).catch(() => undefined);
+                },
+              },
+              `edit-queued:${message.id}`,
+            ),
+          ),
+        )
+      : null,
+}));
 vi.mock("./task-progress-panel", () => ({ TaskProgressPanel: () => null }));
 vi.mock("./agent-goal-bar", () => ({ AgentGoalBar: () => null }));
 vi.mock("./agent-goal-details", () => ({ AgentGoalDetails: () => null }));
@@ -320,10 +353,15 @@ it("三种模式互斥，计划与目标可直接切换并重复点击关闭", a
   fireEvent.click(screen.getByRole("button", { name: "submit" }));
   await waitFor(() => expect(submit).toHaveBeenCalledTimes(2));
   expect(submit.mock.calls[1]?.[1]).toMatchObject({
-    planMode: false,
+    planMode: null,
     goalMode: true,
   });
 
+  // 目标模式单轮消费：提交后回到普通态，重新勾选后再重复点击关闭
+  expect(screen.queryByRole("button", { name: "disableGoalMode" })).toBeNull();
+  launch();
+  fireEvent.click(screen.getByRole("option", { name: "goalMode" }));
+  expect(screen.getByRole("button", { name: "disableGoalMode" })).toBeTruthy();
   launch();
   fireEvent.click(screen.getByRole("option", { name: "goalMode selected" }));
   expect(screen.queryByRole("option", { name: /selected/ })).toBeNull();
@@ -390,11 +428,11 @@ it("目标模式不打开创建弹窗，正文与附件随同一条消息提交"
   });
   expect(submit.mock.calls[0]?.[1]).toMatchObject({
     goalMode: true,
-    planMode: false,
+    planMode: null,
   });
 });
 
-it("目标模式发送成功清空正文但保留模式，发送失败保留完整草稿", async () => {
+it("目标模式单轮消费：发送成功清空正文并回到普通态，发送失败保留完整草稿与目标模式", async () => {
   const submit = vi.fn().mockResolvedValue(undefined);
   const view = render(
     createElement(AgentsChatInput, {
@@ -412,8 +450,12 @@ it("目标模式发送成功清空正文但保留模式，发送失败保留完�
   fireEvent.click(screen.getByRole("button", { name: "submit" }));
   await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
   expect(draft().value).toBe("");
-  expect(screen.getByRole("button", { name: "disableGoalMode" })).toBeTruthy();
+  // 单轮消费：发送成功后回到普通态
+  expect(screen.queryByRole("button", { name: "disableGoalMode" })).toBeNull();
 
+  // 重新选目标模式但提交失败时，保留完整草稿与目标模式
+  launch();
+  fireEvent.click(screen.getByRole("option", { name: "goalMode" }));
   submit.mockRejectedValueOnce(new Error("offline"));
   changeDraft("继续整理");
   await attachFile(view.container, "补充.txt");
@@ -483,7 +525,7 @@ it("目标能力不可用时目标模式项禁用", () => {
   launch();
   expect(
     screen
-      .getByRole("option", { name: "goalMode" })
+      .getByRole("option", { name: /^goalMode\b/ })
       .getAttribute("aria-disabled"),
   ).toBe("true");
   expect(
@@ -614,6 +656,44 @@ it("审批贴片点击批准透传 messageId 与 toolId，提交中锁定时禁�
       }) as HTMLButtonElement
     ).disabled,
   ).toBe(true);
+});
+
+it("待审批态在主输入框填写说明后点击审批贴片批准按钮透传 feedback 并清空输入框", async () => {
+  const onPlanApproval = vi.fn().mockResolvedValue({ success: true });
+  const pendingPlanApproval = {
+    pending: true,
+    messageId: "m-plan",
+    toolId: "tool-plan-v2",
+    serverNow: "2026-12-17T05:00:00Z",
+    approvalTimeoutAt: "2099-12-17T05:30:00Z",
+  };
+  render(
+    createElement(AgentsChatInput, {
+      onSubmit: vi.fn(),
+      onPlanApproval,
+      enableSpeech: false,
+      awaitingPlanApproval: true,
+      pendingPlanApproval,
+    }),
+  );
+
+  expect(draft().getAttribute("maxlength")).toBe("4000");
+  changeDraft("  导出文件名改为 2027预算终版.xlsx  ");
+
+  const approveWithNoteBtn = screen.getByRole("button", {
+    name: "planApprovalDockApproveWithNote",
+  });
+  fireEvent.click(approveWithNoteBtn);
+
+  await waitFor(() => {
+    expect(onPlanApproval).toHaveBeenCalledWith({
+      messageId: "m-plan",
+      toolId: "tool-plan-v2",
+      approved: true,
+      feedback: "导出文件名改为 2027预算终版.xlsx",
+    });
+  });
+  expect(draft().value).toBe("");
 });
 
 it.each([400, 200])(
@@ -882,9 +962,12 @@ it.skip("生成中空草稿停止，有草稿继续发送，新对话复用停�
   changeDraft("继续处理");
   fireEvent.click(screen.getByRole("button", { name: "submit" }));
   await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
-  expect(submit.mock.calls[0]?.[0]).toEqual({
+  expect(submit.mock.calls[0]?.[0]).toMatchObject({
     query: "继续处理",
     files: undefined,
+    preview: {
+      text: "继续处理",
+    },
   });
   launch();
   expect(screen.queryByText("fullView")).toBeNull();
@@ -1097,4 +1180,219 @@ it("待回答提问中途结束时保留未提交文本，且协作只读锁禁�
   );
   expect(draft().value).toBe("只导入华东区门店");
   expect(toastMock.info).toHaveBeenCalledTimes(1);
+});
+
+it("多题挂起时 Dock 展示题数胶囊，底部输入框提交文本即使与首题选项同名也走整卡全局 customInput", async () => {
+  const onSubmit = vi.fn(async () => undefined);
+  const onUserInputAnswer = vi.fn(async () => ({ success: true }));
+
+  const multiPendingUserInput = {
+    pending: true as const,
+    messageId: "msg-multi-1",
+    toolId: "tool-multi-1",
+    questionId: "q-multi-1",
+    question: "面向角色",
+    options: [{ text: "团队协作", recommended: true }],
+    multiple: false,
+    questions: [
+      {
+        question: "面向角色",
+        questionDetails: "角色说明",
+        options: [{ text: "团队协作", recommended: true }],
+        multiple: false,
+      },
+      {
+        question: "扩展能力",
+        questionDetails: "能力说明",
+        options: [{ text: "导入导出", recommended: true }],
+        multiple: true,
+      },
+      {
+        question: "界面风格",
+        questionDetails: "风格说明",
+        options: [{ text: "瓷白工作台", recommended: true }],
+        multiple: false,
+      },
+    ],
+  };
+
+  render(
+    createElement(AgentsChatInput, {
+      conversationId: "conv-multi-ask",
+      onSubmit,
+      enableSpeech: false,
+      pendingUserInput: multiPendingUserInput,
+      onUserInputAnswer,
+    }),
+  );
+
+  expect(screen.getByText("userInputDockQuestionCount")).toBeTruthy();
+
+  changeDraft("团队协作");
+  fireEvent.click(screen.getByRole("button", { name: "userInputSendAnswer" }));
+
+  await waitFor(() => expect(onUserInputAnswer).toHaveBeenCalledTimes(1));
+  expect(onUserInputAnswer).toHaveBeenCalledWith({
+    questionId: "q-multi-1",
+    messageId: "msg-multi-1",
+    selectedOptions: [],
+    customInput: "团队协作",
+  });
+  expect(onSubmit).not.toHaveBeenCalled();
+});
+
+it("携带 requiresPlanMode 技能时仅本轮派生 planMode=true、禁用目标模式且零跨轮残留，发送失败时回调恢复技能", async () => {
+  const skill = {
+    id: "builtin:lingfang-product-discovery",
+    title: "需求引导规划",
+    source: "BUILTIN" as const,
+    requiresPlanMode: true,
+  };
+  const submit = vi.fn().mockResolvedValue(undefined);
+  const onSelectedSkillsConsumed = vi.fn();
+  const onRestoreSelectedSkills = vi.fn();
+
+  const view = render(
+    createElement(AgentsChatInput, {
+      onSubmit: submit,
+      enableSpeech: false,
+      goalConfig,
+      goalController,
+      selectedSkills: [skill],
+      onSelectedSkillsConsumed,
+      onRestoreSelectedSkills,
+    }),
+  );
+
+  // 未污染手选模式：底部不渲染 disablePlanMode，也不重复渲染技能锁定计划按钮；计划菜单仍允许手动叠加
+  expect(screen.queryByRole("button", { name: "disablePlanMode" })).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "planModeLockedBySkill" }),
+  ).toBeNull();
+
+  // 目标模式在斜杠菜单中被禁用并附带原因说明，计划模式保持可点击
+  launch();
+  expect(
+    screen
+      .getByRole("option", { name: /^goalMode\b/ })
+      .getAttribute("aria-disabled"),
+  ).toBe("true");
+  expect(
+    screen
+      .getByRole("option", { name: /^planMode\b/ })
+      .getAttribute("aria-disabled"),
+  ).toBe("false");
+  fireEvent.keyDown(screen.getByRole("combobox", { name: "search" }), {
+    key: "Escape",
+  });
+
+  // 发送携带该技能的消息：三态 planMode=null（不污染会话手动开关）、derivedPlanMode=true 且透传 selectedSkills，同时回调消费技能
+  changeDraft("帮我规划订单审批模块");
+  fireEvent.click(screen.getByRole("button", { name: "submit" }));
+  await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+  expect(submit.mock.calls[0]?.[0]).toMatchObject({
+    query: "帮我规划订单审批模块",
+    selectedSkills: [
+      {
+        id: "builtin:lingfang-product-discovery",
+        title: "需求引导规划",
+        source: "BUILTIN",
+      },
+    ],
+  });
+  expect(submit.mock.calls[0]?.[1]).toMatchObject({
+    planMode: null,
+    derivedPlanMode: true,
+    goalMode: false,
+  });
+  expect(onSelectedSkillsConsumed).toHaveBeenCalledTimes(1);
+
+  // 下一轮父组件清空 selectedSkills 后，自动恢复普通模式（零跨轮残留）
+  view.rerender(
+    createElement(AgentsChatInput, {
+      onSubmit: submit,
+      enableSpeech: false,
+      goalConfig,
+      goalController,
+      selectedSkills: [],
+      onSelectedSkillsConsumed,
+      onRestoreSelectedSkills,
+    }),
+  );
+  changeDraft("把按钮改成蓝色");
+  fireEvent.click(screen.getByRole("button", { name: "submit" }));
+  await waitFor(() => expect(submit).toHaveBeenCalledTimes(2));
+  expect(submit.mock.calls[1]?.[0]).not.toHaveProperty("selectedSkills");
+  expect(submit.mock.calls[1]?.[1]).toMatchObject({
+    planMode: null,
+    derivedPlanMode: false,
+    goalMode: false,
+  });
+
+  // 发送失败时不触发 onSelectedSkillsConsumed（宿主保留原选技能），并保留草稿正文
+  onSelectedSkillsConsumed.mockClear();
+  const failingSubmit = vi.fn().mockRejectedValue(new Error("network"));
+  view.rerender(
+    createElement(AgentsChatInput, {
+      onSubmit: failingSubmit,
+      enableSpeech: false,
+      selectedSkills: [skill],
+      onSelectedSkillsConsumed,
+      onRestoreSelectedSkills,
+    }),
+  );
+  changeDraft("失败重放");
+  fireEvent.click(screen.getByRole("button", { name: "submit" }));
+  await waitFor(() => expect(failingSubmit).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(draft().value).toBe("失败重放"));
+  expect(onSelectedSkillsConsumed).not.toHaveBeenCalled();
+
+  // 取消并编辑携带技能的排队消息时，通过 onRestoreSelectedSkills 回填给宿主
+  const queuedMessage: ChatItem = {
+    id: "queued-skill-1",
+    loading: false,
+    loaded: true,
+    status: ConversationMessageStatus.QUEUED,
+    user: {
+      text: "排队规划任务",
+      selectedSkills: [
+        {
+          id: skill.id,
+          title: skill.title,
+          source: skill.source,
+        },
+      ],
+    },
+    assistant: [],
+  };
+  const onCancelQueuedMessage = vi.fn().mockResolvedValue({
+    userMessage: {
+      text: "排队规划任务",
+      selectedSkills: [
+        {
+          id: skill.id,
+          title: skill.title,
+          source: skill.source,
+        },
+      ],
+    },
+  });
+  view.rerender(
+    createElement(AgentsChatInput, {
+      onSubmit: submit,
+      enableSpeech: false,
+      queuedMessages: [queuedMessage],
+      onCancelQueuedMessage,
+      onRestoreSelectedSkills,
+    }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "edit-queued:queued-skill-1" }));
+  await waitFor(() => expect(onRestoreSelectedSkills).toHaveBeenCalledTimes(1));
+  expect(onRestoreSelectedSkills).toHaveBeenCalledWith([
+    {
+      id: skill.id,
+      title: skill.title,
+      source: skill.source,
+    },
+  ]);
 });

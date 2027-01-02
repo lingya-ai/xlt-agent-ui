@@ -5,7 +5,11 @@ import { useEventEmitter } from "ahooks";
 import type { EventEmitter } from "ahooks/lib/useEventEmitter";
 import type { AgentsClient } from "@lingya-ai/agents-sdk/browser";
 import { useApiRequest } from "../../api/hooks/use-api-request";
-import type { AskUserQuestionOption } from "../hooks/use-chat/schema";
+import {
+  type AskUserQuestionItem,
+  type AskUserQuestionOption,
+  normalizeAskUserQuestions,
+} from "../hooks/use-chat/schema";
 import { ConversationMessageStatus } from "../hooks/use-chat/conversation-message";
 import type { ChatItem } from "../hooks/use-chat/types";
 import { useFetchUserInputStatus } from "../hooks/use-chat/use-hitl";
@@ -21,6 +25,7 @@ export interface PendingUserInputTarget {
   questionDetails: string;
   options: AskUserQuestionOption[];
   multiple: boolean;
+  questions: AskUserQuestionItem[];
   serverNow: Date | string;
   timeoutSeconds: number;
 }
@@ -34,6 +39,7 @@ export interface PendingUserInputInfo {
   questionDetails?: string;
   options?: AskUserQuestionOption[];
   multiple?: boolean;
+  questions?: AskUserQuestionItem[];
   serverNow?: Date | string;
   timeoutSeconds?: number;
   /** 立即向服务端复核当前活跃提问状态（用于 409 自愈，不等 2s 轮询周期）。 */
@@ -71,6 +77,7 @@ export function findPendingUserInputTarget(
       questionDetails: awaiting.questionDetails ?? "",
       options: awaiting.options,
       multiple: awaiting.multiple,
+      questions: awaiting.questions,
       serverNow: awaiting.serverNow ?? "",
       timeoutSeconds: awaiting.timeoutSeconds,
     };
@@ -191,6 +198,13 @@ export function usePendingUserInput({
     if (!pending || !activeTarget || !data?.pending) {
       return { pending: false, refresh };
     }
+    const normalizedQuestions = normalizeAskUserQuestions({
+      question: data.question ?? activeTarget.question,
+      questionDetails: data.questionDetails,
+      options: data.options ?? activeTarget.options,
+      multiple: data.multiple,
+      questions: data.questions,
+    });
     return {
       pending: true,
       messageId: activeTarget.messageId,
@@ -200,6 +214,7 @@ export function usePendingUserInput({
       questionDetails: data.questionDetails ?? undefined,
       options: data.options ?? undefined,
       multiple: data.multiple ?? undefined,
+      questions: normalizedQuestions,
       serverNow: activeTarget.serverNow,
       timeoutSeconds: activeTarget.timeoutSeconds,
       refresh,

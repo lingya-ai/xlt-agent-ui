@@ -24,6 +24,7 @@ import {
 } from "../hooks/use-chat/conversation-execution-type";
 import { type ChatItem } from "../hooks/use-chat/types";
 import { ExecutionOriginNotice } from "./execution-origin-notice";
+import { summarizeUserMessage } from "./user-message-summary";
 
 const NAVIGATOR_ROW_HEIGHT = 8;
 const NAVIGATOR_VERTICAL_PADDING = 16;
@@ -219,7 +220,7 @@ export function MessageNavigator({
             const index = virtualItem.index;
             const item = items[index];
             if (!item) return null;
-            const messageText = item.user?.text?.trim() || undefined;
+            const messageText = summarizeUserMessage(item.user) || undefined;
             const presentation = describeExecution(
               item.user,
               item.executionType,

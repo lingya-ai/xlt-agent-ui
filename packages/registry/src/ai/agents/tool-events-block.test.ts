@@ -154,11 +154,15 @@ vi.mock("./tool-awaiting-input", () => ({
     interrupted,
     selectedOptions,
     question,
+    questions,
+    answers,
     onAnswer,
   }: {
     interrupted: boolean;
     selectedOptions?: string[];
     question: string;
+    questions?: unknown[];
+    answers?: unknown[];
     onAnswer?: unknown;
   }) =>
     createElement(
@@ -167,6 +171,8 @@ vi.mock("./tool-awaiting-input", () => ({
         "data-testid": "awaiting-input",
         "data-interrupted": String(interrupted),
         "data-selected-options": selectedOptions?.join(",") ?? "",
+        "data-questions-count": String(questions?.length ?? 0),
+        "data-answers-count": String(answers?.length ?? 0),
         "data-interactive": String(Boolean(onAnswer)),
       },
       question,
@@ -220,6 +226,12 @@ const baseTool: ToolPresentation = {
       questionDetails: "请选择一项",
       options: [{ text: "继续", recommended: true }],
       multiple: false,
+      questions: [{
+        question: "是否继续？",
+        questionDetails: "请选择一项",
+        options: [{ text: "继续", recommended: true }],
+        multiple: false,
+      }],
       serverNow: new Date("2026-09-12T10:52:53.781Z"),
       timeoutSeconds: 1_800,
     },
@@ -673,5 +685,76 @@ describe("提问工具中断状态", () => {
         .getByTestId("awaiting-input")
         .getAttribute("data-selected-options"),
     ).toBe("继续");
+  });
+
+  it("多题等待事件透传 questions 与 answers，且纯历史多题结果按题号分条回显", () => {
+    const multiQuestions = [
+      {
+        question: "角色范围",
+        questionDetails: "说明 1",
+        options: [{ text: "团队协作", recommended: true }],
+        multiple: false,
+      },
+      {
+        question: "界面风格",
+        questionDetails: "说明 2",
+        options: [{ text: "通透瓷白", recommended: true }],
+        multiple: false,
+      },
+    ];
+    const multiAnswers = [
+      { question: "角色范围", selectedOptions: ["团队协作"], customInput: null },
+      { question: "界面风格", selectedOptions: [], customInput: "深色指挥舱" },
+    ];
+    const awaitingMultiTool: ToolPresentation = {
+      ...baseTool,
+      derived: {
+        ...baseTool.derived,
+        awaitingInput: {
+          ...baseTool.derived.awaitingInput!,
+          questions: multiQuestions,
+        },
+        askUserSelectedOptions: [],
+        askUserCustomInput: "1. 角色范围：团队协作\n2. 界面风格：深色指挥舱",
+        askUserAnswers: multiAnswers,
+        hasAskUserAnswer: true,
+      },
+    };
+    const view = render(
+      createElement(ToolEventsBlock, { tools: [awaitingMultiTool] }),
+    );
+    expect(
+      screen.getByTestId("awaiting-input").getAttribute("data-questions-count"),
+    ).toBe("2");
+    expect(
+      screen.getByTestId("awaiting-input").getAttribute("data-answers-count"),
+    ).toBe("2");
+
+    const historicalMultiTool: ToolPresentation = {
+      ...baseTool,
+      derived: {
+        action: ToolAction.INTERACT,
+        state: ToolCallStatusEnum.ApprovalResponded,
+        askUserSelectedOptions: [],
+        askUserCustomInput: "1. 角色范围：团队协作\n2. 界面风格：深色指挥舱",
+        askUserAnswers: multiAnswers,
+        hasAskUserAnswer: true,
+      },
+      attention: {
+        awaitingUserInput: false,
+        awaitingPlanApproval: false,
+        failed: false,
+      },
+    };
+    view.rerender(
+      createElement(ToolEventsBlock, {
+        tools: [historicalMultiTool],
+        getToolOpen: () => true,
+      }),
+    );
+    expect(screen.getByText("角色范围")).toBeTruthy();
+    expect(screen.getByText("团队协作")).toBeTruthy();
+    expect(screen.getByText("界面风格")).toBeTruthy();
+    expect(screen.getByText("深色指挥舱")).toBeTruthy();
   });
 });

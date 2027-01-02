@@ -1,6 +1,8 @@
 import type {AiChatAwaitingClientActionBriefEvent, AiChatAwaitingInputBriefEvent, PlanApprovalExtensionContent} from "@lingya-ai/agents-sdk/browser";
 import {
   AiChatEventTypeEnum,
+  type AskUserQuestionItem,
+  type AskUserQuestionItemAnswer,
   type ClientToolExecutionContent,
   type GeneratedImageItem,
   type ImageToolsetFrontendCapabilities,
@@ -10,6 +12,7 @@ import {
   type LingquQueryCardContent,
   type MathFormulaContent,
   type MathResultContent,
+  normalizeAskUserQuestions,
   type SqlChartResultContent,
   type SqlQueryResultContent,
   TOOL_EXTENSION_CATEGORY,
@@ -27,7 +30,10 @@ export interface ToolDerivedState {
   responseData?: string | null
   errorMessage?: string | null
   subAgentInfo?: SubAgentInfo
-  awaitingInput?: Pick<AiChatAwaitingInputBriefEvent, 'questionId' | 'question' | 'questionDetails' | 'options' | 'multiple' | 'serverNow' | 'timeoutSeconds'>
+  awaitingInput?: Pick<AiChatAwaitingInputBriefEvent, 'questionId' | 'question' | 'questionDetails' | 'options' | 'multiple' | 'serverNow' | 'timeoutSeconds'> & {
+    /** 归一化后的问题列表（长度 1..4）。 */
+    questions: AskUserQuestionItem[]
+  }
   awaitingClientAction?: Pick<AiChatAwaitingClientActionBriefEvent, 'callId' | 'toolName' | 'arguments' | 'serverNow' | 'timeoutSeconds'>
   clientToolExecution?: ClientToolExecutionContent
   imageFileId?: number
@@ -39,6 +45,8 @@ export interface ToolDerivedState {
   }
   askUserSelectedOptions?: string[]
   askUserCustomInput?: string | null
+  askUserAnswers?: AskUserQuestionItemAnswer[]
+  hasAskUserAnswer?: boolean
   sqlQuery?: string
   /** 当前 SQL 结果扩展事件携带的工具摘要，用作结果卡片标题。 */
   sqlResultSummary?: string | null
@@ -125,6 +133,8 @@ export function deriveToolStates(events: AssistantChatMessage[]): Map<string, To
       if (event.extension?.category === TOOL_EXTENSION_CATEGORY.ASK_USER_QUESTION) {
         next.askUserSelectedOptions = event.extension.content.selectedOptions
         next.askUserCustomInput = event.extension.content.customInput
+        next.askUserAnswers = event.extension.content.answers ?? undefined
+        next.hasAskUserAnswer = true
       }
 
       if (event.extension?.category === TOOL_EXTENSION_CATEGORY.SQL_QUERY) {
@@ -256,6 +266,7 @@ export function deriveToolStates(events: AssistantChatMessage[]): Map<string, To
         state: ToolCallStatusEnum.Pending,
         action: ToolAction.DEFAULT,
       }
+      const normalizedQuestions = normalizeAskUserQuestions(event)
       map.set(event.toolCallId, {
         ...current,
         state: ToolCallStatusEnum.Running,
@@ -265,6 +276,7 @@ export function deriveToolStates(events: AssistantChatMessage[]): Map<string, To
           questionDetails: event.questionDetails,
           options: event.options,
           multiple: event.multiple,
+          questions: normalizedQuestions,
           serverNow: event.serverNow,
           timeoutSeconds: event.timeoutSeconds,
         },

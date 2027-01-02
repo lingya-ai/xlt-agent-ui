@@ -4,18 +4,14 @@ import React, {
   memo,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import {
   AlertTriangleIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
   ClockIcon,
   CopyIcon,
-  CornerDownRightIcon,
   Loader2,
   PauseIcon,
   XCircleIcon,
@@ -39,7 +35,6 @@ import { KnowledgeCitationSheet } from "../components/knowledge-citation-sheet";
 import {
   Message,
   MessageContent,
-  MessageResponse,
 } from "../components/message";
 import {
   CitationContext,
@@ -95,9 +90,13 @@ import {
 import type { PlanApprovalStateView } from "./use-plan-approval-state";
 import type { UserInputStateView } from "./use-user-input-state";
 import { TurnExecutionStats } from "./turn-execution-stats";
-import { UserMessageAttachments } from "./user-message-attachments";
-import { UserMessageImageIntents } from "./image-editor/user-message-image-intents";
-import { UserMessageReferences } from "./user-message-references";
+import {
+  buildReplyAnchorKey,
+  useFinalReplyRevealController,
+  useIsReplyRevealing,
+  type FinalReplyRevealStore,
+} from "./use-final-reply-reveal";
+import { UserMessageBubble } from "./user-message-bubble";
 import { VirtualizedMessageList } from "./virtualized-message-list";
 
 /**
@@ -135,6 +134,9 @@ export type AgentsChatMessageProps = {
 
   /** 会话级计划审批提交锁与本地决策回显状态 */
   planApprovalState?: PlanApprovalStateView;
+
+  /** 会话末尾唯一允许断线/超时继续处理的计划审批目标 */
+  recoverablePlanTarget?: { messageId: string; toolId: string };
 
   /** 会话级工具提问提交锁与本地已回答回显状态 */
   userInputState?: UserInputStateView;
@@ -178,6 +180,14 @@ export type AgentsChatMessageProps = {
   renderAssistantMessageStatsActions?: (
     context: AgentsChatAssistantMessageFooterContext,
   ) => React.ReactNode;
+
+  /**
+   * 是否启用实时对话最后消息置顶滚动与渐进式揭示。
+   *
+   * 默认关闭（`false`），仅由主交互容器 `AgentsChat` 在 `!readOnly` 时显式开启，
+   * 避免内嵌自适应高度的 `SubAgentBlock` 与只读回放器受跑道或异步渐进干扰。
+   */
+  enableFinalReplyReveal?: boolean;
 };
 
 /** 助手消息末尾扩展区域的渲染上下文。 */
@@ -303,6 +313,7 @@ function AgentsChatMessageContent({
   onUserInputAnswer,
   onPlanApproval,
   planApprovalState,
+  recoverablePlanTarget,
   userInputState,
   hasOlderMessages,
   isLoadingOlder,
@@ -315,6 +326,7 @@ function AgentsChatMessageContent({
   highlightSteerId,
   renderAssistantMessageFooter,
   renderAssistantMessageStatsActions,
+  enableFinalReplyReveal = false,
 }: AgentsChatMessageProps) {
   const chatContext = useOptionalAiChatContext();
   const resolvedFormatMessageTime =
@@ -330,6 +342,27 @@ function AgentsChatMessageContent({
     messageIds,
     scrollRootRef,
   );
+  const [userDisclosureEpoch, setUserDisclosureEpoch] = useState(0);
+  const trackedDisclosure = useMemo<MessageDisclosureState>(
+    () => ({
+      get: disclosure.get,
+      set: (messageId, nodeScope, nodeKey, open) => {
+        setUserDisclosureEpoch((epoch) => epoch + 1);
+        disclosure.set(messageId, nodeScope, nodeKey, open);
+      },
+    }),
+    [disclosure],
+  );
+  const { revealStore, sessionGeneration, tailReplyAnchor } =
+    useFinalReplyRevealController({
+      enabled: enableFinalReplyReveal,
+      conversationId,
+      chatList,
+    });
+  const activeRevealStore = enableFinalReplyReveal ? revealStore : undefined;
+  const handleScrollToBottomClick = useCallback(() => {
+    revealStore.completeAllImmediately();
+  }, [revealStore]);
 
   const {
     scrollToPlanApprovalEvent,
@@ -432,6 +465,11 @@ function AgentsChatMessageContent({
         onUserInputAnswer={onUserInputAnswer}
         onPlanApproval={onPlanApproval}
         planApprovalState={planApprovalState}
+        recoverablePlanToolId={
+          recoverablePlanTarget && recoverablePlanTarget.messageId === item.id
+            ? recoverablePlanTarget.toolId
+            : undefined
+        }
         focusedPlanTool={
           focusedPlanTarget && focusedPlanTarget.messageId === item.id
             ? {
@@ -450,11 +488,16 @@ function AgentsChatMessageContent({
               }
             : undefined
         }
-        disclosure={disclosure}
+        disclosure={trackedDisclosure}
+        revealStore={activeRevealStore}
         formatMessageTime={resolvedFormatMessageTime}
         onCancelQueuedMessage={onCancelQueuedMessage}
         onSteerQueuedMessage={onSteerQueuedMessage}
-        canSteer={isExecuting}
+        canSteer={
+          item.status === ConversationMessageStatus.QUEUED
+            ? isExecuting
+            : false
+        }
         highlightSteerId={highlightSteerId}
         renderAssistantMessageFooter={renderAssistantMessageFooter}
         renderAssistantMessageStatsActions={renderAssistantMessageStatsActions}
@@ -469,6 +512,7 @@ function AgentsChatMessageContent({
       highlightSteerId,
       onPlanApproval,
       planApprovalState,
+      recoverablePlanTarget,
       focusedPlanTarget,
       userInputState,
       focusedUserInputTarget,
@@ -476,7 +520,8 @@ function AgentsChatMessageContent({
       resolvedFormatMessageTime,
       renderAssistantMessageFooter,
       renderAssistantMessageStatsActions,
-      disclosure,
+      trackedDisclosure,
+      activeRevealStore,
     ],
   );
 
@@ -500,6 +545,10 @@ function AgentsChatMessageContent({
         showMessageNavigator={showMessageNavigator}
         conversationRole={conversationRole}
         scrollToMessageRequest={scrollToMessageRequest}
+        tailReplyAnchor={tailReplyAnchor}
+        sessionGeneration={sessionGeneration}
+        userDisclosureEpoch={userDisclosureEpoch}
+        onScrollToBottomClick={handleScrollToBottomClick}
         renderItem={renderMessage}
       />
     </div>
@@ -526,10 +575,12 @@ const ChatMessageRow = memo(function ChatMessageRow({
   onUserInputAnswer,
   onPlanApproval,
   planApprovalState,
+  recoverablePlanToolId,
   focusedPlanTool,
   userInputState,
   focusedUserInputTool,
   disclosure,
+  revealStore,
   onCancelQueuedMessage,
   onSteerQueuedMessage,
   canSteer,
@@ -549,10 +600,13 @@ const ChatMessageRow = memo(function ChatMessageRow({
     params: PlanApprovalMessageParams,
   ) => PlanApprovalHandlerResult;
   planApprovalState?: PlanApprovalStateView;
+  /** 仅当前行命中末尾未决可恢复计划时传入工具 ID，其余历史行恒为 undefined 保 memo 命中。 */
+  recoverablePlanToolId?: string;
   focusedPlanTool?: { toolId?: string; nonce: number };
   userInputState?: UserInputStateView;
   focusedUserInputTool?: { toolId?: string; questionId?: string; nonce: number };
   disclosure: MessageDisclosureState;
+  revealStore?: FinalReplyRevealStore;
   onCancelQueuedMessage?: (messageId: string) => Promise<void>;
   onSteerQueuedMessage?: (messageId: string) => Promise<void>;
   /** 当前是否存在活动回合；插入当前执行只在这种情况下可用。 */
@@ -585,7 +639,7 @@ const ChatMessageRow = memo(function ChatMessageRow({
     placement,
   } = item;
   const projection = useMemo(
-    () => buildAssistantTurnProjection(assistant, loading),
+    () => buildAssistantTurnProjection(assistant, Boolean(loading)),
     [assistant, loading],
   );
   const presentation = describeExecution(
@@ -687,67 +741,20 @@ const ChatMessageRow = memo(function ChatMessageRow({
     return null;
   }
 
-  const badgeNode = badgeLabel ? (
-    <span className="mb-1.5 flex items-center gap-1 text-xs text-muted-foreground">
-      <CornerDownRightIcon className="size-3 shrink-0" aria-hidden="true" />
-      {badgeLabel}
-    </span>
-  ) : null;
-
-  // 仅当存在可见正文时才提供复制入口；纯附件消息没有可复制内容。
-  const copyableUserText =
-    user?.text && user.text.trim() ? user.text : undefined;
-
   const messageContent = (
     <div className="flex flex-col gap-4">
       {presentation.label && (
         <ExecutionOriginNotice label={presentation.label} />
       )}
       {presentation.surface === "user-bubble" && user && (
-        <Message from="user" className="items-end">
-          {/* 附件与图片编辑意图放在正文上方，并随消息整体右对齐。 */}
-          <UserMessageAttachments attachments={user.attachments ?? []} />
-          <UserMessageImageIntents
-            intents={user.imageEditIntents ?? []}
-            conversationId={conversationId}
-          />
-          <UserMessageReferences references={user.referenceConversations ?? []} />
-          {(copyableUserText || badgeNode) && (
-            <MessageContent>
-              {badgeNode}
-              <UserMessageText text={copyableUserText} />
-            </MessageContent>
-          )}
-          {/* 时间与复制入口共用 hover 行，时间在按钮之前。 */}
-          {(createdTime || copyableUserText) && (
-            <div className="-mt-1 flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1 self-end opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 max-sm:opacity-100">
-              {createdTime ? (
-                <time
-                  dateTime={createdTime}
-                  className="px-1 text-[11px] leading-none text-muted-foreground tabular-nums whitespace-nowrap"
-                >
-                  {formatTime(createdTime)}
-                </time>
-              ) : null}
-              {copyableUserText ? (
-                <button
-                  type="button"
-                  onClick={() =>
-                    void copyMessageText(copyableUserText, {
-                      success: t.copied,
-                      failure: t.copyFailed,
-                    })
-                  }
-                  aria-label={t.copyUserMessage.value}
-                  title={t.copyUserMessage.value}
-                  className="rounded p-1 text-muted-foreground transition-opacity hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <CopyIcon size={14} />
-                </button>
-              ) : null}
-            </div>
-          )}
-        </Message>
+        <UserMessageBubble
+          message={user}
+          variant="default"
+          conversationId={conversationId}
+          badgeLabel={badgeLabel}
+          createdTime={createdTime}
+          formatTime={formatTime}
+        />
       )}
       {/* 等待插入当前回合的消息只以用户气泡出现在正文末尾，不叠加排队标签与操作。 */}
       {status === ConversationMessageStatus.QUEUED &&
@@ -819,11 +826,13 @@ const ChatMessageRow = memo(function ChatMessageRow({
             onUserInputAnswer={onUserInputAnswer}
             onPlanApproval={onPlanApproval}
             planApprovalState={planApprovalState}
+            recoverablePlanToolId={recoverablePlanToolId}
             focusedPlanTool={focusedPlanTool}
             userInputState={userInputState}
             focusedUserInputTool={focusedUserInputTool}
             chatItem={item}
             disclosure={disclosure}
+            revealStore={revealStore}
             formatMessageTime={formatMessageTime}
             highlightSteerId={highlightSteerId}
             footer={
@@ -870,105 +879,6 @@ const ChatMessageRow = memo(function ChatMessageRow({
   );
 });
 
-interface UserMessageTextProps {
-  text?: string;
-}
-
-/**
- * 用户正文按原文保留换行。
- *
- * Markdown 把段内单个换行当作软换行，只输出一个 `\n` 文本节点；Streamdown 根节点
- * 默认带 `whitespace-normal`，浏览器会把它折叠成空格，用户按 Shift+Enter 输入的换行
- * 就全部挤成一行。用户气泡追加 `whitespace-pre-wrap`（覆盖 Streamdown 该默认值），
- * 助手回复仍保持 Markdown 软换行语义不变。
- */
-function UserMessageText({ text }: UserMessageTextProps) {
-  const t = useAgentMessages("agents-chat-message");
-  const containerRef = useRef<HTMLDivElement>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
-  const [isOverflowing, setIsOverflowing] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(false);
-
-  const updateOverflowState = useCallback(() => {
-    if (isExpanded) return;
-
-    const content = contentRef.current;
-    if (!content) return;
-
-    setIsOverflowing(content.scrollHeight > content.clientHeight + 1);
-  }, [isExpanded]);
-
-  useLayoutEffect(() => {
-    updateOverflowState();
-  }, [text, updateOverflowState]);
-
-  useEffect(() => {
-    const content = contentRef.current;
-    if (!content) return;
-
-    const resizeObserver = new ResizeObserver(updateOverflowState);
-    resizeObserver.observe(content);
-
-    return () => resizeObserver.disconnect();
-  }, [updateOverflowState]);
-
-  const handleToggle = () => {
-    setIsExpanded((expanded) => {
-      const next = !expanded;
-      if (!next) {
-        requestAnimationFrame(() => {
-          containerRef.current?.scrollIntoView?.({ block: "nearest" });
-        });
-      }
-      return next;
-    });
-  };
-
-  return (
-    <div ref={containerRef} className="flex min-w-0 flex-col items-start gap-1">
-      <div
-        ref={contentRef}
-        className={cn(
-          "relative min-w-0 max-w-full [overflow-wrap:anywhere]",
-          isExpanded
-            ? "max-h-[min(24rem,50vh)] overflow-y-auto pr-1"
-            : "max-h-40 overflow-hidden",
-        )}
-      >
-        <MessageResponse className="whitespace-pre-wrap">{text}</MessageResponse>
-        {isOverflowing && !isExpanded && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-secondary via-secondary/80 to-transparent"
-          />
-        )}
-      </div>
-      {isOverflowing && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="-ml-1.5 h-6 gap-1 self-start bg-transparent px-1.5 text-xs text-muted-foreground hover:bg-foreground/10 hover:text-foreground [&_svg]:size-3.5"
-          aria-expanded={isExpanded}
-          aria-label={
-            isExpanded
-              ? t.collapseUserMessage.value
-              : t.expandUserMessage.value
-          }
-          onClick={handleToggle}
-        >
-          {isExpanded ? t.collapseUserMessage : t.expandUserMessage}
-          {isExpanded ? (
-            <ChevronUpIcon data-icon="inline-end" />
-          ) : (
-            <ChevronDownIcon data-icon="inline-end" />
-          )}
-        </Button>
-      )}
-    </div>
-  );
-}
-
 /**
  * 执行中插入的用户消息气泡。
  *
@@ -983,7 +893,6 @@ function UserSteerMessage({
   formatTime: (value: string) => string;
   highlighted?: boolean;
 }) {
-  const text = event.query.trim() ? event.query : undefined;
   const rootRef = useRef<HTMLDivElement>(null);
 
   // 从消息详情或回放跳转过来时，把命中的插话滚动到可视区域。
@@ -1001,28 +910,23 @@ function UserSteerMessage({
         highlighted && "ring-2 ring-primary/60",
       )}
     >
-      <Message from="user" className="items-end">
-        <UserMessageAttachments attachments={event.attachments ?? []} />
-        <UserMessageImageIntents intents={event.imageEditIntents ?? []} />
-        <UserMessageReferences
-          references={event.referenceConversations ?? []}
-        />
-        {text && (
-          <MessageContent>
-            <UserMessageText text={text} />
-          </MessageContent>
-        )}
-        {event.createdTime && (
-          <div className="-mt-1 flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1 self-end opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 max-sm:opacity-100">
-            <time
-              dateTime={event.createdTime.toISOString()}
-              className="px-1 text-[11px] leading-none text-muted-foreground tabular-nums whitespace-nowrap"
-            >
-              {formatTime(event.createdTime.toISOString())}
-            </time>
-          </div>
-        )}
-      </Message>
+      <UserMessageBubble
+        variant="steer"
+        message={{
+          text: event.query || null,
+          attachments: event.attachments,
+          imageEditIntents: event.imageEditIntents,
+          referenceConversations: event.referenceConversations,
+          selectedSkills: event.selectedSkills,
+          elementAnnotations: event.elementAnnotations,
+        }}
+        createdTime={
+          event.createdTime instanceof Date
+            ? event.createdTime.toISOString()
+            : (event.createdTime ?? undefined)
+        }
+        formatTime={formatTime}
+      />
     </div>
   );
 }
@@ -1043,6 +947,7 @@ function AssistantMessageBlock({
   onUserInputAnswer,
   onPlanApproval,
   planApprovalState,
+  recoverablePlanToolId,
   focusedPlanTool,
   userInputState,
   focusedUserInputTool,
@@ -1050,6 +955,7 @@ function AssistantMessageBlock({
   statsActions,
   chatItem,
   disclosure,
+  revealStore,
   formatMessageTime,
   highlightSteerId,
 }: {
@@ -1065,6 +971,7 @@ function AssistantMessageBlock({
     params: PlanApprovalMessageParams,
   ) => PlanApprovalHandlerResult;
   planApprovalState?: PlanApprovalStateView;
+  recoverablePlanToolId?: string;
   focusedPlanTool?: { toolId?: string; nonce: number };
   userInputState?: UserInputStateView;
   focusedUserInputTool?: { toolId?: string; questionId?: string; nonce: number };
@@ -1072,6 +979,7 @@ function AssistantMessageBlock({
   statsActions?: React.ReactNode;
   chatItem: ChatItem;
   disclosure: MessageDisclosureState;
+  revealStore?: FinalReplyRevealStore;
   formatMessageTime?: (value: string) => string;
   /** 需要定位高亮的插队消息 ID。 */
   highlightSteerId?: string;
@@ -1102,6 +1010,41 @@ function AssistantMessageBlock({
     chatItem.loading,
     status,
   );
+  const hasManualInterruptEvent = assistant.some(
+    (event) => event.type === AiChatEventTypeEnum.ManualInterrupt,
+  );
+  const hasTerminalEvent = assistant.some(
+    (event) =>
+      event.type === AiChatEventTypeEnum.ManualInterrupt ||
+      event.type === AiChatEventTypeEnum.Error ||
+      event.type === AiChatEventTypeEnum.End,
+  );
+  const messageInterrupted =
+    status === ConversationMessageStatus.INTERRUPTED || hasManualInterruptEvent;
+  const messageTerminated =
+    (status !== undefined && isTerminalMessageStatus(status)) ||
+    hasTerminalEvent;
+  const tailReplyItem = projection.lastNonEmptyReplyKey
+    ? projection.items.find(
+        (entry) =>
+          entry.kind === "reply" &&
+          entry.key === projection.lastNonEmptyReplyKey,
+      )
+    : undefined;
+  const tailReplyText =
+    tailReplyItem?.kind === "reply"
+      ? tailReplyItem.events.map((event) => event.message).join("")
+      : undefined;
+  const isRevealingFinalReply = useIsReplyRevealing(revealStore, messageId, {
+    conversationId,
+    tailAnchorKey: projection.lastNonEmptyReplyKey
+      ? buildReplyAnchorKey(messageId, projection.lastNonEmptyReplyKey)
+      : undefined,
+    tailTextLength: tailReplyText?.length,
+    isStreaming,
+    isInterrupted: messageInterrupted,
+    isRebuilding: chatItem.streamRecoveryState === "rebuilding",
+  });
 
   const citationValue = useCitationData(
     assistant,
@@ -1116,11 +1059,6 @@ function AssistantMessageBlock({
         : [],
     )
     .join("\n\n");
-  const hasManualInterruptEvent = assistant.some(
-    (event) => event.type === AiChatEventTypeEnum.ManualInterrupt,
-  );
-  const messageInterrupted =
-    status === ConversationMessageStatus.INTERRUPTED || hasManualInterruptEvent;
   const showInterruptIndicator =
     status === ConversationMessageStatus.INTERRUPTED &&
     !hasManualInterruptEvent;
@@ -1148,30 +1086,48 @@ function AssistantMessageBlock({
           executing={isStreaming}
           messageId={messageId}
           disclosure={disclosure}
+          revealStore={revealStore}
+          isRebuilding={chatItem.streamRecoveryState === "rebuilding"}
           toolProps={{
             conversationId,
             messageId,
-            messageInterrupted,
+            messageInterrupted: messageTerminated,
             onUserInputAnswer,
             onPlanApproval,
             planApprovalState,
+            recoverablePlanToolId,
             focusedPlanTool,
             userInputState,
             focusedUserInputTool,
           }}
-          renderStandalone={(event) => (
-            <AssistantMessageContent
-              item={event}
-              conversationId={conversationId}
-              copyText={
-                event.type === AiChatEventTypeEnum.End
-                  ? assistantText
-                  : undefined
-              }
-              executionStats={event === endEvent ? executionStats : undefined}
-              statsActions={event === endEvent ? statsActions : undefined}
-            />
-          )}
+          renderStandalone={(event) => {
+            const content = (
+              <AssistantMessageContent
+                item={event}
+                conversationId={conversationId}
+                copyText={
+                  event.type === AiChatEventTypeEnum.End
+                    ? assistantText
+                    : undefined
+                }
+                executionStats={event === endEvent ? executionStats : undefined}
+                statsActions={event === endEvent ? statsActions : undefined}
+              />
+            );
+            if (event.type === AiChatEventTypeEnum.End && isRevealingFinalReply) {
+              // 幕布推进期以透明占位保高，避免幕布结束时挂载统计栏引起 +24px 末尾布局跳动
+              return (
+                <div
+                  data-chat-end-metrics-reveal="hidden"
+                  aria-hidden="true"
+                  className="pointer-events-none opacity-0"
+                >
+                  {content}
+                </div>
+              );
+            }
+            return content;
+          }}
           renderSteer={(event) => (
             <UserSteerMessage
               event={event}
@@ -1203,15 +1159,36 @@ function AssistantMessageBlock({
             )}
           </div>
         )}
-        {!endEvent && executionStats}
-        {sanitizedCitationCount != null && (
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span>
-              {t.sanitizedCitationsAudit({ count: sanitizedCitationCount })}
-            </span>
-          </div>
-        )}
-        {footer}
+        {!isRevealingFinalReply && !endEvent && executionStats}
+        {sanitizedCitationCount != null &&
+          (isRevealingFinalReply ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none flex items-center gap-1.5 text-xs text-muted-foreground opacity-0"
+            >
+              <span>
+                {t.sanitizedCitationsAudit({ count: sanitizedCitationCount })}
+              </span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span>
+                {t.sanitizedCitationsAudit({ count: sanitizedCitationCount })}
+              </span>
+            </div>
+          ))}
+        {footer != null &&
+          (isRevealingFinalReply ? (
+            <div
+              data-chat-footer-reveal="hidden"
+              aria-hidden="true"
+              className="pointer-events-none opacity-0"
+            >
+              {footer}
+            </div>
+          ) : (
+            footer
+          ))}
       </Message>
       <KnowledgeCitationSheet
         open={citationSheetOpen}

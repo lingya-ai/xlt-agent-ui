@@ -11,6 +11,7 @@ export enum WorkspacePageKind {
   NonFileArtifact = "non-file-artifact",
   SubagentDetail = "subagent-detail",
   CollaborationDetail = "collaboration-detail",
+  PlanPreview = "plan-preview",
 }
 
 /** 文件版本预览输入，允许归档结果缺省展示元数据。 */
@@ -20,6 +21,16 @@ export type WorkspaceFilePreviewInput = {
   fileName?: string;
   mimeType?: string;
   relativePath?: string | null;
+};
+
+/** 计划快照预览输入；仅包含稳定定位标识与静态标题元数据，不持久化审批动态状态。 */
+export type WorkspacePlanPreviewInput = {
+  messageId: string;
+  previewFileId: number;
+  conversationId?: string;
+  title?: string;
+  version?: number;
+  totalVersions?: number;
 };
 
 export type WorkspacePage =
@@ -49,6 +60,11 @@ export type WorkspacePage =
       key: string;
       kind: WorkspacePageKind.CollaborationDetail;
       agentId: string;
+    }
+  | {
+      key: string;
+      kind: WorkspacePageKind.PlanPreview;
+      plan: WorkspacePlanPreviewInput;
     };
 
 export type WorkspaceTabsState = {
@@ -106,6 +122,23 @@ export function openWorkspacePage(
               Number(
                 item.artifact.lastUpdateTime.getTime() !== page.artifact.lastUpdateTime.getTime(),
               ),
+          };
+        }
+        if (
+          item.kind === WorkspacePageKind.PlanPreview &&
+          page.kind === WorkspacePageKind.PlanPreview
+        ) {
+          return {
+            ...item,
+            plan: {
+              messageId: item.plan.messageId,
+              previewFileId: item.plan.previewFileId,
+              conversationId:
+                item.plan.conversationId ?? page.plan.conversationId,
+              title: item.plan.title ?? page.plan.title,
+              version: item.plan.version ?? page.plan.version,
+              totalVersions: item.plan.totalVersions ?? page.plan.totalVersions,
+            },
           };
         }
         return item;

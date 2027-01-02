@@ -63,6 +63,8 @@ export type ToolEventsBlockProps = {
   planApprovalState?: PlanApprovalStateView;
   /** 从底部审批贴片触发的一次性计划定位聚焦目标。 */
   focusedPlanTool?: { toolId?: string; nonce: number };
+  /** 当前消息内唯一允许断线/超时继续处理的计划工具 ID（非末尾或非空闲消息恒为 undefined）。 */
+  recoverablePlanToolId?: string;
   /** 会话级工具提问提交锁与本地已回答回显状态。 */
   userInputState?: UserInputStateView;
   /** 从底部提问贴片触发的一次性提问定位聚焦目标。 */
@@ -87,6 +89,7 @@ export function ToolEventsBlock({
   onPlanApproval,
   planApprovalState,
   focusedPlanTool,
+  recoverablePlanToolId,
   userInputState,
   focusedUserInputTool,
   getToolOpen,
@@ -151,11 +154,15 @@ export function ToolEventsBlock({
             derived.lingquQueryCard ||
             derived.mathResult ||
             derived.jsRunScriptResult ||
+            derived.hasAskUserAnswer ||
             derived.askUserSelectedOptions !== undefined,
         );
         // 分享回放没有回答回调，但已完成的用户问答仍需展示问题和用户选择。
         const awaitingInput = derived.awaitingInput;
-        const hasCompletedAnswer = derived.askUserSelectedOptions !== undefined;
+        const hasCompletedAnswer = Boolean(
+          derived.hasAskUserAnswer ||
+            derived.askUserSelectedOptions !== undefined,
+        );
         const showHistoricalAnswer = hasCompletedAnswer && !awaitingInput;
         const awaitingInputInterrupted = Boolean(
           awaitingInput &&
@@ -210,9 +217,17 @@ export function ToolEventsBlock({
           const planApprovalStatus = planApprovalInterrupted
             ? ToolCallStatusEnum.Interrupted
             : derived.state;
+          const canResumeDisconnected = Boolean(
+            recoverablePlanToolId &&
+              recoverablePlanToolId === tool.toolId &&
+              !resolvedPlanDecision &&
+              (planApprovalStatus === ToolCallStatusEnum.Interrupted ||
+                planApprovalStatus === ToolCallStatusEnum.Timeout),
+          );
           const defaultPlanOpen =
             planApprovalStatus === ToolCallStatusEnum.AwaitingApproval ||
             planApprovalInterrupted ||
+            canResumeDisconnected ||
             (derived.state === ToolCallStatusEnum.Interrupted &&
               !resolvedPlanDecision) ||
             (tool.planApprovalMeta?.isLatest ?? true);
@@ -236,6 +251,7 @@ export function ToolEventsBlock({
               serverNow={derived.planApproval.serverNow}
               approvalTimeoutAt={derived.planApproval.approvalTimeoutAt}
               status={planApprovalStatus}
+              canResumeDisconnected={canResumeDisconnected}
               submitting={planApprovalState?.isSubmitting(messageId)}
               localDecision={resolvedPlanDecision}
               open={resolvedPlanOpen}
@@ -254,6 +270,12 @@ export function ToolEventsBlock({
                         toolId: tool.toolId,
                         approved,
                         feedback,
+                        ...(canResumeDisconnected
+                          ? {
+                              previewFileId: derived.planApproval?.previewFileId,
+                              disconnected: true,
+                            }
+                          : {}),
                       })
                   : undefined
               }
@@ -327,6 +349,7 @@ export function ToolEventsBlock({
             derived.mathResult ||
             derived.jsRunScript ||
             derived.jsRunScriptResult ||
+            derived.hasAskUserAnswer ||
             derived.askUserSelectedOptions !== undefined ||
             derived.awaitingInput ||
             derived.planApproval ||
@@ -484,29 +507,64 @@ export function ToolEventsBlock({
                   aria-label={t.historicalAnswer.value}
                   className="flex flex-col gap-2 p-4 text-sm"
                 >
-                  <h4 className="font-medium">{t.selectedOptions.value}</h4>
-                  {derived.askUserSelectedOptions?.length ? (
-                    <ul className="flex list-inside list-disc flex-col gap-1">
-                      {derived.askUserSelectedOptions.map((option, index) => (
-                        <li
-                          key={`${index}:${option}`}
-                          className="break-words whitespace-pre-wrap"
-                        >
-                          {option}
-                        </li>
-                      ))}
-                    </ul>
+                  {derived.askUserAnswers &&
+                  derived.askUserAnswers.length >= 2 ? (
+                    <ol className="flex flex-col gap-2">
+                      {derived.askUserAnswers.map((itemAnswer, index) => {
+                        const answerText = itemAnswer.customInput?.trim()
+                          ? itemAnswer.customInput.trim()
+                          : (itemAnswer.selectedOptions ?? []).join("、");
+                        return (
+                          <li
+                            key={`${index}:${itemAnswer.question}`}
+                            className="flex flex-col gap-0.5 rounded-md border border-border bg-muted px-3 py-2"
+                          >
+                            <div className="flex items-start gap-2 font-medium text-foreground">
+                              <span className="tabular-nums">
+                                {index + 1}.
+                              </span>
+                              <span className="min-w-0 whitespace-pre-wrap break-words">
+                                {itemAnswer.question}
+                              </span>
+                            </div>
+                            <p className="pl-5 break-words whitespace-pre-wrap text-muted-foreground">
+                              {answerText}
+                            </p>
+                          </li>
+                        );
+                      })}
+                    </ol>
                   ) : (
-                    <p className="text-muted-foreground">
-                      {t.noSelectedOptions.value}
-                    </p>
-                  )}
-                  {derived.askUserCustomInput?.trim() && (
                     <>
-                      <h4 className="font-medium">{t.customAnswer.value}</h4>
-                      <p className="break-words whitespace-pre-wrap">
-                        {derived.askUserCustomInput}
-                      </p>
+                      <h4 className="font-medium">{t.selectedOptions.value}</h4>
+                      {derived.askUserSelectedOptions?.length ? (
+                        <ul className="flex list-inside list-disc flex-col gap-1">
+                          {derived.askUserSelectedOptions.map(
+                            (option, index) => (
+                              <li
+                                key={`${index}:${option}`}
+                                className="break-words whitespace-pre-wrap"
+                              >
+                                {option}
+                              </li>
+                            ),
+                          )}
+                        </ul>
+                      ) : (
+                        <p className="text-muted-foreground">
+                          {t.noSelectedOptions.value}
+                        </p>
+                      )}
+                      {derived.askUserCustomInput?.trim() && (
+                        <>
+                          <h4 className="font-medium">
+                            {t.customAnswer.value}
+                          </h4>
+                          <p className="break-words whitespace-pre-wrap">
+                            {derived.askUserCustomInput}
+                          </p>
+                        </>
+                      )}
                     </>
                   )}
                 </section>
@@ -520,15 +578,22 @@ export function ToolEventsBlock({
                   questionDetails={awaitingInput.questionDetails ?? ""}
                   options={awaitingInput.options}
                   multiple={awaitingInput.multiple}
+                  questions={awaitingInput.questions}
                   serverNow={awaitingInput.serverNow}
                   timeoutSeconds={awaitingInput.timeoutSeconds}
                   interrupted={awaitingInputInterrupted}
                   selectedOptions={derived.askUserSelectedOptions}
                   customInput={derived.askUserCustomInput}
+                  answers={derived.askUserAnswers}
                   localAnswer={userInputState?.getAnswer(
                     awaitingInput.questionId,
                   )}
                   externalSubmitting={userInputState?.isSubmitting(
+                    awaitingInput.questionId,
+                  )}
+                  draft={userInputState?.getDraft(awaitingInput.questionId)}
+                  onDraftChange={userInputState?.saveDraft.bind(
+                    null,
                     awaitingInput.questionId,
                   )}
                   focusNonce={

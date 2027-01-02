@@ -2,6 +2,14 @@ import {
   normalizeConversationReferences,
   type ConversationReference,
 } from "../hooks/use-chat/conversation-reference";
+import {
+  normalizeSelectedSkills,
+  type SelectedSkillReference,
+} from "../hooks/use-chat/selected-skill";
+import type {
+  ElementAnnotation,
+  UserMessageTurnMode,
+} from "../hooks/use-chat/schema";
 import type { ChatItem, UserChatMessage } from "../hooks/use-chat/types";
 import type {
   ChatInputDraftAttachment,
@@ -14,6 +22,9 @@ export interface QueuedMessageDraftPayload {
   attachments: ChatInputDraftAttachment[];
   imageEditIntents: ChatInputDraftImageEditIntent[];
   referenceConversations: ConversationReference[];
+  selectedSkills: SelectedSkillReference[];
+  elementAnnotations: ElementAnnotation[];
+  turnMode: UserMessageTurnMode | null;
 }
 
 const FALLBACK_IMAGE_INTENT_FILE_NAME = "image";
@@ -92,10 +103,31 @@ export function extractQueuedMessageDraftPayload(
     [];
   const referenceConversations = normalizeConversationReferences(rawReferences);
 
+  const rawSkills =
+    cancelledUserMessage?.selectedSkills ??
+    localUser?.selectedSkills ??
+    [];
+  const selectedSkills = normalizeSelectedSkills(rawSkills);
+
+  const rawAnnotations =
+    cancelledUserMessage?.elementAnnotations ??
+    localUser?.elementAnnotations ??
+    [];
+  const elementAnnotations = rawAnnotations.filter(
+    (item): item is ElementAnnotation =>
+      Boolean(item && typeof item.file === "string" && item.file.trim()),
+  );
+
+  const turnMode =
+    cancelledUserMessage?.turnMode ?? localUser?.turnMode ?? null;
+
   return {
     text,
     attachments,
     imageEditIntents,
     referenceConversations,
+    selectedSkills,
+    elementAnnotations,
+    turnMode,
   };
 }

@@ -27,6 +27,8 @@ export interface PlanApprovalDockProps {
   onLocate?: () => void;
   /** 点击「批准执行」回调 */
   onApprove?: () => void;
+  /** 主输入框中是否存在待附带的非空说明草稿 */
+  hasFeedbackDraft?: boolean;
   /** 是否正在生成且允许停止 */
   isResponding?: boolean;
   stopPending?: boolean;
@@ -46,6 +48,7 @@ export function PlanApprovalDock({
   canExecute = true,
   onLocate,
   onApprove,
+  hasFeedbackDraft = false,
   isResponding = false,
   stopPending = false,
   onStop,
@@ -117,7 +120,9 @@ export function PlanApprovalDock({
             <span>
               {submitting
                 ? t.planApprovalDockSubmitting
-                : t.planApprovalDockApprove}
+                : hasFeedbackDraft
+                  ? t.planApprovalDockApproveWithNote
+                  : t.planApprovalDockApprove}
             </span>
           </Button>
         )}

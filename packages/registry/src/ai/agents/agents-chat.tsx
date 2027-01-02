@@ -8,10 +8,18 @@ import { useAgentGoal } from "../hooks/use-chat/use-agent-goal";
 import { useConversationMessageSync } from "../hooks/use-chat/use-conversation-message-sync";
 import { AgentGoalPhase } from "../hooks/use-chat/agent-goal-schema";
 
-import { usePendingPlanApproval } from "./use-pending-plan-approval";
+import {
+  findPlanToolTargetByMessage,
+  findRecoverablePlanApprovalTarget,
+  resolvePlanSnapshotStateFromChatList,
+  usePendingPlanApproval,
+} from "./use-pending-plan-approval";
 import { usePendingUserInput } from "./use-pending-user-input";
 import { usePlanApprovalState } from "./use-plan-approval-state";
-import { useUserInputState } from "./use-user-input-state";
+import {
+  useUserInputDraftProgress,
+  useUserInputState,
+} from "./use-user-input-state";
 import { buildAskUserQuestionAnswerFromChatInput } from "../lib/ask-user-question";
 import { usePlanModeConfigRefresh } from "./use-plan-mode-config-refresh";
 import { resolveTaskProgressTurnStatus } from "./task-progress-panel";
@@ -57,6 +65,7 @@ import {
 import {
   AgentsChatConfig,
   AgentsChatInput,
+  type AgentsChatInputInsertTextOptions,
   type AgentsChatInputProps,
 } from "./agents-chat-input";
 import { ChatStreamStatusPanel } from "./chat-stream-status-panel";
@@ -65,6 +74,7 @@ import {
   AgentsChatMessage,
   type AgentsChatAssistantMessageFooterContext,
 } from "./agents-chat-message";
+import { formatElementAnnotationsSummary } from "./user-message-element-annotations";
 
 export type { AgentsChatAssistantMessageFooterContext } from "./agents-chat-message";
 export type {
@@ -106,6 +116,7 @@ import {
 import {
   WorkspaceControllerProvider,
   useWorkspaceController,
+  type WorkspacePlanApprovalControls,
 } from "./workspace-controller";
 import {
   type AiChatEvent,
@@ -191,10 +202,16 @@ export type AgentsChatProps = {
     | "placeholder"
     | "draftScopeKey"
     | "inputSuggestions"
+    | "selectedSkills"
+    | "onSelectedSkillsConsumed"
+    | "onRestoreSelectedSkills"
+    | "onSelectedSkillsUnavailable"
     | "submissionBlocked"
     | "showContextWindowUsage"
     | "showContextCompactionCommand"
     | "renderHeader"
+    | "elementAnnotations"
+    | "onRestoreElementAnnotations"
     | "showModelSelector"
     | "showNewConversation"
     | "onNewConversation"
@@ -266,6 +283,12 @@ export type AgentsChatProps = {
    * 保留实时 SSE 订阅、历史消息与同步观察能力，但禁止提交、停止、审批、回执写操作与图片编辑。
    */
   interactionLock?: AgentsChatInteractionLock;
+
+  /**
+   * 当前活跃会话的服务端计划模式状态变更通知（只读投影）：
+   * 供外部宿主同步感知会话是否仍处于 PlanMode，消除宿主输入门禁盲区。
+   */
+  onPlanModeChange?: (planMode: boolean) => void;
 };
 
 export type AgentsChatInstance = {
@@ -282,7 +305,10 @@ export type AgentsChatInstance = {
   /** 使用当前配置提交一条宿主提供的消息。 */
   submitMessage: (text: string) => Promise<void>;
   /** 向输入框插入文本并聚焦（不自动发送），便于用户补充说明后提交。 */
-  insertInputText: (text: string) => void;
+  insertInputText: (
+    text: string,
+    options?: AgentsChatInputInsertTextOptions,
+  ) => void;
 };
 
 type AgentsChatInstanceControllerProps = {
@@ -293,7 +319,10 @@ type AgentsChatInstanceControllerProps = {
   refreshConfig: () => void;
   refreshConversationConfig: () => void;
   submitMessage: (text: string) => Promise<void>;
-  insertInputText: (text: string) => void;
+  insertInputText: (
+    text: string,
+    options?: AgentsChatInputInsertTextOptions,
+  ) => void;
 };
 
 /**
@@ -377,6 +406,7 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       renderAssistantMessageFooter,
       renderAssistantMessageStatsActions,
       interactionLock,
+      onPlanModeChange,
     },
     ref,
   ) => {
@@ -394,7 +424,6 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       onConversationStart: parentOnConversationStart,
       onConversationComplete: parentOnConversationComplete,
       onBeforeSubmit,
-      transformSubmitQuery,
       onBeforeGoalCreate,
       onConversationCreated: parentOnConversationCreated,
       clearPendingConversationGroupId,
@@ -488,6 +517,7 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       isResponding,
       loadOlderMessages,
       loadMessageEvents,
+      reloadMessageEvents,
       isLoadingOlder,
       hasOlderMessages,
       streamStatus,
@@ -567,6 +597,10 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       enabled: !readOnly && access.canRead,
     });
     const agentsConfig = fetchedAgentsConfig || readOnlyChatConfig;
+    const effectiveServerPlanMode = Boolean(serverPlanMode);
+    useEffect(() => {
+      onPlanModeChange?.(effectiveServerPlanMode);
+    }, [effectiveServerPlanMode, onPlanModeChange]);
     const goalEnabled =
       !readOnly &&
       access.canRead &&
@@ -797,6 +831,10 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       userInputState,
       userInputAnswerEvent: eventValue.userInputAnswerEvent,
     });
+    const userInputConfirmedCount = useUserInputDraftProgress(
+      userInputState,
+      pendingUserInput.pending ? pendingUserInput.questionId : undefined,
+    );
     const prevPendingMessageIdRef = useRef<string | undefined>(undefined);
     useEffect(() => {
       const prevMessageId = prevPendingMessageIdRef.current;
@@ -874,7 +912,10 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
         if (readOnly) return;
         requireChatAccess("submit");
         const conversationStartInfo = {
-          firstUserMessage: query.query ?? "",
+          firstUserMessage:
+            query.query?.trim() ||
+            formatElementAnnotationsSummary(query.elementAnnotations) ||
+            "",
           isFirstMessage: chatList.length === 0,
         };
         const prepared = query.goalMode
@@ -924,7 +965,13 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
             await parentOnConversationSubmitted?.(cId, mId, assignedGroupId);
           },
           onConversationStart: async (cId, mId) => {
-            rememberConversationModel(cId, chatModelSpec, config.planMode);
+            const optimisticPlanMode = config.goalMode
+              ? false
+              : (config.derivedPlanMode ??
+                config.planMode ??
+                serverPlanMode ??
+                false);
+            rememberConversationModel(cId, chatModelSpec, optimisticPlanMode);
             await callbacks?.onConversationStart?.(cId, mId);
             await parentOnConversationStart?.(cId, mId, conversationStartInfo);
             eventValue.conversationStartEvent.emit({
@@ -978,20 +1025,16 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
             }
           },
         };
-        const transformedQueryText =
-          transformSubmitQuery && typeof query.query === "string"
-            ? transformSubmitQuery(query.query)
-            : query.query;
-        const effectiveQuery: UserChatQuery =
-          transformedQueryText === query.query
-            ? query
-            : { ...query, query: transformedQueryText };
         await handleSend(
           {
-            ...effectiveQuery,
+            ...query,
             chatModelSpec,
-            planMode: config.planMode ?? effectiveQuery.planMode,
-            goalMode: config.goalMode ?? effectiveQuery.goalMode ?? false,
+            planMode:
+              config.planMode !== undefined ? config.planMode : query.planMode,
+            ...(config.derivedPlanMode !== undefined
+              ? { derivedPlanMode: config.derivedPlanMode }
+              : {}),
+            goalMode: config.goalMode ?? query.goalMode ?? false,
           },
           mergedCallbacks,
           {
@@ -1096,13 +1139,14 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
         ) {
           const answer = buildAskUserQuestionAnswerFromChatInput(
             trimmed,
-            pendingUserInput.options ?? [],
+            pendingUserInput.questions ?? pendingUserInput.options ?? [],
           );
           const result = await handleUserInputAnswer({
             questionId: pendingUserInput.questionId,
             messageId: pendingUserInput.messageId,
             selectedOptions: answer.selectedOptions,
             customInput: answer.customInput,
+            ...(answer.answers ? { answers: answer.answers } : {}),
           });
           if (!result.success && result.message?.trim()) {
             toast.warning(result.message);
@@ -1123,20 +1167,116 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
         pendingUserInput.options,
         pendingUserInput.pending,
         pendingUserInput.questionId,
+        pendingUserInput.questions,
         t.configUnavailableTitle.value,
       ],
     );
 
     const insertInputText = useCallback(
-      (text: string) => {
+      (text: string, options?: AgentsChatInputInsertTextOptions) => {
         if (writeDisabled || !text) return;
-        eventValue.chatInputTextInsertEvent.emit({ text });
+        eventValue.chatInputTextInsertEvent.emit({ text, options });
       },
       [eventValue.chatInputTextInsertEvent, writeDisabled],
     );
+    const continueDisconnectedPlanApproval = useCallback(
+      async (params: {
+        messageId: string;
+        toolId: string;
+        previewFileId: number;
+        approved: boolean;
+        feedback?: string;
+      }): Promise<PlanApprovalOutput> => {
+        const trimmedFeedback = params.feedback?.trim() || undefined;
+        const resumeQuery = params.approved
+          ? trimmedFeedback
+            ? t.resumePlanApprovedWithNoteQuery({ feedback: trimmedFeedback })
+                .value
+            : t.resumePlanApprovedQuery.value
+          : trimmedFeedback
+            ? t.resumePlanRevisionWithFeedbackQuery({
+                feedback: trimmedFeedback,
+              }).value
+            : t.resumePlanRevisionQuery.value;
+        const nextPlanMode = !params.approved;
+        const currentComposerConfig = composerConfigRef.current;
+        const resumeConfig: AgentsChatConfig = {
+          model: currentComposerConfig.model,
+          thinking: currentComposerConfig.thinking,
+          thinkingLevel: currentComposerConfig.thinkingLevel,
+          planMode: nextPlanMode,
+          derivedPlanMode: nextPlanMode,
+          goalMode: false,
+        };
+        try {
+          await onSubmit(
+            {
+              query: resumeQuery,
+              planMode: nextPlanMode,
+              derivedPlanMode: nextPlanMode,
+              goalMode: false,
+              planApprovalResume: {
+                sourceMessageId: params.messageId,
+                toolId: params.toolId,
+                previewFileId: params.previewFileId,
+                approved: params.approved,
+                ...(trimmedFeedback ? { feedback: trimmedFeedback } : {}),
+              },
+            },
+            resumeConfig,
+            {
+              onConversationSubmitted: async (cId) => {
+                eventValue.planModeSyncEvent.emit({
+                  conversationId: cId,
+                  planMode: nextPlanMode,
+                });
+                void refreshConversationConfig();
+                void reloadMessageEvents(params.messageId);
+              },
+            },
+          );
+          return { success: true };
+        } catch {
+          // onSubmit 内部已通过 notifyChatSubmitError 统一展示错误提示，此处不重复弹 Toast。
+          return { success: false };
+        }
+      },
+      [
+        eventValue.planModeSyncEvent,
+        onSubmit,
+        refreshConversationConfig,
+        reloadMessageEvents,
+        t,
+      ],
+    );
+
     const handlePlanApproval = useCallback(
       async (params: PlanApprovalMessageParams): Promise<PlanApprovalOutput> => {
         requireChatAccess("execute");
+        const resolveContinuationTarget = () => {
+          if (params.toolId && params.previewFileId !== undefined) {
+            return {
+              toolId: params.toolId,
+              previewFileId: params.previewFileId,
+            };
+          }
+          const matched = findPlanToolTargetByMessage(
+            chatList,
+            params.messageId,
+            params.toolId,
+          );
+          if (!matched) return undefined;
+          return {
+            toolId: params.toolId ?? matched.toolId,
+            previewFileId: params.previewFileId ?? matched.previewFileId,
+          };
+        };
+        const resolvedForLock = resolveContinuationTarget();
+        const lockParams: PlanApprovalMessageParams = {
+          ...params,
+          toolId: params.toolId ?? resolvedForLock?.toolId,
+          previewFileId: params.previewFileId ?? resolvedForLock?.previewFileId,
+        };
         const requestParams = {
           approved: params.approved,
           feedback: params.feedback,
@@ -1144,20 +1284,60 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
           conversationId: cid,
         };
         try {
-          const result = await planApprovalState.submit(params, () =>
-            externalOnPlanApproval
-              ? externalOnPlanApproval({
-                  ...requestParams,
-                  toolId: params.toolId,
-                })
-              : submitPlanApproval(requestParams),
-          );
+          let handledContinuation = false;
+          const result = await planApprovalState.submit(lockParams, async () => {
+            if (params.disconnected) {
+              if (!resolvedForLock) {
+                return {
+                  success: false,
+                  message: t.resumePlanContinuationUnavailable.value,
+                };
+              }
+              handledContinuation = true;
+              return await continueDisconnectedPlanApproval({
+                messageId: params.messageId,
+                toolId: resolvedForLock.toolId,
+                previewFileId: resolvedForLock.previewFileId,
+                approved: params.approved,
+                feedback: params.feedback,
+              });
+            }
+            const liveRaw = await Promise.resolve(
+              externalOnPlanApproval
+                ? externalOnPlanApproval({
+                    ...requestParams,
+                    toolId: lockParams.toolId,
+                  })
+                : submitPlanApproval(requestParams),
+            );
+            const liveResult: PlanApprovalOutput =
+              liveRaw === undefined ? { success: true } : liveRaw;
+            if (!liveResult.success && liveResult.requiresContinuation) {
+              if (!resolvedForLock) {
+                return {
+                  success: false,
+                  message:
+                    liveResult.message ??
+                    t.resumePlanContinuationUnavailable.value,
+                };
+              }
+              handledContinuation = true;
+              return await continueDisconnectedPlanApproval({
+                messageId: params.messageId,
+                toolId: resolvedForLock.toolId,
+                previewFileId: resolvedForLock.previewFileId,
+                approved: params.approved,
+                feedback: params.feedback,
+              });
+            }
+            return liveResult;
+          });
           if (result.success) {
             eventValue.planApprovalEvent.emit({
               ...requestParams,
-              toolId: params.toolId,
+              toolId: lockParams.toolId,
             });
-          } else if (result.message?.trim()) {
+          } else if (!handledContinuation && result.message?.trim()) {
             toast.warning(result.message);
           }
           return result;
@@ -1171,13 +1351,16 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
         }
       },
       [
+        chatList,
         cid,
+        continueDisconnectedPlanApproval,
         eventValue.planApprovalEvent,
         externalOnPlanApproval,
         planApprovalState,
         requireChatAccess,
         submitPlanApproval,
         t.planApprovalFailed,
+        t.resumePlanContinuationUnavailable,
       ],
     );
     const handleLocatePlanApproval = useCallback(() => {
@@ -1194,6 +1377,108 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       pendingPlanApproval.pending,
       pendingPlanApproval.toolId,
     ]);
+    const recoverablePlanTarget = useMemo(() => {
+      if (
+        writeDisabled ||
+        !access.canExecute ||
+        isResponding ||
+        queuedMessages.length > 0 ||
+        pendingPlanApproval.pending
+      ) {
+        return undefined;
+      }
+      return findRecoverablePlanApprovalTarget(chatList, planApprovalState);
+    }, [
+      access.canExecute,
+      chatList,
+      isResponding,
+      pendingPlanApproval.pending,
+      planApprovalState,
+      queuedMessages.length,
+      writeDisabled,
+    ]);
+    const activePendingDecision =
+      pendingPlanApproval.pending && pendingPlanApproval.messageId
+        ? planApprovalState.getDecision(
+            pendingPlanApproval.messageId,
+            pendingPlanApproval.toolId,
+          )
+        : undefined;
+    const recoverablePlanDecision = recoverablePlanTarget
+      ? planApprovalState.getDecision(
+          recoverablePlanTarget.messageId,
+          recoverablePlanTarget.toolId,
+        )
+      : undefined;
+    const workspacePlanApprovalControls = useMemo<
+      WorkspacePlanApprovalControls | undefined
+    >(() => {
+      if (writeDisabled || !access.canExecute) {
+        return undefined;
+      }
+      if (
+        pendingPlanApproval.pending &&
+        pendingPlanApproval.messageId &&
+        pendingPlanApproval.previewFileId !== undefined
+      ) {
+        return {
+          pending: true,
+          mode: "live",
+          messageId: pendingPlanApproval.messageId,
+          toolId: pendingPlanApproval.toolId,
+          previewFileId: pendingPlanApproval.previewFileId,
+          serverNow: pendingPlanApproval.serverNow,
+          approvalTimeoutAt: pendingPlanApproval.approvalTimeoutAt,
+          submitting: planApprovalState.isSubmitting(
+            pendingPlanApproval.messageId,
+          ),
+          decision: activePendingDecision,
+          onApprove: handlePlanApproval,
+          onReturnToModify: handleLocatePlanApproval,
+        };
+      }
+      if (recoverablePlanTarget) {
+        return {
+          pending: true,
+          mode: "disconnected",
+          disconnectedReason: recoverablePlanTarget.reason,
+          messageId: recoverablePlanTarget.messageId,
+          toolId: recoverablePlanTarget.toolId,
+          previewFileId: recoverablePlanTarget.previewFileId,
+          submitting: planApprovalState.isSubmitting(
+            recoverablePlanTarget.messageId,
+          ),
+          decision: recoverablePlanDecision,
+          onApprove: handlePlanApproval,
+        };
+      }
+      return undefined;
+    }, [
+      access.canExecute,
+      activePendingDecision,
+      handleLocatePlanApproval,
+      handlePlanApproval,
+      pendingPlanApproval.approvalTimeoutAt,
+      pendingPlanApproval.messageId,
+      pendingPlanApproval.pending,
+      pendingPlanApproval.previewFileId,
+      pendingPlanApproval.serverNow,
+      pendingPlanApproval.toolId,
+      planApprovalState,
+      recoverablePlanDecision,
+      recoverablePlanTarget,
+      writeDisabled,
+    ]);
+    const resolveWorkspacePlanSnapshotState = useCallback(
+      (messageId: string, previewFileId: number) =>
+        resolvePlanSnapshotStateFromChatList(
+          chatList,
+          messageId,
+          previewFileId,
+          planApprovalState,
+        ),
+      [chatList, planApprovalState],
+    );
     const handleLocateUserInput = useCallback(() => {
       if (!pendingUserInput.pending || !pendingUserInput.messageId) return;
       eventValue.scrollToUserInputEvent.emit({
@@ -1210,6 +1495,7 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       pendingUserInput.questionId,
       pendingUserInput.toolId,
     ]);
+
 
     const [imageEditorState, setImageEditorState] = useState<{
       open: boolean;
@@ -1343,6 +1629,7 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
       <AiChatConfigContextProvider value={configContextValue}>
         <AiChatContextEventProvider value={eventValue}>
           <WorkspaceControllerProvider
+            enabled={input.showWorkspace !== false}
             subagents={access.canRead ? subagents : undefined}
             goal={
               chatGoalController && fetchedAgentsConfig?.goal
@@ -1352,6 +1639,8 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                   }
                 : undefined
             }
+            planApprovalControls={workspacePlanApprovalControls}
+            resolvePlanSnapshotState={resolveWorkspacePlanSnapshotState}
             readOnly={writeDisabled}
             workspaceStateIdentity={workspaceStateIdentity}
             workspaceStateKey={workspaceStateKey}
@@ -1442,6 +1731,8 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                 ) : renderedChatList.length > 0 ? (
                   <AgentsChatMessage
                     chatList={renderedChatList}
+                    isExecuting={isResponding}
+                    enableFinalReplyReveal={!readOnly}
                     contentClassName="px-3 sm:px-8 pt-2 pb-6"
                     conversationId={currentConversationId}
                     showMessageNavigator
@@ -1459,6 +1750,7 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                         : handlePlanApproval
                     }
                     planApprovalState={planApprovalState}
+                    recoverablePlanTarget={recoverablePlanTarget}
                     userInputState={userInputState}
                     renderAssistantMessageFooter={renderAssistantMessageFooter}
                     renderAssistantMessageStatsActions={
@@ -1494,6 +1786,7 @@ export const AgentsChat = forwardRef<AgentsChatInstance, AgentsChatProps>(
                         awaitingPlanApproval={awaitingPlanApproval}
                         pendingPlanApproval={pendingPlanApproval}
                         pendingUserInput={pendingUserInput}
+                        userInputConfirmedCount={userInputConfirmedCount}
                         userInputSubmitting={
                           pendingUserInput.questionId
                             ? userInputState.isSubmitting(

@@ -43,6 +43,12 @@ export type PlanApprovalEvent = import("@lingya-ai/agents-sdk/browser").PlanAppr
   toolId?: string;
 };
 
+/** 外部流程（如断线计划续接）提交后同步底部输入框计划模式的事件。 */
+export type ChatInputPlanModeSyncEvent = {
+  conversationId?: string,
+  planMode: boolean
+}
+
 /** 从底部审批贴片定位到对应计划审批卡片的事件。 */
 export type ScrollToPlanApprovalEvent = {
   conversationId?: string,
@@ -73,8 +79,19 @@ export type LoadOlderMessagesRequestEvent = { conversationId: string }
 /** 工具调用事件（每条 ToolExecution SSE 事件触发一次） */
 export type ToolCallEvent = { event: AiChatToolExecutionEvent }
 
+/** 向通用聊天输入框写入文本的配置选项。 */
+export type ChatInputInsertTextOptions = {
+  /** 写入模式：replace 替换当前文本，append 在非空文本后换行追加，默认 replace。 */
+  mode?: "replace" | "append";
+  /** 写入后是否自动聚焦输入框并将光标定位至末尾，默认 true。 */
+  focus?: boolean;
+};
+
 /** 向当前聊天输入框插入文本。 */
-export type ChatInputTextInsertEvent = { text: string }
+export type ChatInputTextInsertEvent = {
+  text: string;
+  options?: ChatInputInsertTextOptions;
+};
 
 /** 打开图像选区画布或向输入框追加/回写图片编辑意图事件。 */
 export type ChatInputImageEditIntentEvent = {
@@ -125,6 +142,9 @@ export interface AiChatContextEventOptions {
   /** 计划审批回调 */
   planApprovalEvent: EventEmitter<PlanApprovalEvent>
 
+  /** 同步底部输入框计划模式事件 */
+  planModeSyncEvent: EventEmitter<ChatInputPlanModeSyncEvent>
+
   /** 定位到待审批计划卡片事件 */
   scrollToPlanApprovalEvent: EventEmitter<ScrollToPlanApprovalEvent>
 
@@ -143,7 +163,7 @@ export interface AiChatContextEventOptions {
   /** 加载更早消息请求 */
   loadOlderMessagesRequestEvent: EventEmitter<LoadOlderMessagesRequestEvent>
 
-  /** 工具调用事件（每条 ToolExecution SSE 事件触发） */
+  /** 工具调用事件（每条 ToolExecution SSE 事件触发一次） */
   toolCallEvent: EventEmitter<ToolCallEvent>
 
   /** 向当前聊天输入框插入文本。 */
@@ -164,6 +184,7 @@ export function useAiChatContextEventValue(conversationId: string | undefined): 
   const terminalWorkspaceArtifactsEvent = useEventEmitter<TerminalWorkspaceArtifactsEvent>();
   const userInputAnswerEvent = useEventEmitter<UserInputAnswerEvent>();
   const planApprovalEvent = useEventEmitter<PlanApprovalEvent>();
+  const planModeSyncEvent = useEventEmitter<ChatInputPlanModeSyncEvent>();
   const scrollToPlanApprovalEvent = useEventEmitter<ScrollToPlanApprovalEvent>();
   const scrollToUserInputEvent = useEventEmitter<ScrollToUserInputEvent>();
   const conversationIdChangeEvent = useEventEmitter<ConversationIdChangeEvent>();
@@ -182,6 +203,7 @@ export function useAiChatContextEventValue(conversationId: string | undefined): 
     terminalWorkspaceArtifactsEvent,
     userInputAnswerEvent,
     planApprovalEvent,
+    planModeSyncEvent,
     scrollToPlanApprovalEvent,
     scrollToUserInputEvent,
     conversationIdChangeEvent,
@@ -203,6 +225,7 @@ export function useAiChatContextEventValue(conversationId: string | undefined): 
     loadOlderMessagesRequestEvent,
     messageLoadRequestEvent,
     planApprovalEvent,
+    planModeSyncEvent,
     scrollToPlanApprovalEvent,
     scrollToUserInputEvent,
     terminalWorkspaceArtifactsEvent,

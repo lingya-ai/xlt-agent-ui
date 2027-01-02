@@ -3,10 +3,14 @@
 import { useState } from "react";
 import {
   ArrowUpIcon,
+  AtSignIcon,
   Clock3Icon,
+  ImageIcon,
   Loader2Icon,
+  MessageSquareIcon,
   PaperclipIcon,
   PencilIcon,
+  SparklesIcon,
   XIcon,
 } from "lucide-react";
 import { useAgentMessages } from "../../i18n/runtime";
@@ -28,6 +32,7 @@ import {
 } from "../hooks/use-chat/agent-message-placement";
 import type { ChatItem } from "../hooks/use-chat/types";
 import { resolveQueueAttachmentCount } from "./chat-queue-preview";
+import { summarizeUserMessage } from "./user-message-summary";
 
 const QUEUE_ROW_HEIGHT_PX = 24;
 const MAX_VISIBLE_QUEUE_ROWS = 2;
@@ -171,12 +176,32 @@ export function AgentsChatQueue({
       >
         {messages.map((message) => {
           const attachmentCount = resolveQueueAttachmentCount(message);
+          const elementAnnotations = message.user?.elementAnnotations ?? [];
+          const annotationCount = elementAnnotations.length;
+          const imageIntentCount = message.user?.imageEditIntents?.length ?? 0;
+          const skillCount = message.user?.selectedSkills?.length ?? 0;
+          const referenceCount = message.user?.referenceConversations?.length ?? 0;
           const text = message.user?.text?.trim();
+          const summary = summarizeUserMessage(message.user, {
+            submittedAttachmentCount: attachmentCount,
+            labels: {
+              attachmentFallback:
+                attachmentCount > 0
+                  ? t.attachmentOnly({ count: attachmentCount }).value
+                  : undefined,
+              emptyFallback:
+                annotationCount > 0
+                  ? t.annotationOnly({ count: annotationCount }).value
+                  : t.emptyMessage.value,
+            },
+          });
           const content =
-            text ||
-            (attachmentCount > 0
-              ? t.attachmentOnly({ count: attachmentCount })
-              : t.emptyMessage);
+            summary ||
+            (annotationCount > 0
+              ? t.annotationOnly({ count: annotationCount })
+              : attachmentCount > 0
+                ? t.attachmentOnly({ count: attachmentCount })
+                : t.emptyMessage);
           const cancelling = cancellingMessageIds.has(message.id);
           const editing = editingMessageIds.has(message.id);
           const steering = steeringMessageIds.has(message.id);
@@ -190,6 +215,30 @@ export function AgentsChatQueue({
               <QueueItemContent className="min-w-0 truncate text-xs text-foreground">
                 {content}
               </QueueItemContent>
+              {text && skillCount > 0 && (
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs text-primary">
+                  <SparklesIcon className="size-3" aria-hidden="true" />
+                  <span>{skillCount}</span>
+                </span>
+              )}
+              {text && referenceCount > 0 && (
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                  <AtSignIcon className="size-3" aria-hidden="true" />
+                  <span>{referenceCount}</span>
+                </span>
+              )}
+              {text && imageIntentCount > 0 && (
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+                  <ImageIcon className="size-3" aria-hidden="true" />
+                  <span>{imageIntentCount}</span>
+                </span>
+              )}
+              {text && annotationCount > 0 && (
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs text-info">
+                  <MessageSquareIcon className="size-3" aria-hidden="true" />
+                  <span>{annotationCount}</span>
+                </span>
+              )}
               {text && attachmentCount > 0 && (
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
                   <PaperclipIcon className="size-3" aria-hidden="true" />

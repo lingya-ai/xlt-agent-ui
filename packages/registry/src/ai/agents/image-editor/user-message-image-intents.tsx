@@ -7,13 +7,15 @@ import type { ImagePreviewOverlay } from "../../../file-preview/types";
 import { Badge } from "../../../ui/components/badge";
 import type { ImageEditIntent } from "../../hooks/use-chat/schema";
 import { useFileBlobUrlRequest } from "../../hooks/use-chat/use-file-preview-url-callback";
-import { useAiChatContext } from "../context";
+import { useOptionalAiChatContext } from "../context";
 import { FilePreviewSheet } from "../file-preview-sheet";
 import { MaskThumbnailOverlay } from "./mask-thumbnail-overlay";
 
 export interface UserMessageImageIntentsProps {
   intents: readonly ImageEditIntent[];
   conversationId?: string;
+  /** 只读审计模式（管理端）：仅展示模式与文件名，不触发图片拉取或编辑快捷操作。 */
+  readOnly?: boolean;
 }
 
 /**
@@ -24,11 +26,69 @@ export interface UserMessageImageIntentsProps {
 export function UserMessageImageIntents({
   intents,
   conversationId: explicitConversationId,
+  readOnly = false,
 }: UserMessageImageIntentsProps) {
   const t = useAgentMessages("user-message-image-intents");
-  const { conversationId: contextConversationId, httpClient } =
-    useAiChatContext();
-  const conversationId = explicitConversationId ?? contextConversationId;
+  const chatContext = useOptionalAiChatContext();
+
+  if (intents.length === 0) return null;
+
+  if (readOnly || !chatContext) {
+    return (
+      <div
+        role="group"
+        aria-label={t.groupLabel.value}
+        className="flex flex-wrap justify-end gap-1.5"
+      >
+        {intents.map((intent, index) => {
+          const fileName =
+            intent.sourceFileName?.trim() ||
+            intent.sourcePath?.split("/").pop()?.trim() ||
+            "image";
+          const modeLabel =
+            intent.editMode === "REPAINT_SELECTED"
+              ? t.repaintSelected
+              : intent.editMode === "LOCK_SELECTED"
+                ? t.lockSelected
+                : t.referenceEdit;
+          return (
+            <span
+              key={`${intent.sourcePath ?? intent.sourceFileId ?? index}-${index}`}
+              title={`${fileName}`}
+              className="inline-flex h-6 max-w-56 items-center gap-1 rounded-md border border-border bg-muted px-2 text-xs text-foreground"
+            >
+              <Paintbrush
+                className="size-3 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <span className="shrink-0 font-medium">{modeLabel}</span>
+              <span className="truncate text-muted-foreground">{fileName}</span>
+            </span>
+          );
+        })}
+      </div>
+    );
+  }
+
+  return (
+    <InteractiveUserMessageImageIntents
+      intents={intents}
+      conversationId={explicitConversationId ?? chatContext.conversationId}
+      httpClient={chatContext.httpClient}
+    />
+  );
+}
+
+function InteractiveUserMessageImageIntents({
+  intents,
+  conversationId,
+  httpClient,
+}: {
+  intents: readonly ImageEditIntent[];
+  conversationId?: string;
+  httpClient: NonNullable<ReturnType<typeof useOptionalAiChatContext>>["httpClient"];
+}) {
+  const t = useAgentMessages("user-message-image-intents");
   const [previewTarget, setPreviewTarget] = useState<{
     fileId: number;
     fileName?: string;
@@ -106,7 +166,7 @@ function UserImageIntentCard({
 }: {
   intent: ImageEditIntent;
   conversationId?: string;
-  httpClient: ReturnType<typeof useAiChatContext>["httpClient"];
+  httpClient: NonNullable<ReturnType<typeof useOptionalAiChatContext>>["httpClient"];
   onPreview: (
     fileId: number,
     fileName?: string,

@@ -35,7 +35,7 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "upstream": "shadcn/ui",
         "license": "MIT"
       },
@@ -71,7 +71,7 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "upstream": "shadcn/ui",
         "license": "MIT"
       },
@@ -87,7 +87,7 @@
         "@dnd-kit/react@0.5.1",
         "@file-viewer/pptx@3.2.2",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -105,6 +105,7 @@
         "js-md5@0.8.3",
         "jszip@3.10.2",
         "lucide-react@0.552.0",
+        "mermaid@11.12.2",
         "minisearch@7.2.0",
         "motion@12.43.0",
         "nanoid@5.1.16",
@@ -112,6 +113,7 @@
         "pdfjs-dist@3.11.174",
         "react-hook-form@7.90.0",
         "react-resizable-panels@3.0.6",
+        "roughjs@4.6.6",
         "shiki@3.22.0",
         "sonner@2.0.8",
         "streamdown@2.7.1",
@@ -121,8 +123,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-separator.json",
-        "http://localhost:4602/r/0.11.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.0/base-separator.json",
+        "http://localhost:4602/r/0.12.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -361,6 +363,11 @@
           "target": "@components/xlt-agent/ai/agents/file-preview-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/final-reply-curtain.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/final-reply-curtain.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/html_page_web_preview.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/html_page_web_preview.tsx"
@@ -464,6 +471,51 @@
           "path": "packages/registry/src/ai/agents/plan-approval-dock.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/plan-approval-dock.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-chart-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-chart-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-diff-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-diff-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-document-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-document-renderer.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-impact-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-impact-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-roadmap-timeline.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-roadmap-timeline.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-summary-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-summary-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-labels.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-labels.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-wireframe-sketch.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-wireframe-sketch.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/process-activity-summary.ts",
@@ -581,6 +633,11 @@
           "target": "@components/xlt-agent/ai/agents/use-chat-input-mode.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/use-final-reply-reveal.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/use-final-reply-reveal.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/use-input-suggestion-menu.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/use-input-suggestion-menu.ts"
@@ -641,9 +698,24 @@
           "target": "@components/xlt-agent/ai/agents/user-message-attachments.tsx"
         },
         {
-          "path": "packages/registry/src/ai/agents/user-message-references.tsx",
+          "path": "packages/registry/src/ai/agents/user-message-bubble.tsx",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/user-message-references.tsx"
+          "target": "@components/xlt-agent/ai/agents/user-message-bubble.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-context-rail.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-context-rail.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-element-annotations.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-element-annotations.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-summary.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-summary.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
@@ -694,6 +766,11 @@
           "path": "packages/registry/src/ai/agents/workspace-non-file-artifact-utils.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/workspace-non-file-artifact-utils.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-plan-preview.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-plan-preview.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/workspace-sheet-panel.tsx",
@@ -834,6 +911,11 @@
           "path": "packages/registry/src/ai/components/loader.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/loader.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-diagram-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-diagram-renderer.tsx"
         },
         {
           "path": "packages/registry/src/ai/components/mermaid-options.ts",
@@ -1044,6 +1126,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/subagent-schema.ts",
@@ -1751,6 +1838,11 @@
           "target": "@components/xlt-agent/file-preview/components/markdown/markdown-preview.tsx"
         },
         {
+          "path": "packages/registry/src/file-preview/components/markdown/mermaid-diagram-block.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/mermaid-diagram-block.tsx"
+        },
+        {
           "path": "packages/registry/src/file-preview/components/pdf/pdf-preview.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/components/pdf/pdf-preview.tsx"
@@ -1879,6 +1971,21 @@
           "path": "packages/registry/src/file-preview/utils/image-mask-overlay.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/utils/image-mask-overlay.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-config.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-config.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-excalidraw.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-excalidraw.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-runtime.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-runtime.ts"
         },
         {
           "path": "packages/registry/src/file-preview/utils/normalize-excel-comments.ts",
@@ -2192,11 +2299,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -2243,11 +2350,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -2260,7 +2367,7 @@
       "title": "agent-client",
       "description": "SDK 标准客户端、公开类型与契约索引",
       "dependencies": [
-        "@lingya-ai/agents-sdk@1.6.0"
+        "@lingya-ai/agents-sdk@1.7.0"
       ],
       "registryDependencies": [],
       "files": [
@@ -2296,11 +2403,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -2313,7 +2420,7 @@
       "title": "agent-server",
       "description": "服务端签名、短期令牌签发与认证 Handler",
       "dependencies": [
-        "@lingya-ai/agents-sdk@1.6.0"
+        "@lingya-ai/agents-sdk@1.7.0"
       ],
       "registryDependencies": [],
       "files": [
@@ -2344,11 +2451,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -2362,7 +2469,7 @@
       "description": "流式事件、历史恢复、完整接口 Hook 与身份 Provider",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "ahooks@3.10.0",
         "clsx@2.1.1",
         "immer@11.1.21",
@@ -2492,6 +2599,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/types.ts",
@@ -2770,11 +2882,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -2788,7 +2900,7 @@
       "description": "消息、工具过程、引用和执行状态渲染",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -2800,9 +2912,11 @@
         "copy-to-clipboard@4.0.2",
         "embla-carousel-react@8.6.0",
         "lucide-react@0.552.0",
+        "mermaid@11.12.2",
         "motion@12.43.0",
         "next-themes@0.4.6",
         "react-resizable-panels@3.0.6",
+        "roughjs@4.6.6",
         "shiki@3.22.0",
         "sonner@2.0.8",
         "streamdown@2.7.1",
@@ -2810,8 +2924,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-separator.json",
-        "http://localhost:4602/r/0.11.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.0/base-separator.json",
+        "http://localhost:4602/r/0.12.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -2880,6 +2994,11 @@
           "target": "@components/xlt-agent/ai/agents/file-preview-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/final-reply-curtain.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/final-reply-curtain.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/html_page_web_preview.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/html_page_web_preview.tsx"
@@ -2933,6 +3052,51 @@
           "path": "packages/registry/src/ai/agents/plan-approval-block.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/plan-approval-block.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-chart-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-chart-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-diff-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-diff-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-document-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-document-renderer.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-impact-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-impact-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-roadmap-timeline.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-roadmap-timeline.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-summary-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-summary-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-labels.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-labels.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-wireframe-sketch.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-wireframe-sketch.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/process-activity-summary.ts",
@@ -3025,6 +3189,11 @@
           "target": "@components/xlt-agent/ai/agents/use-ai-chat-access.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/use-final-reply-reveal.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/use-final-reply-reveal.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/use-live-process-activity.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/use-live-process-activity.ts"
@@ -3055,9 +3224,24 @@
           "target": "@components/xlt-agent/ai/agents/user-message-attachments.tsx"
         },
         {
-          "path": "packages/registry/src/ai/agents/user-message-references.tsx",
+          "path": "packages/registry/src/ai/agents/user-message-bubble.tsx",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/user-message-references.tsx"
+          "target": "@components/xlt-agent/ai/agents/user-message-bubble.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-context-rail.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-context-rail.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-element-annotations.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-element-annotations.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-summary.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-summary.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
@@ -3148,6 +3332,11 @@
           "path": "packages/registry/src/ai/components/link-safety.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/link-safety.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-diagram-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-diagram-renderer.tsx"
         },
         {
           "path": "packages/registry/src/ai/components/mermaid-options.ts",
@@ -3278,6 +3467,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/subagent-schema.ts",
@@ -3585,6 +3779,16 @@
           "target": "@components/xlt-agent/charts/types/chart.ts"
         },
         {
+          "path": "packages/registry/src/file-preview/components/markdown/mermaid-diagram-block.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/mermaid-diagram-block.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/hooks/use-dark-theme.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-dark-theme.ts"
+        },
+        {
           "path": "packages/registry/src/file-preview/props.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/props.ts"
@@ -3613,6 +3817,21 @@
           "path": "packages/registry/src/file-preview/utils/image-mask-overlay.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/utils/image-mask-overlay.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-config.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-config.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-excalidraw.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-excalidraw.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-runtime.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-runtime.ts"
         },
         {
           "path": "packages/registry/src/i18n/messages.ts",
@@ -3806,11 +4025,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -3825,7 +4044,7 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -3840,7 +4059,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-separator.json"
+        "http://localhost:4602/r/0.12.0/base-separator.json"
       ],
       "files": [
         {
@@ -4014,6 +4233,11 @@
           "target": "@components/xlt-agent/ai/agents/use-pending-user-input.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/use-plan-approval-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/use-plan-approval-state.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/use-prompt-input-footer-layout.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/use-prompt-input-footer-layout.ts"
@@ -4032,6 +4256,16 @@
           "path": "packages/registry/src/ai/agents/user-input-dock.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/user-input-dock.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-element-annotations.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-element-annotations.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-summary.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-summary.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/workspace-controller.tsx",
@@ -4177,6 +4411,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/subagent-schema.ts",
@@ -4680,11 +4919,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -4699,7 +4938,7 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@dnd-kit/react@0.5.1",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -4710,8 +4949,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-separator.json",
-        "http://localhost:4602/r/0.11.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.0/base-separator.json",
+        "http://localhost:4602/r/0.12.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -4803,6 +5042,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/types.ts",
@@ -5066,11 +5310,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -5084,7 +5328,7 @@
       "description": "计划审批与用户回答",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -5094,16 +5338,28 @@
         "clsx@2.1.1",
         "copy-to-clipboard@4.0.2",
         "lucide-react@0.552.0",
+        "mermaid@11.12.2",
         "next-themes@0.4.6",
+        "roughjs@4.6.6",
         "sonner@2.0.8",
         "streamdown@2.7.1",
         "tailwind-merge@3.7.0",
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-separator.json"
+        "http://localhost:4602/r/0.12.0/base-separator.json"
       ],
       "files": [
+        {
+          "path": "packages/registry/src/ai/agents/chat-ui-state-scope.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state-scope.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/chat-ui-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/chat-ui-state.ts"
+        },
         {
           "path": "packages/registry/src/ai/agents/context.tsx",
           "type": "registry:component",
@@ -5118,6 +5374,51 @@
           "path": "packages/registry/src/ai/agents/plan-approval-block.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/plan-approval-block.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-chart-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-chart-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-diff-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-diff-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-document-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-document-renderer.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-impact-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-impact-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-roadmap-timeline.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-roadmap-timeline.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-summary-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-summary-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-labels.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-labels.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-wireframe-sketch.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-wireframe-sketch.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/tool-awaiting-input.tsx",
@@ -5140,6 +5441,26 @@
           "target": "@components/xlt-agent/ai/agents/use-plan-approval-state.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/use-workspace-tabs.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/use-workspace-tabs.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-controller.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-controller.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-non-file-artifact-utils.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-non-file-artifact-utils.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-tabs-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-tabs-state.ts"
+        },
+        {
           "path": "packages/registry/src/ai/components/ask.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/ask.tsx"
@@ -5148,6 +5469,11 @@
           "path": "packages/registry/src/ai/components/link-safety.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/link-safety.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-diagram-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-diagram-renderer.tsx"
         },
         {
           "path": "packages/registry/src/ai/components/mermaid-options.ts",
@@ -5165,9 +5491,24 @@
           "target": "@components/xlt-agent/ai/components/streamdown-plugins.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-goal-policy.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-goal-policy.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/agent-goal-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/agent-goal-schema.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/agent-message-placement.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/agent-message-placement.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/chat-control-policy.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/chat-control-policy.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/chat-stream-health.ts",
@@ -5210,6 +5551,16 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-reference.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-api.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-api.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/conversation-schedule-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/conversation-schedule-schema.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/message-metadata.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/message-metadata.ts"
@@ -5220,9 +5571,24 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/subagent-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/subagent-schema.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/types.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/types.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-agent-goal.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-agent-goal.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/use-chat-client-cache-key.ts",
@@ -5250,6 +5616,11 @@
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-consume-event.ts"
         },
         {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-conversation-schedules.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-conversation-schedules.ts"
+        },
+        {
           "path": "packages/registry/src/ai/hooks/use-chat/use-file-content-callback.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-file-content-callback.ts"
@@ -5273,6 +5644,16 @@
           "path": "packages/registry/src/ai/hooks/use-chat/use-sub-agent-messages.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/use-sub-agent-messages.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-subagent-tasks.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-subagent-tasks.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/use-workspace-files.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/use-workspace-files.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/workspace-non-file-artifact-schema.ts",
@@ -5425,6 +5806,56 @@
           "target": "@components/xlt-agent/api/utils/business-error.ts"
         },
         {
+          "path": "packages/registry/src/charts/types/chart.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/charts/types/chart.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/markdown/mermaid-diagram-block.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/mermaid-diagram-block.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/hooks/use-dark-theme.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-dark-theme.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/props.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/props.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/types.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/types.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/download-file.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/download-file.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/fetch-file.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/fetch-file.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-config.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-config.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-excalidraw.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-excalidraw.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-runtime.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-runtime.ts"
+        },
+        {
           "path": "packages/registry/src/i18n/messages.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/i18n/messages.ts"
@@ -5440,9 +5871,19 @@
           "target": "@components/xlt-agent/integration/access.tsx"
         },
         {
+          "path": "packages/registry/src/integration/chart-view-props.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/integration/chart-view-props.ts"
+        },
+        {
           "path": "packages/registry/src/integration/events.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/integration/events.ts"
+        },
+        {
+          "path": "packages/registry/src/integration/media.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/integration/media.tsx"
         },
         {
           "path": "packages/registry/src/styles/agent.css",
@@ -5541,11 +5982,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -5560,7 +6001,7 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -5572,8 +6013,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-separator.json",
-        "http://localhost:4602/r/0.11.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.0/base-separator.json",
+        "http://localhost:4602/r/0.12.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -5685,6 +6126,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/types.ts",
@@ -6003,11 +6449,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -6022,7 +6468,7 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -6034,8 +6480,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-separator.json",
-        "http://localhost:4602/r/0.11.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.0/base-separator.json",
+        "http://localhost:4602/r/0.12.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -6097,6 +6543,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/types.ts",
@@ -6355,11 +6806,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -6373,7 +6824,7 @@
       "description": "异步任务和通知同步",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "ahooks@3.10.0",
         "clsx@2.1.1",
         "lucide-react@0.552.0",
@@ -6580,11 +7031,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -6598,7 +7049,7 @@
       "description": "子 Agent、结果和取消控制",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -6610,9 +7061,11 @@
         "copy-to-clipboard@4.0.2",
         "embla-carousel-react@8.6.0",
         "lucide-react@0.552.0",
+        "mermaid@11.12.2",
         "motion@12.43.0",
         "next-themes@0.4.6",
         "react-resizable-panels@3.0.6",
+        "roughjs@4.6.6",
         "shiki@3.22.0",
         "sonner@2.0.8",
         "streamdown@2.7.1",
@@ -6620,8 +7073,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-separator.json",
-        "http://localhost:4602/r/0.11.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.0/base-separator.json",
+        "http://localhost:4602/r/0.12.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -6690,6 +7143,11 @@
           "target": "@components/xlt-agent/ai/agents/file-preview-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/final-reply-curtain.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/final-reply-curtain.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/html_page_web_preview.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/html_page_web_preview.tsx"
@@ -6743,6 +7201,51 @@
           "path": "packages/registry/src/ai/agents/plan-approval-block.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/plan-approval-block.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-chart-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-chart-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-diff-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-diff-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-document-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-document-renderer.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-impact-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-impact-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-roadmap-timeline.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-roadmap-timeline.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-summary-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-summary-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-labels.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-labels.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-wireframe-sketch.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-wireframe-sketch.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/process-activity-summary.ts",
@@ -6840,6 +7343,11 @@
           "target": "@components/xlt-agent/ai/agents/use-ai-chat-access.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/use-final-reply-reveal.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/use-final-reply-reveal.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/use-live-process-activity.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/use-live-process-activity.ts"
@@ -6870,9 +7378,24 @@
           "target": "@components/xlt-agent/ai/agents/user-message-attachments.tsx"
         },
         {
-          "path": "packages/registry/src/ai/agents/user-message-references.tsx",
+          "path": "packages/registry/src/ai/agents/user-message-bubble.tsx",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/user-message-references.tsx"
+          "target": "@components/xlt-agent/ai/agents/user-message-bubble.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-context-rail.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-context-rail.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-element-annotations.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-element-annotations.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-summary.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-summary.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
@@ -6973,6 +7496,11 @@
           "path": "packages/registry/src/ai/components/link-safety.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/link-safety.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-diagram-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-diagram-renderer.tsx"
         },
         {
           "path": "packages/registry/src/ai/components/mermaid-options.ts",
@@ -7103,6 +7631,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/subagent-schema.ts",
@@ -7420,6 +7953,16 @@
           "target": "@components/xlt-agent/charts/types/chart.ts"
         },
         {
+          "path": "packages/registry/src/file-preview/components/markdown/mermaid-diagram-block.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/mermaid-diagram-block.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/hooks/use-dark-theme.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-dark-theme.ts"
+        },
+        {
           "path": "packages/registry/src/file-preview/props.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/props.ts"
@@ -7448,6 +7991,21 @@
           "path": "packages/registry/src/file-preview/utils/image-mask-overlay.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/utils/image-mask-overlay.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-config.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-config.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-excalidraw.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-excalidraw.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-runtime.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-runtime.ts"
         },
         {
           "path": "packages/registry/src/i18n/messages.ts",
@@ -7641,11 +8199,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -7660,7 +8218,7 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -7672,10 +8230,12 @@
         "copy-to-clipboard@4.0.2",
         "embla-carousel-react@8.6.0",
         "lucide-react@0.552.0",
+        "mermaid@11.12.2",
         "motion@12.43.0",
         "next-themes@0.4.6",
         "react-hook-form@7.90.0",
         "react-resizable-panels@3.0.6",
+        "roughjs@4.6.6",
         "shiki@3.22.0",
         "sonner@2.0.8",
         "streamdown@2.7.1",
@@ -7683,8 +8243,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-separator.json",
-        "http://localhost:4602/r/0.11.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.0/base-separator.json",
+        "http://localhost:4602/r/0.12.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -7711,6 +8271,11 @@
           "path": "packages/registry/src/ai/agents/agents-chat-message.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/agents-chat-message.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/agents-chat-workspace-layout.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/agents-chat-workspace-layout.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/assistant-message-artifacts.tsx",
@@ -7773,6 +8338,11 @@
           "target": "@components/xlt-agent/ai/agents/file-preview-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/final-reply-curtain.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/final-reply-curtain.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/html_page_web_preview.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/html_page_web_preview.tsx"
@@ -7826,6 +8396,51 @@
           "path": "packages/registry/src/ai/agents/plan-approval-block.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/plan-approval-block.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-chart-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-chart-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-diff-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-diff-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-document-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-document-renderer.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-impact-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-impact-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-roadmap-timeline.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-roadmap-timeline.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-summary-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-summary-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-labels.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-labels.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-wireframe-sketch.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-wireframe-sketch.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/process-activity-summary.ts",
@@ -7923,6 +8538,11 @@
           "target": "@components/xlt-agent/ai/agents/use-ai-chat-access.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/use-final-reply-reveal.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/use-final-reply-reveal.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/use-live-process-activity.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/use-live-process-activity.ts"
@@ -7953,9 +8573,24 @@
           "target": "@components/xlt-agent/ai/agents/user-message-attachments.tsx"
         },
         {
-          "path": "packages/registry/src/ai/agents/user-message-references.tsx",
+          "path": "packages/registry/src/ai/agents/user-message-bubble.tsx",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/user-message-references.tsx"
+          "target": "@components/xlt-agent/ai/agents/user-message-bubble.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-context-rail.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-context-rail.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-element-annotations.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-element-annotations.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-summary.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-summary.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
@@ -8006,6 +8641,21 @@
           "path": "packages/registry/src/ai/agents/workspace-non-file-artifact-utils.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/workspace-non-file-artifact-utils.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-plan-preview.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-plan-preview.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-sheet-panel.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-sheet-panel.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-split-panel.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-split-panel.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/workspace-start.tsx",
@@ -8076,6 +8726,11 @@
           "path": "packages/registry/src/ai/components/link-safety.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/link-safety.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-diagram-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-diagram-renderer.tsx"
         },
         {
           "path": "packages/registry/src/ai/components/mermaid-options.ts",
@@ -8206,6 +8861,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/subagent-schema.ts",
@@ -8533,9 +9193,39 @@
           "target": "@components/xlt-agent/charts/types/chart.ts"
         },
         {
+          "path": "packages/registry/src/file-preview/components/markdown/markdown-preview.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/markdown-preview.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/markdown/mermaid-diagram-block.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/mermaid-diagram-block.tsx"
+        },
+        {
           "path": "packages/registry/src/file-preview/components/preview-error.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/components/preview-error.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/preview-loading.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/preview-loading.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/contexts/preview-controls-context.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/contexts/preview-controls-context.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/hooks/use-dark-theme.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-dark-theme.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/hooks/use-preview-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-preview-state.ts"
         },
         {
           "path": "packages/registry/src/file-preview/props.ts",
@@ -8566,6 +9256,21 @@
           "path": "packages/registry/src/file-preview/utils/image-mask-overlay.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/utils/image-mask-overlay.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-config.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-config.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-excalidraw.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-excalidraw.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-runtime.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-runtime.ts"
         },
         {
           "path": "packages/registry/src/file-preview/utils/validate-file-buffer.ts",
@@ -8779,11 +9484,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -8798,8 +9503,10 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@file-viewer/pptx@3.2.2",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
+        "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
+        "@streamdown/mermaid@1.0.3",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -8808,8 +9515,10 @@
         "js-md5@0.8.3",
         "jszip@3.10.2",
         "lucide-react@0.552.0",
+        "mermaid@11.12.2",
         "next-themes@0.4.6",
         "pdfjs-dist@3.11.174",
+        "roughjs@4.6.6",
         "shiki@3.22.0",
         "sonner@2.0.8",
         "streamdown@2.7.1",
@@ -8848,6 +9557,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/types.ts",
@@ -8990,6 +9704,11 @@
           "target": "@components/xlt-agent/file-preview/components/markdown/markdown-preview.tsx"
         },
         {
+          "path": "packages/registry/src/file-preview/components/markdown/mermaid-diagram-block.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/mermaid-diagram-block.tsx"
+        },
+        {
           "path": "packages/registry/src/file-preview/components/pdf/pdf-preview.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/components/pdf/pdf-preview.tsx"
@@ -9120,6 +9839,21 @@
           "target": "@components/xlt-agent/file-preview/utils/image-mask-overlay.ts"
         },
         {
+          "path": "packages/registry/src/file-preview/utils/mermaid-config.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-config.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-excalidraw.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-excalidraw.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-runtime.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-runtime.ts"
+        },
+        {
           "path": "packages/registry/src/file-preview/utils/normalize-excel-comments.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/utils/normalize-excel-comments.ts"
@@ -9188,6 +9922,11 @@
           "path": "packages/registry/src/ui/components/checkbox.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ui/components/checkbox.tsx"
+        },
+        {
+          "path": "packages/registry/src/ui/components/dialog.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ui/components/dialog.tsx"
         },
         {
           "path": "packages/registry/src/ui/components/empty.tsx",
@@ -9266,11 +10005,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -9284,7 +10023,7 @@
       "description": "知识引用展示和元数据查询",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -9293,7 +10032,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -9335,6 +10074,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/types.ts",
@@ -9438,11 +10182,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -9456,7 +10200,7 @@
       "description": "SQL 数据分页、图表与导出",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -9468,7 +10212,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -9525,6 +10269,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/types.ts",
@@ -9953,11 +10702,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -9972,7 +10721,7 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -9986,12 +10735,14 @@
         "immer@11.1.21",
         "js-md5@0.8.3",
         "lucide-react@0.552.0",
+        "mermaid@11.12.2",
         "minisearch@7.2.0",
         "motion@12.43.0",
         "nanoid@5.1.16",
         "next-themes@0.4.6",
         "react-hook-form@7.90.0",
         "react-resizable-panels@3.0.6",
+        "roughjs@4.6.6",
         "shiki@3.22.0",
         "sonner@2.0.8",
         "streamdown@2.7.1",
@@ -10000,8 +10751,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-separator.json",
-        "http://localhost:4602/r/0.11.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.0/base-separator.json",
+        "http://localhost:4602/r/0.12.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -10165,6 +10916,11 @@
           "target": "@components/xlt-agent/ai/agents/file-preview-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/final-reply-curtain.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/final-reply-curtain.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/html_page_web_preview.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/html_page_web_preview.tsx"
@@ -10268,6 +11024,51 @@
           "path": "packages/registry/src/ai/agents/plan-approval-dock.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/plan-approval-dock.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-chart-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-chart-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-diff-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-diff-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-document-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-document-renderer.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-impact-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-impact-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-roadmap-timeline.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-roadmap-timeline.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-summary-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-summary-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-labels.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-labels.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-wireframe-sketch.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-wireframe-sketch.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/process-activity-summary.ts",
@@ -10375,6 +11176,11 @@
           "target": "@components/xlt-agent/ai/agents/use-chat-input-mode.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/use-final-reply-reveal.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/use-final-reply-reveal.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/use-input-suggestion-menu.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/use-input-suggestion-menu.ts"
@@ -10435,9 +11241,24 @@
           "target": "@components/xlt-agent/ai/agents/user-message-attachments.tsx"
         },
         {
-          "path": "packages/registry/src/ai/agents/user-message-references.tsx",
+          "path": "packages/registry/src/ai/agents/user-message-bubble.tsx",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/user-message-references.tsx"
+          "target": "@components/xlt-agent/ai/agents/user-message-bubble.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-context-rail.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-context-rail.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-element-annotations.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-element-annotations.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-summary.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-summary.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
@@ -10488,6 +11309,11 @@
           "path": "packages/registry/src/ai/agents/workspace-non-file-artifact-utils.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/workspace-non-file-artifact-utils.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-plan-preview.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-plan-preview.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/workspace-sheet-panel.tsx",
@@ -10628,6 +11454,11 @@
           "path": "packages/registry/src/ai/components/loader.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/loader.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-diagram-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-diagram-renderer.tsx"
         },
         {
           "path": "packages/registry/src/ai/components/mermaid-options.ts",
@@ -10833,6 +11664,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/subagent-schema.ts",
@@ -11245,9 +12081,39 @@
           "target": "@components/xlt-agent/charts/types/chart.ts"
         },
         {
+          "path": "packages/registry/src/file-preview/components/markdown/markdown-preview.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/markdown-preview.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/markdown/mermaid-diagram-block.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/mermaid-diagram-block.tsx"
+        },
+        {
           "path": "packages/registry/src/file-preview/components/preview-error.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/components/preview-error.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/preview-loading.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/preview-loading.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/contexts/preview-controls-context.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/contexts/preview-controls-context.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/hooks/use-dark-theme.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-dark-theme.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/hooks/use-preview-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-preview-state.ts"
         },
         {
           "path": "packages/registry/src/file-preview/props.ts",
@@ -11278,6 +12144,21 @@
           "path": "packages/registry/src/file-preview/utils/image-mask-overlay.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/utils/image-mask-overlay.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-config.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-config.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-excalidraw.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-excalidraw.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-runtime.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-runtime.ts"
         },
         {
           "path": "packages/registry/src/file-preview/utils/validate-file-buffer.ts",
@@ -11561,11 +12442,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -11582,7 +12463,7 @@
         "@dnd-kit/react@0.5.1",
         "@file-viewer/pptx@3.2.2",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -11600,6 +12481,7 @@
         "js-md5@0.8.3",
         "jszip@3.10.2",
         "lucide-react@0.552.0",
+        "mermaid@11.12.2",
         "minisearch@7.2.0",
         "motion@12.43.0",
         "nanoid@5.1.16",
@@ -11607,6 +12489,7 @@
         "pdfjs-dist@3.11.174",
         "react-hook-form@7.90.0",
         "react-resizable-panels@3.0.6",
+        "roughjs@4.6.6",
         "shiki@3.22.0",
         "sonner@2.0.8",
         "streamdown@2.7.1",
@@ -11616,8 +12499,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-separator.json",
-        "http://localhost:4602/r/0.11.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.0/base-separator.json",
+        "http://localhost:4602/r/0.12.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -11806,6 +12689,11 @@
           "target": "@components/xlt-agent/ai/agents/file-preview-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/final-reply-curtain.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/final-reply-curtain.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/html_page_web_preview.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/html_page_web_preview.tsx"
@@ -11909,6 +12797,51 @@
           "path": "packages/registry/src/ai/agents/plan-approval-dock.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/plan-approval-dock.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-chart-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-chart-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-diff-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-diff-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-document-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-document-renderer.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-impact-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-impact-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-roadmap-timeline.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-roadmap-timeline.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-summary-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-summary-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-labels.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-labels.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-wireframe-sketch.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-wireframe-sketch.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/process-activity-summary.ts",
@@ -12026,6 +12959,11 @@
           "target": "@components/xlt-agent/ai/agents/use-chat-input-mode.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/use-final-reply-reveal.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/use-final-reply-reveal.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/use-input-suggestion-menu.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/use-input-suggestion-menu.ts"
@@ -12086,9 +13024,24 @@
           "target": "@components/xlt-agent/ai/agents/user-message-attachments.tsx"
         },
         {
-          "path": "packages/registry/src/ai/agents/user-message-references.tsx",
+          "path": "packages/registry/src/ai/agents/user-message-bubble.tsx",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/user-message-references.tsx"
+          "target": "@components/xlt-agent/ai/agents/user-message-bubble.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-context-rail.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-context-rail.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-element-annotations.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-element-annotations.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-summary.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-summary.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
@@ -12139,6 +13092,11 @@
           "path": "packages/registry/src/ai/agents/workspace-non-file-artifact-utils.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/workspace-non-file-artifact-utils.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-plan-preview.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-plan-preview.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/workspace-sheet-panel.tsx",
@@ -12279,6 +13237,11 @@
           "path": "packages/registry/src/ai/components/loader.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/loader.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-diagram-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-diagram-renderer.tsx"
         },
         {
           "path": "packages/registry/src/ai/components/mermaid-options.ts",
@@ -12489,6 +13452,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/subagent-schema.ts",
@@ -13166,6 +14134,11 @@
           "target": "@components/xlt-agent/file-preview/components/markdown/markdown-preview.tsx"
         },
         {
+          "path": "packages/registry/src/file-preview/components/markdown/mermaid-diagram-block.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/mermaid-diagram-block.tsx"
+        },
+        {
           "path": "packages/registry/src/file-preview/components/pdf/pdf-preview.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/components/pdf/pdf-preview.tsx"
@@ -13294,6 +14267,21 @@
           "path": "packages/registry/src/file-preview/utils/image-mask-overlay.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/utils/image-mask-overlay.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-config.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-config.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-excalidraw.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-excalidraw.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-runtime.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-runtime.ts"
         },
         {
           "path": "packages/registry/src/file-preview/utils/normalize-excel-comments.ts",
@@ -13607,11 +14595,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -13626,7 +14614,7 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -13638,10 +14626,12 @@
         "copy-to-clipboard@4.0.2",
         "embla-carousel-react@8.6.0",
         "lucide-react@0.552.0",
+        "mermaid@11.12.2",
         "motion@12.43.0",
         "next-themes@0.4.6",
         "react-hook-form@7.90.0",
         "react-resizable-panels@3.0.6",
+        "roughjs@4.6.6",
         "shiki@3.22.0",
         "sonner@2.0.8",
         "streamdown@2.7.1",
@@ -13650,8 +14640,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-separator.json",
-        "http://localhost:4602/r/0.11.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.0/base-separator.json",
+        "http://localhost:4602/r/0.12.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -13755,6 +14745,11 @@
           "target": "@components/xlt-agent/ai/agents/file-preview-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/final-reply-curtain.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/final-reply-curtain.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/html_page_web_preview.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/html_page_web_preview.tsx"
@@ -13808,6 +14803,51 @@
           "path": "packages/registry/src/ai/agents/plan-approval-block.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/plan-approval-block.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-chart-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-chart-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-diff-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-diff-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-document-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-document-renderer.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-impact-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-impact-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-roadmap-timeline.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-roadmap-timeline.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-summary-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-summary-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-labels.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-labels.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-wireframe-sketch.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-wireframe-sketch.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/process-activity-summary.ts",
@@ -13910,6 +14950,11 @@
           "target": "@components/xlt-agent/ai/agents/use-ai-chat-access.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/use-final-reply-reveal.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/use-final-reply-reveal.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/use-live-process-activity.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/use-live-process-activity.ts"
@@ -13918,6 +14963,11 @@
           "path": "packages/registry/src/ai/agents/use-message-disclosure-state.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/use-message-disclosure-state.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/use-pending-plan-approval.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/use-pending-plan-approval.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/use-plan-approval-state.ts",
@@ -13940,9 +14990,24 @@
           "target": "@components/xlt-agent/ai/agents/user-message-attachments.tsx"
         },
         {
-          "path": "packages/registry/src/ai/agents/user-message-references.tsx",
+          "path": "packages/registry/src/ai/agents/user-message-bubble.tsx",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/user-message-references.tsx"
+          "target": "@components/xlt-agent/ai/agents/user-message-bubble.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-context-rail.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-context-rail.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-element-annotations.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-element-annotations.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-summary.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-summary.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
@@ -13993,6 +15058,11 @@
           "path": "packages/registry/src/ai/agents/workspace-non-file-artifact-utils.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/workspace-non-file-artifact-utils.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-plan-preview.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-plan-preview.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/workspace-sheet-panel.tsx",
@@ -14130,6 +15200,11 @@
           "target": "@components/xlt-agent/ai/components/loader.tsx"
         },
         {
+          "path": "packages/registry/src/ai/components/mermaid-diagram-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-diagram-renderer.tsx"
+        },
+        {
           "path": "packages/registry/src/ai/components/mermaid-options.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/mermaid-options.ts"
@@ -14263,6 +15338,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/subagent-schema.ts",
@@ -14610,9 +15690,39 @@
           "target": "@components/xlt-agent/charts/types/chart.ts"
         },
         {
+          "path": "packages/registry/src/file-preview/components/markdown/markdown-preview.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/markdown-preview.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/markdown/mermaid-diagram-block.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/mermaid-diagram-block.tsx"
+        },
+        {
           "path": "packages/registry/src/file-preview/components/preview-error.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/components/preview-error.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/preview-loading.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/preview-loading.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/contexts/preview-controls-context.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/contexts/preview-controls-context.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/hooks/use-dark-theme.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-dark-theme.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/hooks/use-preview-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-preview-state.ts"
         },
         {
           "path": "packages/registry/src/file-preview/props.ts",
@@ -14643,6 +15753,21 @@
           "path": "packages/registry/src/file-preview/utils/image-mask-overlay.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/utils/image-mask-overlay.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-config.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-config.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-excalidraw.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-excalidraw.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-runtime.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-runtime.ts"
         },
         {
           "path": "packages/registry/src/file-preview/utils/validate-file-buffer.ts",
@@ -14871,11 +15996,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -14889,7 +16014,7 @@
       "description": "会话定时日程与 Cron 编辑器",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -14900,8 +16025,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-separator.json",
-        "http://localhost:4602/r/0.11.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.0/base-separator.json",
+        "http://localhost:4602/r/0.12.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -14943,6 +16068,11 @@
           "path": "packages/registry/src/ai/agents/use-ai-chat-access.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/use-ai-chat-access.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/use-plan-approval-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/use-plan-approval-state.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/use-workspace-tabs.ts",
@@ -15018,6 +16148,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/subagent-schema.ts",
@@ -15356,11 +16491,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -15374,7 +16509,7 @@
       "description": "语音输入、录音与转写",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
         "lucide-react@0.552.0",
@@ -15531,11 +16666,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -15549,7 +16684,7 @@
       "description": "工作区文件版本历史与回滚预览",
       "dependencies": [
         "@base-ui/react@1.10.0",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "ahooks@3.10.0",
         "class-variance-authority@0.7.1",
         "clsx@2.1.1",
@@ -15594,6 +16729,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/types.ts",
@@ -15822,11 +16962,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -15839,7 +16979,7 @@
       "title": "agent-client-tools",
       "description": "客户端工具注册表、事件调度器、零依赖 JSON Patch 与表单桥接 Hook",
       "dependencies": [
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "react-hook-form@7.90.0",
         "zod@3.25.76"
       ],
@@ -15932,11 +17072,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -15951,7 +17091,7 @@
       "dependencies": [
         "@base-ui/react@1.10.0",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -15965,12 +17105,14 @@
         "immer@11.1.21",
         "js-md5@0.8.3",
         "lucide-react@0.552.0",
+        "mermaid@11.12.2",
         "minisearch@7.2.0",
         "motion@12.43.0",
         "nanoid@5.1.16",
         "next-themes@0.4.6",
         "react-hook-form@7.90.0",
         "react-resizable-panels@3.0.6",
+        "roughjs@4.6.6",
         "shiki@3.22.0",
         "sonner@2.0.8",
         "streamdown@2.7.1",
@@ -15979,8 +17121,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-separator.json",
-        "http://localhost:4602/r/0.11.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.0/base-separator.json",
+        "http://localhost:4602/r/0.12.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -16144,6 +17286,11 @@
           "target": "@components/xlt-agent/ai/agents/file-preview-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/final-reply-curtain.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/final-reply-curtain.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/html_page_web_preview.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/html_page_web_preview.tsx"
@@ -16247,6 +17394,51 @@
           "path": "packages/registry/src/ai/agents/plan-approval-dock.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/plan-approval-dock.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-chart-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-chart-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-diff-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-diff-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-document-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-document-renderer.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-impact-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-impact-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-roadmap-timeline.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-roadmap-timeline.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-summary-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-summary-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-labels.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-labels.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-wireframe-sketch.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-wireframe-sketch.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/process-activity-summary.ts",
@@ -16354,6 +17546,11 @@
           "target": "@components/xlt-agent/ai/agents/use-chat-input-mode.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/use-final-reply-reveal.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/use-final-reply-reveal.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/use-input-suggestion-menu.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/use-input-suggestion-menu.ts"
@@ -16414,9 +17611,24 @@
           "target": "@components/xlt-agent/ai/agents/user-message-attachments.tsx"
         },
         {
-          "path": "packages/registry/src/ai/agents/user-message-references.tsx",
+          "path": "packages/registry/src/ai/agents/user-message-bubble.tsx",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/user-message-references.tsx"
+          "target": "@components/xlt-agent/ai/agents/user-message-bubble.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-context-rail.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-context-rail.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-element-annotations.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-element-annotations.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-summary.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-summary.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
@@ -16467,6 +17679,11 @@
           "path": "packages/registry/src/ai/agents/workspace-non-file-artifact-utils.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/workspace-non-file-artifact-utils.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-plan-preview.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-plan-preview.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/workspace-sheet-panel.tsx",
@@ -16607,6 +17824,11 @@
           "path": "packages/registry/src/ai/components/loader.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/loader.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-diagram-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-diagram-renderer.tsx"
         },
         {
           "path": "packages/registry/src/ai/components/mermaid-options.ts",
@@ -16812,6 +18034,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/subagent-schema.ts",
@@ -17239,9 +18466,39 @@
           "target": "@components/xlt-agent/examples/mock-goals.ts"
         },
         {
+          "path": "packages/registry/src/file-preview/components/markdown/markdown-preview.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/markdown-preview.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/markdown/mermaid-diagram-block.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/mermaid-diagram-block.tsx"
+        },
+        {
           "path": "packages/registry/src/file-preview/components/preview-error.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/components/preview-error.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/preview-loading.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/preview-loading.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/contexts/preview-controls-context.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/contexts/preview-controls-context.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/hooks/use-dark-theme.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-dark-theme.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/hooks/use-preview-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-preview-state.ts"
         },
         {
           "path": "packages/registry/src/file-preview/props.ts",
@@ -17272,6 +18529,21 @@
           "path": "packages/registry/src/file-preview/utils/image-mask-overlay.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/utils/image-mask-overlay.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-config.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-config.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-excalidraw.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-excalidraw.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-runtime.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-runtime.ts"
         },
         {
           "path": "packages/registry/src/file-preview/utils/validate-file-buffer.ts",
@@ -17550,11 +18822,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -17570,7 +18842,7 @@
         "@base-ui/react@1.10.0",
         "@dnd-kit/react@0.5.1",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -17584,12 +18856,14 @@
         "immer@11.1.21",
         "js-md5@0.8.3",
         "lucide-react@0.552.0",
+        "mermaid@11.12.2",
         "minisearch@7.2.0",
         "motion@12.43.0",
         "nanoid@5.1.16",
         "next-themes@0.4.6",
         "react-hook-form@7.90.0",
         "react-resizable-panels@3.0.6",
+        "roughjs@4.6.6",
         "shiki@3.22.0",
         "sonner@2.0.8",
         "streamdown@2.7.1",
@@ -17598,8 +18872,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-separator.json",
-        "http://localhost:4602/r/0.11.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.0/base-separator.json",
+        "http://localhost:4602/r/0.12.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -17838,6 +19112,11 @@
           "target": "@components/xlt-agent/ai/agents/file-preview-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/final-reply-curtain.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/final-reply-curtain.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/html_page_web_preview.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/html_page_web_preview.tsx"
@@ -17941,6 +19220,51 @@
           "path": "packages/registry/src/ai/agents/plan-approval-dock.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/plan-approval-dock.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-chart-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-chart-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-diff-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-diff-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-document-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-document-renderer.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-impact-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-impact-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-roadmap-timeline.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-roadmap-timeline.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-summary-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-summary-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-labels.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-labels.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-wireframe-sketch.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-wireframe-sketch.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/process-activity-summary.ts",
@@ -18048,6 +19372,11 @@
           "target": "@components/xlt-agent/ai/agents/use-chat-input-mode.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/use-final-reply-reveal.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/use-final-reply-reveal.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/use-input-suggestion-menu.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/use-input-suggestion-menu.ts"
@@ -18108,9 +19437,24 @@
           "target": "@components/xlt-agent/ai/agents/user-message-attachments.tsx"
         },
         {
-          "path": "packages/registry/src/ai/agents/user-message-references.tsx",
+          "path": "packages/registry/src/ai/agents/user-message-bubble.tsx",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/user-message-references.tsx"
+          "target": "@components/xlt-agent/ai/agents/user-message-bubble.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-context-rail.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-context-rail.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-element-annotations.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-element-annotations.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-summary.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-summary.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
@@ -18161,6 +19505,11 @@
           "path": "packages/registry/src/ai/agents/workspace-non-file-artifact-utils.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/workspace-non-file-artifact-utils.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-plan-preview.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-plan-preview.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/workspace-sheet-panel.tsx",
@@ -18301,6 +19650,11 @@
           "path": "packages/registry/src/ai/components/loader.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/loader.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-diagram-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-diagram-renderer.tsx"
         },
         {
           "path": "packages/registry/src/ai/components/mermaid-options.ts",
@@ -18511,6 +19865,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/subagent-schema.ts",
@@ -18928,9 +20287,39 @@
           "target": "@components/xlt-agent/charts/types/chart.ts"
         },
         {
+          "path": "packages/registry/src/file-preview/components/markdown/markdown-preview.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/markdown-preview.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/markdown/mermaid-diagram-block.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/mermaid-diagram-block.tsx"
+        },
+        {
           "path": "packages/registry/src/file-preview/components/preview-error.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/components/preview-error.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/preview-loading.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/preview-loading.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/contexts/preview-controls-context.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/contexts/preview-controls-context.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/hooks/use-dark-theme.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-dark-theme.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/hooks/use-preview-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-preview-state.ts"
         },
         {
           "path": "packages/registry/src/file-preview/props.ts",
@@ -18961,6 +20350,21 @@
           "path": "packages/registry/src/file-preview/utils/image-mask-overlay.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/utils/image-mask-overlay.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-config.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-config.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-excalidraw.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-excalidraw.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-runtime.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-runtime.ts"
         },
         {
           "path": "packages/registry/src/file-preview/utils/validate-file-buffer.ts",
@@ -19239,11 +20643,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },
@@ -19259,7 +20663,7 @@
         "@base-ui/react@1.10.0",
         "@dnd-kit/react@0.5.1",
         "@hookform/resolvers@5.9.2",
-        "@lingya-ai/agents-sdk@1.6.0",
+        "@lingya-ai/agents-sdk@1.7.0",
         "@streamdown/cjk@1.0.4",
         "@streamdown/code@1.1.1",
         "@streamdown/math@1.0.3",
@@ -19273,12 +20677,14 @@
         "immer@11.1.21",
         "js-md5@0.8.3",
         "lucide-react@0.552.0",
+        "mermaid@11.12.2",
         "minisearch@7.2.0",
         "motion@12.43.0",
         "nanoid@5.1.16",
         "next-themes@0.4.6",
         "react-hook-form@7.90.0",
         "react-resizable-panels@3.0.6",
+        "roughjs@4.6.6",
         "shiki@3.22.0",
         "sonner@2.0.8",
         "streamdown@2.7.1",
@@ -19287,8 +20693,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.11.0/base-separator.json",
-        "http://localhost:4602/r/0.11.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.0/base-separator.json",
+        "http://localhost:4602/r/0.12.0/base-skeleton.json"
       ],
       "files": [
         {
@@ -19527,6 +20933,11 @@
           "target": "@components/xlt-agent/ai/agents/file-preview-sheet.tsx"
         },
         {
+          "path": "packages/registry/src/ai/agents/final-reply-curtain.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/final-reply-curtain.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/html_page_web_preview.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/html_page_web_preview.tsx"
@@ -19630,6 +21041,51 @@
           "path": "packages/registry/src/ai/agents/plan-approval-dock.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/plan-approval-dock.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-chart-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-chart-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-diff-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-diff-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-document-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-document-renderer.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-impact-view.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-impact-view.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-roadmap-timeline.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-roadmap-timeline.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-summary-card.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-summary-card.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-labels.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-labels.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-visual-schema.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-visual-schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/plan-visual/plan-wireframe-sketch.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/plan-visual/plan-wireframe-sketch.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/process-activity-summary.ts",
@@ -19737,6 +21193,11 @@
           "target": "@components/xlt-agent/ai/agents/use-chat-input-mode.ts"
         },
         {
+          "path": "packages/registry/src/ai/agents/use-final-reply-reveal.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/use-final-reply-reveal.ts"
+        },
+        {
           "path": "packages/registry/src/ai/agents/use-input-suggestion-menu.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/use-input-suggestion-menu.ts"
@@ -19797,9 +21258,24 @@
           "target": "@components/xlt-agent/ai/agents/user-message-attachments.tsx"
         },
         {
-          "path": "packages/registry/src/ai/agents/user-message-references.tsx",
+          "path": "packages/registry/src/ai/agents/user-message-bubble.tsx",
           "type": "registry:component",
-          "target": "@components/xlt-agent/ai/agents/user-message-references.tsx"
+          "target": "@components/xlt-agent/ai/agents/user-message-bubble.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-context-rail.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-context-rail.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-element-annotations.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-element-annotations.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/user-message-summary.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/user-message-summary.ts"
         },
         {
           "path": "packages/registry/src/ai/agents/virtualized-message-list.tsx",
@@ -19850,6 +21326,11 @@
           "path": "packages/registry/src/ai/agents/workspace-non-file-artifact-utils.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/agents/workspace-non-file-artifact-utils.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/agents/workspace-plan-preview.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/agents/workspace-plan-preview.tsx"
         },
         {
           "path": "packages/registry/src/ai/agents/workspace-sheet-panel.tsx",
@@ -19990,6 +21471,11 @@
           "path": "packages/registry/src/ai/components/loader.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/components/loader.tsx"
+        },
+        {
+          "path": "packages/registry/src/ai/components/mermaid-diagram-renderer.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/components/mermaid-diagram-renderer.tsx"
         },
         {
           "path": "packages/registry/src/ai/components/mermaid-options.ts",
@@ -20200,6 +21686,11 @@
           "path": "packages/registry/src/ai/hooks/use-chat/schema.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/ai/hooks/use-chat/schema.ts"
+        },
+        {
+          "path": "packages/registry/src/ai/hooks/use-chat/selected-skill.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/ai/hooks/use-chat/selected-skill.ts"
         },
         {
           "path": "packages/registry/src/ai/hooks/use-chat/subagent-schema.ts",
@@ -20632,9 +22123,39 @@
           "target": "@components/xlt-agent/examples/mock-goals.ts"
         },
         {
+          "path": "packages/registry/src/file-preview/components/markdown/markdown-preview.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/markdown-preview.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/markdown/mermaid-diagram-block.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/markdown/mermaid-diagram-block.tsx"
+        },
+        {
           "path": "packages/registry/src/file-preview/components/preview-error.tsx",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/components/preview-error.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/components/preview-loading.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/components/preview-loading.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/contexts/preview-controls-context.tsx",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/contexts/preview-controls-context.tsx"
+        },
+        {
+          "path": "packages/registry/src/file-preview/hooks/use-dark-theme.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-dark-theme.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/hooks/use-preview-state.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/hooks/use-preview-state.ts"
         },
         {
           "path": "packages/registry/src/file-preview/props.ts",
@@ -20665,6 +22186,21 @@
           "path": "packages/registry/src/file-preview/utils/image-mask-overlay.ts",
           "type": "registry:component",
           "target": "@components/xlt-agent/file-preview/utils/image-mask-overlay.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-config.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-config.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-excalidraw.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-excalidraw.ts"
+        },
+        {
+          "path": "packages/registry/src/file-preview/utils/mermaid-runtime.ts",
+          "type": "registry:component",
+          "target": "@components/xlt-agent/file-preview/utils/mermaid-runtime.ts"
         },
         {
           "path": "packages/registry/src/file-preview/utils/validate-file-buffer.ts",
@@ -20943,11 +22479,11 @@
         }
       ],
       "meta": {
-        "version": "0.11.0",
+        "version": "0.12.0",
         "contract": "openapi/v1",
-        "contractVersion": "1.6.0",
+        "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
-        "sdkVersion": "1.6.0",
+        "sdkVersion": "1.7.0",
         "source": "provenance/source.json",
         "sdkSource": "provenance/sdk.json"
       },

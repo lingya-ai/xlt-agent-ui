@@ -14,10 +14,20 @@ import type {
   ChatItem,
   SendCallback,
   UseChatOptions,
+  UserChatMessage,
   UserChatQuery,
 } from "./types";
 import { resolveConversationExecutionType } from "./conversation-execution-type";
-import {ConversationMessageStatus, hasReplayableMessageEvents, type ConversationMessageOutput} from "./conversation-message";
+import {
+  ConversationMessageStatus,
+  hasReplayableMessageEvents,
+  type ConversationMessageOutput,
+} from "./conversation-message";
+import { readConversationReferences } from "./conversation-reference";
+import {
+  readSelectedSkills,
+  toSelectedSkillInputs,
+} from "./selected-skill";
 import { BATCH_MAX_SIZE, useChatEventsBatch } from "./use-chat-events-batch";
 import { useChatMessages } from "./use-chat-messages";
 import {
@@ -103,6 +113,8 @@ export type UseChatReturn = {
   loadOlderMessages: () => Promise<void>;
   /** 按需加载指定消息的事件内容 */
   loadMessageEvents: (messageId: string) => Promise<void>;
+  /** 强制重新拉取指定非流式消息的事件列表（不因 loaded=true 短路） */
+  reloadMessageEvents: (messageId: string) => Promise<void>;
   /** 是否正在加载更早消息 */
   isLoadingOlder: boolean;
   /** 是否还有更早的消息可加载 */
@@ -176,7 +188,7 @@ export const useChat = ({
   const defaultStreamCallbacksRef = useRef(defaultStreamCallbacks);
   defaultStreamCallbacksRef.current = defaultStreamCallbacks;
   const t = useAgentMessages("use-chat");
-  const signal=useAiChatRequestSignal(httpClient);
+  const signal = useAiChatRequestSignal(httpClient);
   const { transport: preferredStreamTransport } =
     useChatStreamTransportPreference();
   const streamTransport = configuredStreamTransport ?? preferredStreamTransport;
@@ -199,6 +211,7 @@ export const useChat = ({
     isStreamConnectedRef,
     runStream,
     resubscribeStream,
+    abortStream,
     abortAllStreams,
     flushPendingUpdates,
     resetSettledMessageMetadata,
@@ -481,7 +494,7 @@ export const useChat = ({
       );
       if (!cid || !head) return null;
       return httpClient.messages.getConversationMessage(cid, head.id, {signal});
-    }, [chatListRef, httpClient]);
+    }, [chatListRef, httpClient, signal]);
 
   const queuedMessageRequest = useApiRequest(pollQueuedMessage, {
     manual: true,
@@ -867,12 +880,73 @@ export const useChat = ({
       if (!isRespondingRef.current && !hasPendingMessage()) return;
 
       let interruptedRemotely = false;
-      if (conversationIdRef.current) {
+      if (conversationIdRef.current && force !== true) {
+        const cid = conversationIdRef.current;
+        const generation = conversationGenerationRef.current;
         try {
-          await httpClient.chat.interruptConversation(conversationIdRef.current, {signal});
+          await httpClient.chat.interruptConversation(cid, {signal});
           interruptedRemotely = true;
         } catch {
           // 保持静默：弱网下保留 PENDING 状态和停止按钮，允许用户再次尝试。
+        }
+
+        if (
+          cid !== conversationIdRef.current ||
+          generation !== conversationGenerationRef.current
+        ) {
+          return;
+        }
+
+        if (interruptedRemotely) {
+          const pendingMsg = chatListRef.current.find(
+            (item) => item.status === ConversationMessageStatus.PENDING,
+          );
+          if (pendingMsg) {
+            try {
+              const settled = await httpClient.messages.getConversationMessage(
+                cid,
+                pendingMsg.id,
+                {signal},
+              );
+              if (
+                cid !== conversationIdRef.current ||
+                generation !== conversationGenerationRef.current
+              ) {
+                return;
+              }
+              if (settled.status !== ConversationMessageStatus.PENDING) {
+                // 严守单所有权交接顺序：先释放本地流，再交由历史加载回放终态事件，避免 applyHistoryPatches 因 isStreaming 跳过。
+                flushPendingUpdates();
+                abortStream(pendingMsg.id);
+                attachedStreamCallbacksRef.current.delete(pendingMsg.id);
+                if (activeMessageIdRef.current === pendingMsg.id) {
+                  activeMessageIdRef.current = null;
+                }
+                messageLoadCoordinatorRef.current.finishStreaming(pendingMsg.id);
+                applyMessageStatus(settled);
+                if (hasReplayableMessageEvents(settled.status)) {
+                  await batchLoadEvents(cid, [settled], generation);
+                }
+                return;
+              }
+
+              const execution =
+                await httpClient.conversations.getConversationExecution(cid, {
+                  signal,
+                });
+              if (
+                cid !== conversationIdRef.current ||
+                generation !== conversationGenerationRef.current
+              ) {
+                return;
+              }
+              if (execution.state === "RECOVERING") {
+                toast.info(t.executionRecovering);
+              }
+            } catch {
+              // 复核或探查失败不破坏既有停止流程，交由原有 SSE 重连与轮询兜底。
+            }
+          }
         }
       }
 
@@ -912,13 +986,19 @@ export const useChat = ({
     },
     [
       abortAllStreams,
+      abortStream,
+      applyMessageStatus,
+      batchLoadEvents,
+      chatListRef,
       consumeEvent,
       flushPendingUpdates,
       hasPendingMessage,
       httpClient,
-      updateChatList,
       isRespondingRef,
       isStreamConnectedRef,
+      signal,
+      t.executionRecovering,
+      updateChatList,
     ],
   );
 
@@ -941,7 +1021,7 @@ export const useChat = ({
         throw error;
       }
     },
-    [applyMessageStatus, httpClient, queuedMessageRequest],
+    [applyMessageStatus, httpClient, queuedMessageRequest, signal],
   );
 
   /**
@@ -1046,13 +1126,30 @@ export const useChat = ({
         checkPromptVariables(promptVariablesConfig);
       }
 
-      const query = !!data?.query ? getIntroduction(data.query) : undefined;
+      const queryText = data?.query;
+      // 只上传附件时没有正文：显式发送空串，后端按"文本或附件至少一个"校验。
+      const query = queryText ? getIntroduction(queryText) : "";
+      const referenceConversations = readConversationReferences(
+        data?.referenceConversations,
+      );
+      const selectedSkills = readSelectedSkills(data?.selectedSkills);
+      const selectedSkillInputs = toSelectedSkillInputs(selectedSkills);
+      const submittedElementAnnotations = data?.elementAnnotations ?? [];
+      const optimisticPreview = data?.preview;
 
       const existingCid = options.conversationId ?? conversationIdRef.current;
-      const {conversationId: _requestedConversationId, ...rawFields} = data ?? {};
-      const isSteerRequest = (rawFields as { placement?: unknown }).placement === "STEER";
-      const isGoalMode = rawFields.goalMode === true;
-      const isPlanMode = rawFields.planMode === true;
+      const {
+        conversationId: _requestedConversationId,
+        selectedSkills: _localSelectedSkills,
+        preview: _localPreview,
+        derivedPlanMode,
+        clientTools: explicitClientTools,
+        clientContext: explicitClientContext,
+        ...restFields
+      } = data ?? {};
+      const isSteerRequest = (restFields as { placement?: unknown }).placement === "STEER";
+      const isGoalMode = restFields.goalMode === true;
+      const isPlanMode = derivedPlanMode ?? restFields.planMode === true;
       const resolvedClientInteraction =
         !isSteerRequest && !isGoalMode
           ? resolveClientInteractionRef.current?.({
@@ -1063,11 +1160,6 @@ export const useChat = ({
       const resolvedTools = resolvedClientInteraction?.clientTools?.filter(
         (tool) => (!isPlanMode ? true : tool.readOnly === true),
       );
-      const {
-        clientTools: explicitClientTools,
-        clientContext: explicitClientContext,
-        ...restFields
-      } = rawFields;
       const filteredExplicitTools =
         !isSteerRequest && !isGoalMode
           ? explicitClientTools?.filter((tool) => (!isPlanMode ? true : tool.readOnly === true))
@@ -1084,7 +1176,8 @@ export const useChat = ({
         ...restFields,
         ...(effectiveClientTools?.length ? { clientTools: effectiveClientTools } : {}),
         ...(effectiveClientContext ? { clientContext: effectiveClientContext } : {}),
-        query: query ?? "",
+        ...(selectedSkillInputs.length ? { selectedSkills: selectedSkillInputs } : {}),
+        query,
       };
       const submission = existingCid
         ? await httpClient.chat.continueChat(existingCid, input, {signal})
@@ -1129,6 +1222,10 @@ export const useChat = ({
           conversationId,
           messageId,
           query,
+          referenceConversations,
+          elementAnnotations: submittedElementAnnotations,
+          selectedSkills,
+          preview: optimisticPreview,
           onConversationStart: (cid, mid) =>
             notifyConversationStartOnce(cid, mid, onConversationStart),
           onConversationComplete: async (...args) => {
@@ -1163,6 +1260,40 @@ export const useChat = ({
       } else {
         const action = resolveMessageDispatchAction(messageStatus);
         const submittedAttachmentCount = data?.files?.length ?? 0;
+        const hasUserPayload =
+          Boolean(optimisticPreview) ||
+          Boolean(query) ||
+          referenceConversations.length > 0 ||
+          submittedElementAnnotations.length > 0 ||
+          selectedSkills.length > 0;
+        const optimisticUser: UserChatMessage | undefined = optimisticPreview
+          ? {
+              ...optimisticPreview,
+              ...(query && !optimisticPreview.text ? { text: query } : {}),
+              ...(referenceConversations.length &&
+              !optimisticPreview.referenceConversations?.length
+                ? { referenceConversations }
+                : {}),
+              ...(submittedElementAnnotations.length &&
+              !optimisticPreview.elementAnnotations?.length
+                ? { elementAnnotations: [...submittedElementAnnotations] }
+                : {}),
+              ...(selectedSkills.length && !optimisticPreview.selectedSkills?.length
+                ? { selectedSkills }
+                : {}),
+            }
+          : hasUserPayload
+            ? {
+                text: query || null,
+                ...(referenceConversations.length
+                  ? { referenceConversations }
+                  : {}),
+                ...(submittedElementAnnotations.length
+                  ? { elementAnnotations: [...submittedElementAnnotations] }
+                  : {}),
+                ...(selectedSkills.length ? { selectedSkills } : {}),
+              }
+            : undefined;
         if (!existingItem) {
           updateChatList([
             ...chatListRef.current,
@@ -1170,7 +1301,9 @@ export const useChat = ({
               id: messageId,
               loading: false,
               loaded: action !== "LOAD_EVENTS",
-              user: query ? { text: query } : undefined,
+              createdTime: new Date().toISOString(),
+              terminalTime: null,
+              user: optimisticUser,
               submittedAttachmentCount:
                 submittedAttachmentCount > 0
                   ? submittedAttachmentCount
@@ -1230,6 +1363,7 @@ export const useChat = ({
       batchLoadEvents,
       chatListRef,
       notifyConversationStartOnce,
+      signal,
       updateChatList,
     ],
   );
@@ -1397,6 +1531,44 @@ export const useChat = ({
     [chatListRef, flushPendingMessageLoads],
   );
 
+  /**
+   * 强制重新拉取指定非流式消息的事件列表，用于断线计划续接落盘后即时同步原消息审批决策事件。
+   */
+  const reloadMessageEvents = useCallback(
+    async (messageId: string): Promise<void> => {
+      const cid = conversationIdRef.current;
+      if (!cid) return;
+      const generation = conversationGenerationRef.current;
+      const existing = chatListRef.current.find(
+        (item) => item.id === messageId,
+      );
+      if (!existing || messageLoadCoordinatorRef.current.isStreaming(messageId)) {
+        return;
+      }
+      try {
+        const { records } = await getChatEventsBatch(cid, [messageId]);
+        if (generation !== conversationGenerationRef.current) return;
+        const matched = records.find((record) => record.messageId === messageId);
+        if (!matched) return;
+        applyHistoryPatches(
+          [
+            {
+              ...pickMessageStatistics(existing),
+              messageId,
+              user: existing.user,
+              assistant: matched.events,
+              status: existing.status ?? ConversationMessageStatus.COMPLETED,
+            },
+          ],
+          generation,
+        );
+      } catch (error) {
+        console.error(`重新加载消息事件失败 (${messageId}):`, error);
+      }
+    },
+    [applyHistoryPatches, chatListRef, getChatEventsBatch],
+  );
+
   return {
     adoptConversation,
     messageSyncAnchor: asyncTaskSyncAnchor,
@@ -1414,6 +1586,7 @@ export const useChat = ({
     cancelQueuedMessage,
     loadOlderMessages,
     loadMessageEvents,
+    reloadMessageEvents,
     isLoadingOlder,
     hasOlderMessages,
     streamStatus,

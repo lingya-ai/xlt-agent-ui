@@ -37,13 +37,19 @@ import {
   type ConversationReference,
 } from "./conversation-reference";
 import {
+  readSelectedSkills,
+  type SelectedSkillReference,
+} from "./selected-skill";
+import {
   type AiChatEvent,
   AiChatEventTypeEnum,
+  type ElementAnnotation,
 } from "./schema";
 import type {
   ChatItem,
   ChatStreamRecoveryState,
   SendCallback,
+  UserChatMessage,
 } from "./types";
 import { useConsumeEvent } from "./use-consume-event";
 import { useChatStreamHealth } from "./use-chat-stream-health";
@@ -69,8 +75,17 @@ export type RunStreamParams = {
   /** 消息 ID */
   messageId: string;
   /** 请求体（除 query 外），由 use-chat 传入 */
+  requestData?: Record<string, unknown>;
   /** 用户输入，用于占位消息的 user.text */
   query?: string;
+  /** 本条消息显式引用的历史会话，用于流式首帧前的乐观气泡展示。 */
+  referenceConversations?: readonly ConversationReference[];
+  /** 本轮附带的页面元素批注，用于流式首帧前的乐观气泡展示。 */
+  elementAnnotations?: readonly ElementAnnotation[];
+  /** 本条消息主动指定的单轮技能，用于乐观占位渲染气泡标签（不进入 SSE 请求体）。 */
+  selectedSkills?: readonly SelectedSkillReference[];
+  /** 本地乐观展示的完整用户消息快照（不进入 SSE 请求体）。 */
+  preview?: UserChatMessage;
   onConversationStart?: SendCallback["onConversationStart"];
   onConsumeEvent?: SendCallback["onConsumeEvent"];
   onConversationComplete?: SendCallback["onConversationComplete"];
@@ -121,6 +136,8 @@ export type UseChatSseStreamReturn = {
   abortControllerRef: RefObject<AbortController | null>;
   /** 作废当前作用域的统计补全请求，供历史初始化切换代次。 */
   resetSettledMessageMetadata: () => void;
+  /** 中断指定消息的本地 SSE 连接与重试任务（不影响同会话其它活跃流），不会中断后端 Agent。 */
+  abortStream: (messageId: string) => void;
   /** 中断当前 Hook 持有的全部本地 SSE 连接和重试任务，不会中断后端 Agent。 */
   abortAllStreams: () => void;
   /** 立即提交所有 SSE 流尚未渲染的 Message/Think 增量 */
@@ -164,11 +181,48 @@ type StartStreamSessionResult = {
 function createPlaceholderMessage(
   query?: string,
   referenceConversations: readonly ConversationReference[] = [],
+  selectedSkills: readonly SelectedSkillReference[] = [],
+  elementAnnotations: readonly ElementAnnotation[] = [],
+  preview?: UserChatMessage,
 ): {
   placeholderId: string;
   chatItem: ChatItem;
 } {
   const placeholderId = `m-${Date.now()}`;
+  const hasUserPreview =
+    Boolean(preview) ||
+    Boolean(query) ||
+    referenceConversations.length > 0 ||
+    selectedSkills.length > 0 ||
+    elementAnnotations.length > 0;
+  const user: UserChatMessage | undefined = preview
+    ? {
+        ...preview,
+        ...(query && !preview.text ? { text: query } : {}),
+        ...(referenceConversations.length && !preview.referenceConversations?.length
+          ? { referenceConversations: [...referenceConversations] }
+          : {}),
+        ...(selectedSkills.length && !preview.selectedSkills?.length
+          ? { selectedSkills: [...selectedSkills] }
+          : {}),
+        ...(elementAnnotations.length && !preview.elementAnnotations?.length
+          ? { elementAnnotations: [...elementAnnotations] }
+          : {}),
+      }
+    : hasUserPreview
+      ? {
+          text: query ?? null,
+          ...(referenceConversations.length
+            ? { referenceConversations: [...referenceConversations] }
+            : {}),
+          ...(selectedSkills.length
+            ? { selectedSkills: [...selectedSkills] }
+            : {}),
+          ...(elementAnnotations.length
+            ? { elementAnnotations: [...elementAnnotations] }
+            : {}),
+        }
+      : undefined;
   const chatItem: ChatItem = {
     id: placeholderId,
     loading: true,
@@ -176,14 +230,7 @@ function createPlaceholderMessage(
     startedAt: Date.now(),
     createdTime: new Date().toISOString(),
     terminalTime: null,
-    user: query
-      ? {
-          text: query,
-          ...(referenceConversations.length
-            ? { referenceConversations: [...referenceConversations] }
-            : {}),
-        }
-      : undefined,
+    user,
     assistant: [],
     status: ConversationMessageStatus.PENDING,
     renderVersion: 0,
@@ -836,6 +883,14 @@ export function useChatMessages({
     }
   }, [streamTransport]);
 
+  /** 中断指定消息的本地流连接与重试任务，供停止请求收敛到终态时释放流所有权。 */
+  const abortStream = useCallback((messageId: string) => {
+    const session = activeSessionsRef.current.get(messageId);
+    if (session) {
+      session.cancel();
+    }
+  }, []);
+
   /** 中断全部本地流连接和等待中的重试；后端执行仅由显式 interrupt API 控制。 */
   const abortAllStreams = useCallback(() => {
     resetSettledMessageMetadata();
@@ -866,7 +921,12 @@ export function useChatMessages({
       const {
         conversationId,
         messageId,
+        requestData,
         query,
+        referenceConversations,
+        selectedSkills,
+        elementAnnotations,
+        preview,
         onConversationStart,
         onConsumeEvent,
         onConversationComplete,
@@ -878,7 +938,10 @@ export function useChatMessages({
 
       const { placeholderId, chatItem } = createPlaceholderMessage(
         query,
-        [],
+        referenceConversations ?? readConversationReferences(requestData?.referenceConversations),
+        readSelectedSkills(selectedSkills),
+        elementAnnotations ?? [],
+        preview,
       );
       const existingIndex = chatListRef.current.findIndex(
         (item) => item.id === messageId,
@@ -989,6 +1052,7 @@ export function useChatMessages({
     runStream,
     resubscribeStream,
     abortControllerRef,
+    abortStream,
     abortAllStreams,
     resetSettledMessageMetadata,
     flushPendingUpdates,

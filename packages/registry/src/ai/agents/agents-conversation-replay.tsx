@@ -1,6 +1,11 @@
 "use client";
 
-import React, { forwardRef, useEffect, useImperativeHandle } from "react";
+import React, {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+} from "react";
 import { CircleAlert, MessageSquare } from "lucide-react";
 import { useAgentMessages } from "../../i18n/runtime";
 
@@ -36,6 +41,7 @@ import {
   WorkspaceControllerProvider,
   useWorkspaceController,
 } from "./workspace-controller";
+import { resolvePlanSnapshotStateFromChatList } from "./use-pending-plan-approval";
 
 export type AgentsConversationReplayProps = {
   conversationId: string;
@@ -149,11 +155,22 @@ export const AgentsConversationReplay = forwardRef<
               total: loadProgress.totalMessages,
             });
 
+    const resolveReplayPlanSnapshotState = useCallback(
+      (messageId: string, previewFileId: number) =>
+        resolvePlanSnapshotStateFromChatList(
+          replay.visibleChatList,
+          messageId,
+          previewFileId,
+        ),
+      [replay.visibleChatList],
+    );
+
     return (
       <AiChatConfigContextProvider value={replayConfigContextValue}>
         <AiChatContextEventProvider value={eventValue}>
           <WorkspaceControllerProvider
             enabled={replay.status === "completed"}
+            resolvePlanSnapshotState={resolveReplayPlanSnapshotState}
             workspaceStateIdentity={workspaceStateIdentity}
             workspaceStateKey={workspaceStateKey}
             workspaceStateMode={workspaceStateMode}

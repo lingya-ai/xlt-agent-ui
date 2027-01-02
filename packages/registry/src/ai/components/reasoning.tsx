@@ -13,9 +13,20 @@ import type { ComponentProps, ReactNode } from "react";
 import { createContext, memo, useContext, useEffect, useState } from "react";
 import { Streamdown } from "streamdown";
 import { Shimmer } from "./shimmer";
-import { detectRichMarkdown, useStreamdownPlugins } from "./streamdown-plugins";
+import { DEFAULT_MESSAGE_REHYPE_PLUGINS } from "./message";
+import {
+  detectRichMarkdown,
+  type RichMarkdownFeatures,
+  useStreamdownPlugins,
+} from "./streamdown-plugins";
 import { useMermaidOptions } from "./mermaid-options";
 import { linkSafetyConfig } from "./link-safety";
+
+const INACTIVE_REASONING_FEATURES: RichMarkdownFeatures = {
+  code: false,
+  math: false,
+  mermaid: false,
+};
 
 interface ReasoningContextValue {
   isStreaming: boolean;
@@ -175,9 +186,13 @@ export type ReasoningContentProps = ComponentProps<
 
 export const ReasoningContent = memo(
   ({ className, children, ...props }: ReasoningContentProps) => {
-    const features = detectRichMarkdown(children);
+    const { isOpen, isStreaming } = useReasoning();
+    // 折叠收起态跳过万字思考文本的全文正则扫描与 Streamdown 实例化，点开后再按需解析。
+    const features = isOpen
+      ? detectRichMarkdown(children)
+      : INACTIVE_REASONING_FEATURES;
     const plugins = useStreamdownPlugins(features);
-    const {theme: mermaidTheme, options: mermaidOptions} = useMermaidOptions();
+    const { theme: mermaidTheme, options: mermaidOptions } = useMermaidOptions();
     const remountKey = features.mermaid ? `md-${mermaidTheme}` : undefined;
 
     return (
@@ -189,15 +204,19 @@ export const ReasoningContent = memo(
         )}
         {...props}
       >
-        <Streamdown
-          key={remountKey}
-          className="sd-compact sd-process"
-          plugins={plugins}
-          mermaid={mermaidOptions}
-          linkSafety={linkSafetyConfig}
-        >
-          {children}
-        </Streamdown>
+        {isOpen ? (
+          <Streamdown
+            key={remountKey}
+            mode={isStreaming ? "streaming" : "static"}
+            className="sd-compact sd-process"
+            plugins={plugins}
+            mermaid={mermaidOptions}
+            linkSafety={linkSafetyConfig}
+            rehypePlugins={DEFAULT_MESSAGE_REHYPE_PLUGINS}
+          >
+            {children}
+          </Streamdown>
+        ) : null}
       </CollapsibleContent>
     );
   },

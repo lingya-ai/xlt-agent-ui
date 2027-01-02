@@ -855,4 +855,613 @@ describe("动态高度消息虚拟列表", () => {
       vi.useRealTimers()
     }
   })
+
+  it("最后消息锚点出现时跳过挂尾排队项并将消息顶部置顶，首屏撑开跑道、超出一屏跑道归零且停滚", () => {
+    vi.stubGlobal("ResizeObserver", MockResizeObserver)
+    MockResizeObserver.instances = []
+
+    const items = createMessages(6)
+    virtualizerState.items = [
+      {key: "message-4", index: 4, start: 800, end: 1300, size: 500, lane: 0},
+      {key: "message-5", index: 5, start: 1332, end: 1412, size: 80, lane: 0},
+    ]
+
+    const renderItem = (item: ChatItem) =>
+      createElement(
+        "div",
+        null,
+        createElement("div", {className: "user-bubble"}, `提问-${item.id}`),
+        createElement(
+          "div",
+          {"data-chat-reply-anchor": "reply-final"},
+          `最终回复-${item.id}`,
+        ),
+      )
+
+    const view = render(
+      createElement(VirtualizedMessageList, {
+        items,
+        isExecuting: true,
+        showMessageNavigator: false,
+        tailReplyAnchor: null,
+        renderItem,
+      }),
+    )
+
+    const viewport = setViewportMetrics(view.container, {
+      scrollHeight: 1428,
+      clientHeight: 600,
+      scrollTop: 800,
+    })
+    const messageList = view.container.querySelector(
+      "[data-chat-message-list]",
+    ) as HTMLElement
+    const runway = view.container.querySelector(
+      "[data-chat-scroll-runway]",
+    ) as HTMLElement
+    const rowEl = view.container.querySelector(
+      '[data-message-id="message-4"]',
+    ) as HTMLElement
+    const anchorEl = view.container.querySelector(
+      '[data-message-id="message-4"] [data-chat-reply-anchor="reply-final"]',
+    ) as HTMLElement
+
+    // 模拟 DOM 几何：viewport 顶=0 高=600；
+    // message-4 行首（本轮用户消息顶边）位于文档 Y=1080，内部助手最终回复顶边位于文档 Y=1200（用户气泡+摘要高 120px）；
+    // 当前 list 底边位于文档 Y=1412（含挂尾 message-5 排队项），
+    // 故锚定本轮行首 1080 时需跑道 1080 + 600 - 1412 = 268px，确保用户消息完整留在视口顶部不被顶出！
+    const rowTopInDoc = 1080
+    const anchorTopInDoc = 1200
+    let listBottomInDoc = 1412
+    vi.spyOn(viewport, "getBoundingClientRect").mockImplementation(
+      () =>
+        ({
+          top: 0,
+          bottom: viewport.clientHeight,
+          height: viewport.clientHeight,
+          left: 0,
+          right: 800,
+          width: 800,
+        }) as DOMRect,
+    )
+    vi.spyOn(rowEl, "getBoundingClientRect").mockImplementation(
+      () =>
+        ({
+          top: rowTopInDoc - viewport.scrollTop,
+          bottom: anchorTopInDoc - viewport.scrollTop + 48,
+          height: anchorTopInDoc - rowTopInDoc + 48,
+          left: 0,
+          right: 800,
+          width: 800,
+        }) as DOMRect,
+    )
+    vi.spyOn(anchorEl, "getBoundingClientRect").mockImplementation(
+      () =>
+        ({
+          top: anchorTopInDoc - viewport.scrollTop,
+          bottom: anchorTopInDoc - viewport.scrollTop + 48,
+          height: 48,
+          left: 0,
+          right: 800,
+          width: 800,
+        }) as DOMRect,
+    )
+    vi.spyOn(messageList, "getBoundingClientRect").mockImplementation(
+      () =>
+        ({
+          top: -viewport.scrollTop,
+          bottom: listBottomInDoc - viewport.scrollTop,
+          height: listBottomInDoc,
+          left: 0,
+          right: 800,
+          width: 800,
+        }) as DOMRect,
+    )
+
+    // 同步模拟 scrollHeight 随跑道增长
+    Object.defineProperty(viewport, "scrollHeight", {
+      get: () => listBottomInDoc + (Number.parseFloat(runway.style.height) || 0),
+      configurable: true,
+    })
+
+    virtualizerState.scrollToOffset.mockClear()
+    const anchor = {
+      messageId: "message-4",
+      segmentKey: "reply-final",
+      anchorKey: "message-4:reply-final",
+      isTextReply: true,
+    }
+    view.rerender(
+      createElement(VirtualizedMessageList, {
+        items,
+        isExecuting: false,
+        showMessageNavigator: false,
+        tailReplyAnchor: anchor,
+        renderItem,
+      }),
+    )
+
+    // 跑道撑开至 268px，且视口精准滚动到本轮用户消息顶边 1080（既不把用户消息顶出视口至 1200，也不误滚到挂尾排队项 1332）
+    expect(runway.style.height).toBe("268px")
+    expect(virtualizerState.scrollToOffset).toHaveBeenLastCalledWith(1080, {
+      align: "start",
+    })
+    // 验证此时用户消息顶边 (0) 与助手回复顶边 (+120) 同时完整处于视口 [0, 600] 内
+    viewport.scrollTop = 1080
+    expect(rowEl.getBoundingClientRect().top).toBe(0)
+    expect(anchorEl.getBoundingClientRect().top).toBe(120)
+
+    // 消息超出可视区域（listBottomInDoc 增至 2300 > 1080 + 600）：跑道归零，视口停在 1080 不再滚动，用户消息绝不被顶出
+    listBottomInDoc = 2300
+    virtualizerState.scrollToOffset.mockClear()
+    const observer = MockResizeObserver.instances[0]
+    act(() => observer?.emit([{target: messageList, height: 2300}]))
+    expect(runway.style.height).toBe("0px")
+    expect(virtualizerState.scrollToOffset).not.toHaveBeenCalled()
+    expect(rowEl.getBoundingClientRect().top).toBe(0)
+  })
+
+  it("短消息置顶后上滚进入 free 跑道不塌陷；输入框增高压缩视口时同步缩减跑道", () => {
+    vi.stubGlobal("ResizeObserver", MockResizeObserver)
+    MockResizeObserver.instances = []
+
+    const items = createMessages(4)
+    virtualizerState.items = [
+      {key: "message-3", index: 3, start: 900, end: 1120, size: 220, lane: 0},
+    ]
+    const renderItem = (item: ChatItem) =>
+      createElement(
+        "div",
+        {"data-chat-reply-anchor": "reply-short"},
+        `短回复-${item.id}`,
+      )
+
+    const view = render(
+      createElement(VirtualizedMessageList, {
+        items,
+        showMessageNavigator: false,
+        tailReplyAnchor: null,
+        renderItem,
+      }),
+    )
+
+    const viewport = setViewportMetrics(view.container, {
+      scrollHeight: 1120,
+      clientHeight: 600,
+      scrollTop: 520,
+    })
+    const messageList = view.container.querySelector(
+      "[data-chat-message-list]",
+    ) as HTMLElement
+    const runway = view.container.querySelector(
+      "[data-chat-scroll-runway]",
+    ) as HTMLElement
+    const rowEl = view.container.querySelector(
+      '[data-message-id="message-3"]',
+    ) as HTMLElement
+    const anchorEl = view.container.querySelector(
+      '[data-message-id="message-3"] [data-chat-reply-anchor="reply-short"]',
+    ) as HTMLElement
+
+    let currentClientHeight = 600
+    Object.defineProperty(viewport, "clientHeight", {
+      get: () => currentClientHeight,
+      configurable: true,
+    })
+    Object.defineProperty(viewport, "scrollHeight", {
+      get: () => 1120 + (Number.parseFloat(runway.style.height) || 0),
+      configurable: true,
+    })
+    vi.spyOn(viewport, "getBoundingClientRect").mockImplementation(
+      () =>
+        ({
+          top: 0,
+          bottom: currentClientHeight,
+          height: currentClientHeight,
+          left: 0,
+          right: 800,
+          width: 800,
+        }) as DOMRect,
+    )
+    vi.spyOn(rowEl, "getBoundingClientRect").mockImplementation(
+      () =>
+        ({
+          top: 900 - viewport.scrollTop,
+          bottom: 1080 - viewport.scrollTop,
+          height: 180,
+          left: 0,
+          right: 800,
+          width: 800,
+        }) as DOMRect,
+    )
+    vi.spyOn(anchorEl, "getBoundingClientRect").mockImplementation(
+      () =>
+        ({
+          top: 1000 - viewport.scrollTop,
+          bottom: 1080 - viewport.scrollTop,
+          height: 80,
+          left: 0,
+          right: 800,
+          width: 800,
+        }) as DOMRect,
+    )
+    vi.spyOn(messageList, "getBoundingClientRect").mockImplementation(
+      () =>
+        ({
+          top: -viewport.scrollTop,
+          bottom: 1120 - viewport.scrollTop,
+          height: 1120,
+          left: 0,
+          right: 800,
+          width: 800,
+        }) as DOMRect,
+    )
+
+    view.rerender(
+      createElement(VirtualizedMessageList, {
+        items,
+        showMessageNavigator: false,
+        tailReplyAnchor: {
+          messageId: "message-3",
+          segmentKey: "reply-short",
+          anchorKey: "message-3:reply-short",
+          isTextReply: true,
+        },
+        renderItem,
+      }),
+    )
+
+    // 锚定本轮用户消息顶边 900：900 + 600 - 1120 = 380px（用户气泡 900..1000 与短回复 1000..1080 同时完整可见）
+    expect(runway.style.height).toBe("380px")
+    expect(virtualizerState.scrollToOffset).toHaveBeenLastCalledWith(900, {
+      align: "start",
+    })
+    viewport.scrollTop = 900
+
+    // 用户向上滚动进入 free：跑道保持 380px 不塌陷夹断 scrollTop
+    act(() => {
+      viewport.dispatchEvent(
+        new WheelEvent("wheel", {deltaY: -50, bubbles: true}),
+      )
+    })
+    expect(runway.style.height).toBe("380px")
+
+    // 输入框多行打字将视口高度从 600 压至 480：跑道同步缩减为 900 + 480 - 1120 = 260px
+    currentClientHeight = 480
+    const observer = MockResizeObserver.instances[0]
+    act(() => observer?.emit([{target: viewport, height: 480}]))
+    expect(runway.style.height).toBe("260px")
+  })
+
+  it("远距离深翻历史时免打扰并点亮未读圆点，点击未读按钮跨窗口直达最后消息顶部，切会话清零状态", async () => {
+    vi.useFakeTimers()
+    try {
+      const items = createMessages(30)
+      // 模拟用户已深翻到顶部历史区，目标 message-29 不在虚拟窗口内
+      setVirtualWindow(2, 5)
+      const onScrollToBottomClick = vi.fn()
+      const props = {
+        items,
+        isExecuting: true,
+        showMessageNavigator: false,
+        sessionGeneration: 0,
+        tailReplyAnchor: null as {
+          messageId: string
+          segmentKey: string
+          anchorKey: string
+          isTextReply: boolean
+        } | null,
+        onScrollToBottomClick,
+        renderItem: (item: ChatItem) => createElement("span", null, item.id),
+      }
+      const view = render(createElement(VirtualizedMessageList, props))
+
+      // 距底 5000px（远超 1.5 屏 900px），先用滚轮切入 free 态
+      const viewport = setViewportMetrics(view.container, {
+        scrollHeight: 6000,
+        clientHeight: 600,
+        scrollTop: 400,
+      })
+      act(() => {
+        viewport.dispatchEvent(
+          new WheelEvent("wheel", {deltaY: -120, bubbles: true}),
+        )
+      })
+      syncScrollState()
+      act(() => {
+        vi.advanceTimersByTime(700)
+      })
+      expect(screen.getByRole("button", {name: "回到底部"})).toBeTruthy()
+
+      virtualizerState.scrollToOffset.mockClear()
+      virtualizerState.scrollToIndex.mockClear()
+
+      // 对话完成出现最后消息锚点：远距离免打扰 -> 不改写 scrollTop、点亮未读圆点
+      const tailAnchor = {
+        messageId: "message-29",
+        segmentKey: "reply-29",
+        anchorKey: "message-29:reply-29",
+        isTextReply: true,
+      }
+      view.rerender(
+        createElement(VirtualizedMessageList, {
+          ...props,
+          isExecuting: false,
+          tailReplyAnchor: tailAnchor,
+        }),
+      )
+      expect(virtualizerState.scrollToOffset).not.toHaveBeenCalled()
+      expect(virtualizerState.scrollToIndex).not.toHaveBeenCalled()
+      expect(
+        view.container.querySelector("[data-unread-final-reply-dot]"),
+      ).toBeTruthy()
+
+      // 点击带未读圆点的按钮：清除圆点并跨虚拟窗口通过 scrollToIndex(29) 挂载目标行，不误触发回底快进回调
+      fireEvent.click(screen.getByRole("button", {name: "回到底部"}))
+      expect(
+        view.container.querySelector("[data-unread-final-reply-dot]"),
+      ).toBeNull()
+      expect(onScrollToBottomClick).not.toHaveBeenCalled()
+      expect(virtualizerState.scrollToIndex).toHaveBeenCalledWith(29, {
+        align: "start",
+        behavior: "auto",
+      })
+
+      // 再次点击普通回底按钮：触发快进回调并直达最底端
+      fireEvent.click(screen.getByRole("button", {name: "回到底部"}))
+      expect(onScrollToBottomClick).toHaveBeenCalledTimes(1)
+      expect(virtualizerState.scrollToOffset).toHaveBeenLastCalledWith(5400, {
+        align: "start",
+      })
+
+      // 切换会话（sessionGeneration 递增）：跑道归零且未读态清空
+      const runway = view.container.querySelector(
+        "[data-chat-scroll-runway]",
+      ) as HTMLElement
+      runway.style.height = "300px"
+      view.rerender(
+        createElement(VirtualizedMessageList, {
+          ...props,
+          isExecuting: false,
+          sessionGeneration: 1,
+          tailReplyAnchor: null,
+        }),
+      )
+      expect(runway.style.height).toBe("0px")
+      expect(
+        view.container.querySelector("[data-unread-final-reply-dot]"),
+      ).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("点击消息内普通按钮不误触 free，点击原生滚动条槽位与折叠交互礼让写权", () => {
+    const items = createMessages(5)
+    virtualizerState.items = [
+      {key: "message-4", index: 4, start: 800, end: 1400, size: 600, lane: 0},
+    ]
+    const renderItem = (item: ChatItem) =>
+      createElement(
+        "div",
+        null,
+        createElement("button", {type: "button"}, `批准-${item.id}`),
+        createElement(
+          "div",
+          {"data-chat-reply-anchor": "reply-4"},
+          `正文-${item.id}`,
+        ),
+      )
+
+    const view = render(
+      createElement(VirtualizedMessageList, {
+        items,
+        showMessageNavigator: false,
+        userDisclosureEpoch: 0,
+        tailReplyAnchor: null,
+        renderItem,
+      }),
+    )
+
+    const viewport = setViewportMetrics(view.container, {
+      scrollHeight: 1600,
+      clientHeight: 600,
+      scrollTop: 500,
+    })
+    Object.defineProperty(viewport, "clientWidth", {
+      value: 780,
+      configurable: true,
+    })
+
+    // 1. 点击消息内部按钮：冒泡到 viewport 的 pointerdown target 是 button，不得切入 free
+    const innerButton = screen.getByRole("button", {name: "批准-message-4"})
+    act(() => {
+      innerButton.dispatchEvent(new Event("pointerdown", {bubbles: true}))
+    })
+    virtualizerState.scrollToOffset.mockClear()
+    // 随后最后消息出现（即便距底很远），因为仍保持非 free 跟随态，仍会自动置顶
+    view.rerender(
+      createElement(VirtualizedMessageList, {
+        items,
+        showMessageNavigator: false,
+        userDisclosureEpoch: 0,
+        tailReplyAnchor: {
+          messageId: "message-4",
+          segmentKey: "reply-4",
+          anchorKey: "message-4:reply-4",
+          isTextReply: true,
+        },
+        renderItem,
+      }),
+    )
+    expect(virtualizerState.scrollToOffset).toHaveBeenLastCalledWith(800, {
+      align: "start",
+    })
+
+    // 2. 处于 reply-start 时用户点击展开折叠组（userDisclosureEpoch 递增）：礼让切入 free，
+    // 后续外部滚动事件不再强拉回 800
+    view.rerender(
+      createElement(VirtualizedMessageList, {
+        items,
+        showMessageNavigator: false,
+        userDisclosureEpoch: 1,
+        tailReplyAnchor: {
+          messageId: "message-4",
+          segmentKey: "reply-4",
+          anchorKey: "message-4:reply-4",
+          isTextReply: true,
+        },
+        renderItem,
+      }),
+    )
+    viewport.scrollTop = 620
+    virtualizerState.scrollToOffset.mockClear()
+    fireEvent.scroll(viewport)
+    expect(virtualizerState.scrollToOffset).not.toHaveBeenCalled()
+
+    // 3. 重新回到底部后，点击滚动条槽位（target === viewport 且 offsetX >= clientWidth）正确进入 free
+    fireEvent.click(viewport)
+    const scrollbarDown = new Event("pointerdown", {bubbles: true})
+    Object.defineProperty(scrollbarDown, "offsetX", {value: 790})
+    Object.defineProperty(scrollbarDown, "offsetY", {value: 100})
+    act(() => {
+      viewport.dispatchEvent(scrollbarDown)
+    })
+    viewport.scrollTop = 450
+    virtualizerState.scrollToOffset.mockClear()
+    fireEvent.scroll(viewport)
+    expect(virtualizerState.scrollToOffset).not.toHaveBeenCalled()
+  })
+
+  it("中间富结果超一屏时自动定位仍严守用户消息顶边不顶出视口，并点亮未读圆点支持用户显式点击直达回复", async () => {
+    vi.useFakeTimers()
+    try {
+      const items = createMessages(3)
+      virtualizerState.items = [
+        {key: "message-2", index: 2, start: 600, end: 2100, size: 1500, lane: 0},
+      ]
+      const renderItem = (item: ChatItem) =>
+        createElement(
+          "div",
+          null,
+          createElement("div", {"data-testid": `user-${item.id}`}, `提问-${item.id}`),
+          createElement(
+            "div",
+            {"data-chat-reply-anchor": "reply-2"},
+            `回复-${item.id}`,
+          ),
+        )
+
+      const view = render(
+        createElement(VirtualizedMessageList, {
+          items,
+          isExecuting: true,
+          showMessageNavigator: false,
+          tailReplyAnchor: null,
+          renderItem,
+        }),
+      )
+
+      const viewport = setViewportMetrics(view.container, {
+        scrollHeight: 2100,
+        clientHeight: 600,
+        scrollTop: 600,
+      })
+      const messageList = view.container.querySelector(
+        "[data-chat-message-list]",
+      ) as HTMLElement
+      const rowEl = view.container.querySelector(
+        '[data-message-id="message-2"]',
+      ) as HTMLElement
+      const anchorEl = view.container.querySelector(
+        '[data-message-id="message-2"] [data-chat-reply-anchor="reply-2"]',
+      ) as HTMLElement
+
+      // 用户消息顶边在 Y=600，但中间有超一屏图表使最终回复顶边落在 Y=1350（差值 750 >= 视口 600）
+      vi.spyOn(viewport, "getBoundingClientRect").mockImplementation(
+        () =>
+          ({
+            top: 0,
+            bottom: 600,
+            height: 600,
+            left: 0,
+            right: 800,
+            width: 800,
+          }) as DOMRect,
+      )
+      vi.spyOn(rowEl, "getBoundingClientRect").mockImplementation(
+        () =>
+          ({
+            top: 600 - viewport.scrollTop,
+            bottom: 2100 - viewport.scrollTop,
+            height: 1500,
+            left: 0,
+            right: 800,
+            width: 800,
+          }) as DOMRect,
+      )
+      vi.spyOn(anchorEl, "getBoundingClientRect").mockImplementation(
+        () =>
+          ({
+            top: 1350 - viewport.scrollTop,
+            bottom: 2100 - viewport.scrollTop,
+            height: 750,
+            left: 0,
+            right: 800,
+            width: 800,
+          }) as DOMRect,
+      )
+      vi.spyOn(messageList, "getBoundingClientRect").mockImplementation(
+        () =>
+          ({
+            top: -viewport.scrollTop,
+            bottom: 2100 - viewport.scrollTop,
+            height: 2100,
+            left: 0,
+            right: 800,
+            width: 800,
+          }) as DOMRect,
+      )
+
+      syncScrollState()
+      act(() => {
+        vi.advanceTimersByTime(400)
+      })
+      virtualizerState.scrollToOffset.mockClear()
+
+      const anchor = {
+        messageId: "message-2",
+        segmentKey: "reply-2",
+        anchorKey: "message-2:reply-2",
+        isTextReply: true,
+      }
+      view.rerender(
+        createElement(VirtualizedMessageList, {
+          items,
+          isExecuting: false,
+          showMessageNavigator: false,
+          tailReplyAnchor: anchor,
+          renderItem,
+        }),
+      )
+
+      // 1. 自动完成时绝不越过 Y=600 把用户消息顶出视口，并点亮未读圆点提示下方有回复
+      expect(virtualizerState.scrollToOffset).not.toHaveBeenCalled()
+      expect(rowEl.getBoundingClientRect().top).toBe(0)
+      expect(
+        view.container.querySelector("[data-unread-final-reply-dot]"),
+      ).toBeTruthy()
+
+      // 2. 用户主动点击带未读圆点的回底按钮：清除圆点并直达回复顶边 Y=1350
+      fireEvent.click(screen.getByRole("button", {name: "回到底部"}))
+      expect(
+        view.container.querySelector("[data-unread-final-reply-dot]"),
+      ).toBeNull()
+      expect(virtualizerState.scrollToOffset).toHaveBeenLastCalledWith(1350, {
+        align: "start",
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

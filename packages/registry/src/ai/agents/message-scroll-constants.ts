@@ -117,3 +117,17 @@ export const LIST_REVEAL_MIN_FRAMES = 8;
 
 /** 写入估算初值前的最大等待帧数，避免空列表时无限轮询。 */
 export const SETTLE_MAX_FRAMES = 300;
+
+/**
+ * 远距离免打扰的视口高度倍数阈值。
+ *
+ * 当用户处于 `free` 自由浏览态、最新目标回合完全在视口外，且距底超过该视口倍数时，
+ * 对话完成不强行拉回视口，改由回底按钮未读圆点提示。
+ */
+export const DISTURB_FREE_VIEWPORT_MULTIPLIER = 1.5;
+
+/** 触屏纵向滑动超过该像素阈值才判定为主动滚动，避免轻点按钮误触发 `free`。 */
+export const TOUCH_SCROLL_THRESHOLD_PX = 4;
+
+/** 单批涌入增量超过该字符阈值时启用平滑渐进追平（覆盖代理缓冲一次性大段到达）。 */
+export const FINAL_REPLY_STREAMING_CATCHUP_THRESHOLD = 160;

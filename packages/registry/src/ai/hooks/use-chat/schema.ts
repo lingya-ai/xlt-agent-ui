@@ -23,6 +23,15 @@ export type {
   ImageEditIntent,
   ImageEditIntentInput,
   ImageEditIntentEditModeEnum as ImageEditIntentMode,
+  ElementAnnotation,
+  ElementAnnotationFrame,
+  ElementAnnotationInstance,
+  ElementAnnotationInput,
+  ElementAnnotationFrameInput,
+  ElementAnnotationInstanceInput,
+  PlanApprovalResumeInput,
+  SelectedSkillInput,
+  SelectedSkillView,
   ImageToolsetFrontendCapabilities,
   ImageToolsetFrontendCapabilitiesRegionEditStrategyEnum as RegionEditStrategy,
   GeneratedImageItemInfo as GeneratedImageItem,
@@ -57,6 +66,8 @@ export type {
   AiChatToolExecutionBriefEvent as AiChatToolExecutionEvent,
   AiChatSubAgentCallBriefEvent as AiChatToolExecutionSubAgentCallEvent,
   AskUserQuestionOption,
+  AskUserQuestionItem,
+  AskUserQuestionItemAnswer,
   AiChatAwaitingInputBriefEvent as AiChatToolExecutionAwaitingUserInputEvent,
   AiChatAwaitingClientActionBriefEvent as AiChatToolExecutionAwaitingClientActionEvent,
   ClientToolExecutionExtensionContent as ClientToolExecutionContent,
@@ -70,6 +81,8 @@ export type {
 } from "@lingya-ai/agents-sdk/browser";
 import {z} from "zod";
 import type {
+  AskUserQuestionItem,
+  AskUserQuestionOption,
   ChartSpec,
   ChartNumberFormat,
   ChartSeries,
@@ -125,6 +138,59 @@ export const imageEditIntentModeSchema = z.enum([
   "LOCK_SELECTED",
   "REFERENCE_EDIT",
 ]);
+
+/** 用户消息的单轮显式模式回执（与 SDK `UserMessageTurnMode` 值域完全一致）。 */
+export const UserMessageTurnMode = {
+  PLAN: "PLAN",
+  GOAL: "GOAL",
+} as const;
+export type UserMessageTurnMode =
+  (typeof UserMessageTurnMode)[keyof typeof UserMessageTurnMode];
+
+export const userMessageTurnModeSchema = z.enum([
+  UserMessageTurnMode.PLAN,
+  UserMessageTurnMode.GOAL,
+]);
+
+/**
+ * 询问用户问题单题回答 Schema（与后端 AskUserQuestionItemAnswer 对齐）。
+ */
+export const askUserQuestionItemAnswerSchema = z.object({
+  question: z.string().optional().default(""),
+  selectedOptions: z.array(z.string().min(1)).optional().default([]),
+  customInput: z.string().trim().min(1).optional().nullable(),
+}).transform(({question, selectedOptions, customInput}) => ({
+  question,
+  selectedOptions,
+  customInput: customInput ?? null,
+}));
+
+/**
+ * 将事件或状态响应中的单题/多题载荷归一化为非空问题列表。
+ */
+export function normalizeAskUserQuestions(payload: {
+  question: string;
+  questionDetails?: string | null;
+  options: readonly (AskUserQuestionOption | string)[];
+  multiple?: boolean | null;
+  questions?: readonly AskUserQuestionItem[] | null;
+}): AskUserQuestionItem[] {
+  if (payload.questions && payload.questions.length > 0) {
+    return [...payload.questions];
+  }
+  return [
+    {
+      question: payload.question,
+      questionDetails: payload.questionDetails ?? "",
+      options: payload.options.map((option) =>
+        typeof option === "string"
+          ? { text: option, recommended: false }
+          : option,
+      ),
+      multiple: Boolean(payload.multiple),
+    },
+  ];
+}
 export type ChartType = ChartSpec['type'];
 export type ChartCategoryType = NonNullable<ChartSpec['categoryType']>;
 export type SqlChartOrientation = ChartSpec['orientation'];

@@ -21,6 +21,7 @@ import {
   Loader2,
   Maximize2Icon,
   MessageSquareDiffIcon,
+  PanelRightOpenIcon,
   PauseCircleIcon,
   RotateCcwIcon,
 } from "lucide-react";
@@ -41,7 +42,6 @@ import {
 } from "../../ui/components/dialog";
 import { toast } from "../../ui/components/sonner";
 import { cn } from "../../ui/lib/utils";
-import { MessageResponse } from "../components/message";
 import { ToolCallStatusEnum } from "../hooks/use-chat/schema";
 import type {
   PlanApprovalHandlerResult,
@@ -51,8 +51,10 @@ import { usePlanIntermediateFileContentRequest } from "../hooks/use-chat/use-fil
 import { useServerCountdown } from "../hooks/use-chat/use-server-countdown";
 import { formatWorkingDuration } from "../lib/time";
 import { useAiChatContext } from "./context";
+import { PlanDocumentRenderer } from "./plan-visual/plan-document-renderer";
 import type { ToolPlanApprovalMeta } from "./tool-presentation-projection";
 import type { PlanApprovalDecisionRecord } from "./use-plan-approval-state";
+import { useOptionalWorkspaceController } from "./workspace-controller";
 
 export type PlanApprovalBlockProps = {
   /** 计划审批静态快照文件 ID */
@@ -88,6 +90,8 @@ export type PlanApprovalBlockProps = {
   onOpenChange?: (open: boolean) => void;
   /** 定位聚焦触发序号；每次递增时滚动卡片到视口并短暂高亮 */
   focusNonce?: number;
+  /** 是否允许在断线/超时终态下直接继续批准执行或提出修改意见（仅会话末尾空闲最新版未决计划开启） */
+  canResumeDisconnected?: boolean;
   /** 是否已禁用 */
   disabled?: boolean;
 };
@@ -134,11 +138,14 @@ function PlanApprovalBlockContent({
   defaultOpen = true,
   onOpenChange,
   focusNonce,
+  canResumeDisconnected = false,
   disabled = false,
   conversationId,
 }: PlanApprovalBlockProps & { conversationId: string }) {
   const t = useAgentMessages("plan-approval-block");
   const { httpClient } = useAiChatContext();
+  const workspaceController = useOptionalWorkspaceController();
+  const canOpenInWorkspace = Boolean(workspaceController?.enabled);
   const {
     data: planContent,
     loading,
@@ -183,13 +190,19 @@ function PlanApprovalBlockContent({
     { enabled: isAwaitingApproval },
   );
   const isCountdownExpired = isAwaitingApproval && isTimeout;
+  const isRecoverableDisconnected = Boolean(
+    canResumeDisconnected &&
+      !effectiveDecision &&
+      (status === ToolCallStatusEnum.Interrupted ||
+        status === ToolCallStatusEnum.Timeout ||
+        isCountdownExpired),
+  );
   const isActionDisabled =
     disabled ||
     !onApprove ||
     isSubmitting ||
-    isFinal ||
     Boolean(effectiveDecision) ||
-    isCountdownExpired;
+    (!isRecoverableDisconnected && (isFinal || isCountdownExpired));
 
   // 响应两阶段定位：虚拟行挂载且命中 focusNonce 时平滑滚到卡片并短暂高亮。
   useEffect(() => {
@@ -237,9 +250,12 @@ function PlanApprovalBlockContent({
     [isActionDisabled, localDecision, onApprove],
   );
 
+  const trimmedFeedback = feedback.trim();
+  const hasFeedbackDraft = trimmedFeedback.length > 0;
+
   const handleApprove = useCallback(() => {
-    void executeApproval(true);
-  }, [executeApproval]);
+    void executeApproval(true, trimmedFeedback || undefined);
+  }, [executeApproval, trimmedFeedback]);
 
   const handleSubmitChanges = useCallback(() => {
     void executeApproval(false, feedback);
@@ -359,6 +375,26 @@ function PlanApprovalBlockContent({
   };
 
   const displayTitle = title?.trim() || t.planTitle.value;
+
+  const handleOpenInWorkspace = useCallback(() => {
+    if (!workspaceController?.enabled) return;
+    workspaceController.openPlanPreview({
+      messageId,
+      previewFileId,
+      conversationId,
+      title: displayTitle,
+      version: versionMeta?.version,
+      totalVersions: versionMeta?.totalVersions,
+    });
+  }, [
+    conversationId,
+    displayTitle,
+    messageId,
+    previewFileId,
+    versionMeta?.totalVersions,
+    versionMeta?.version,
+    workspaceController,
+  ]);
   const showVersionBadge = Boolean(
     versionMeta && versionMeta.totalVersions > 1,
   );
@@ -423,13 +459,22 @@ function PlanApprovalBlockContent({
           </div>
         </CollapsibleTrigger>
 
-        {/* 折叠态下若存在修改意见，紧凑回显一条预览，避免历史版本折叠后看不到当时的修改说明 */}
+        {/* 折叠态下若存在审批说明或修改意见，紧凑回显一条预览，按决策语义区分成功/退回图标 */}
         {!resolvedOpen && effectiveDecision?.feedback && (
           <div className="flex items-start gap-2 border-t border-border/60 bg-muted/40 px-3.5 py-2 text-xs">
-            <MessageSquareDiffIcon
-              className="mt-0.5 size-3.5 shrink-0 text-warning"
-              aria-hidden="true"
-            />
+            {effectiveDecision.decision === "approved" ? (
+              <CheckCircle2
+                data-slot="plan-collapsed-approved-icon"
+                className="mt-0.5 size-3.5 shrink-0 text-success"
+                aria-hidden="true"
+              />
+            ) : (
+              <MessageSquareDiffIcon
+                data-slot="plan-collapsed-rejected-icon"
+                className="mt-0.5 size-3.5 shrink-0 text-warning"
+                aria-hidden="true"
+              />
+            )}
             <span className="line-clamp-2 min-w-0 flex-1 whitespace-pre-wrap break-words text-foreground/85">
               {effectiveDecision.feedback}
             </span>
@@ -440,7 +485,22 @@ function PlanApprovalBlockContent({
           {/* 正文阅读区：固定最大高度并支持内部滚动，完整长文通过 Dialog 全屏阅读查看 */}
           <div className="px-4 py-3.5">
             {!loading && !error && planContent && (
-              <div className="mb-2 flex items-center justify-end gap-1">
+              <div className="mb-2 flex flex-wrap items-center justify-end gap-1">
+                {canOpenInWorkspace && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                    onClick={handleOpenInWorkspace}
+                  >
+                    <PanelRightOpenIcon
+                      className="size-3.5"
+                      aria-hidden="true"
+                    />
+                    <span>{t.openInWorkspace}</span>
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="ghost"
@@ -478,9 +538,9 @@ function PlanApprovalBlockContent({
                 data-slot="plan-approval-content"
                 className="max-h-[340px] min-w-0 overflow-y-auto pr-1 break-words"
               >
-                <MessageResponse>
-                  {planContent ?? t.noContent.value}
-                </MessageResponse>
+                <PlanDocumentRenderer
+                  content={planContent ?? t.noContent.value}
+                />
               </div>
             )}
           </div>
@@ -523,16 +583,45 @@ function PlanApprovalBlockContent({
             </div>
           )}
 
-          {/* 审批决策区（仅待审批态展示） */}
-          {isAwaitingApproval && (
-            <div className="border-t border-border/70 bg-muted/30 px-4 py-3">
-              {isCountdownExpired ? (
+          {/* 审批决策区（在线待审批态，或命中会话末尾未决断线/超时恢复态时展示） */}
+          {(isAwaitingApproval || isRecoverableDisconnected) && (
+            <div
+              data-slot={
+                isRecoverableDisconnected
+                  ? "plan-approval-recovery-bar"
+                  : "plan-approval-action-bar"
+              }
+              className="border-t border-border/70 bg-muted/30 px-4 py-3"
+            >
+              {isCountdownExpired && !isRecoverableDisconnected ? (
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <ClockIcon className="size-3.5 shrink-0" aria-hidden="true" />
                   <span>{t.timeoutHint}</span>
                 </div>
               ) : (
                 <div className="flex flex-col gap-3">
+                  {isRecoverableDisconnected && (
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      {status === ToolCallStatusEnum.Timeout ||
+                      isCountdownExpired ? (
+                        <ClockIcon
+                          className="size-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <PauseCircleIcon
+                          className="size-3.5 shrink-0"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>
+                        {status === ToolCallStatusEnum.Timeout ||
+                        isCountdownExpired
+                          ? t.timeoutRecoveryHint
+                          : t.disconnectedRecoveryHint}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       {onApprove && (
@@ -551,7 +640,15 @@ function PlanApprovalBlockContent({
                               />
                             )}
                             <span>
-                              {isSubmitting ? t.submitting : t.approve}
+                              {isSubmitting
+                                ? t.submitting
+                                : isRecoverableDisconnected
+                                  ? hasFeedbackDraft
+                                    ? t.resumeApproveWithNote
+                                    : t.resumeApprove
+                                  : hasFeedbackDraft
+                                    ? t.approveWithNote
+                                    : t.approve}
                             </span>
                           </Button>
                           <Button
@@ -562,29 +659,34 @@ function PlanApprovalBlockContent({
                             aria-expanded={showRejectForm}
                             onClick={() => setShowRejectForm((prev) => !prev)}
                           >
-                            {t.requestChanges}
+                            {isRecoverableDisconnected
+                              ? t.resumeRequestChanges
+                              : t.requestChanges}
                           </Button>
                         </>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground tabular-nums">
-                      <ClockIcon className="size-3" aria-hidden="true" />
-                      <span>
-                        {t.remaining({
-                          duration: formatWorkingDuration(
-                            0,
-                            remainingSeconds * 1000,
-                          ),
-                        })}
-                      </span>
-                    </div>
+                    {!isRecoverableDisconnected && (
+                      <div className="flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground tabular-nums">
+                        <ClockIcon className="size-3" aria-hidden="true" />
+                        <span>
+                          {t.remaining({
+                            duration: formatWorkingDuration(
+                              0,
+                              remainingSeconds * 1000,
+                            ),
+                          })}
+                        </span>
+                      </div>
+                    )}
                   </div>
 
                   {showRejectForm && onApprove && (
                     <div className="space-y-2 rounded-md border border-border bg-background p-3">
                       <AutosizeTextarea
                         value={feedback}
+                        maxLength={4000}
                         onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
                           setFeedback(e.target.value)
                         }
@@ -606,7 +708,7 @@ function PlanApprovalBlockContent({
                         className="w-full"
                         disabled={isActionDisabled}
                       />
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
                         <Button
                           type="button"
                           variant="ghost"
@@ -636,6 +738,29 @@ function PlanApprovalBlockContent({
                             {isSubmitting ? t.submitting : t.submitChanges}
                           </span>
                         </Button>
+                        {hasFeedbackDraft && (
+                          <Button
+                            type="button"
+                            variant="default"
+                            size="sm"
+                            disabled={isActionDisabled}
+                            onClick={handleApprove}
+                          >
+                            {isSubmitting && (
+                              <Loader2
+                                className="size-3.5 animate-spin"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span>
+                              {isSubmitting
+                                ? t.submitting
+                                : isRecoverableDisconnected
+                                  ? t.resumeApproveWithNote
+                                  : t.approveWithNote}
+                            </span>
+                          </Button>
+                        )}
                       </div>
                     </div>
                   )}
@@ -649,7 +774,7 @@ function PlanApprovalBlockContent({
       {/* 全屏/弹窗阅读模式：复用 Dialog 展示完整计划内容 */}
       {planContent && (
         <Dialog open={fullscreenOpen} onOpenChange={setFullscreenOpen}>
-          <DialogContent className="flex max-h-[85vh] flex-col gap-3 overflow-hidden sm:max-w-3xl">
+          <DialogContent className="flex max-h-[85vh] flex-col gap-3 overflow-hidden sm:max-w-4xl">
             <DialogHeader className="shrink-0">
               <DialogTitle className="flex items-center gap-2 pr-8">
                 <ClipboardListIcon
@@ -668,7 +793,7 @@ function PlanApprovalBlockContent({
               </DialogTitle>
             </DialogHeader>
             <div className="min-h-0 flex-1 overflow-y-auto pr-2">
-              <MessageResponse>{planContent}</MessageResponse>
+              <PlanDocumentRenderer content={planContent} />
             </div>
           </DialogContent>
         </Dialog>

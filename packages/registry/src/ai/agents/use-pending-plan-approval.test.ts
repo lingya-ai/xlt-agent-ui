@@ -6,6 +6,10 @@ import {AgentsClient} from "@lingya-ai/agents-sdk/browser";
 import {
   findPendingPlanApprovalMessage,
   findPendingPlanApprovalTarget,
+  findPlanToolTargetByMessage,
+  findRecoverablePlanApprovalTarget,
+  isChatItemTerminated,
+  resolvePlanSnapshotStateFromChatList,
   usePendingPlanApproval,
 } from "./use-pending-plan-approval";
 import { ConversationMessageStatus } from "../hooks/use-chat/conversation-message";
@@ -73,6 +77,7 @@ it("服务端确认待审批后返回完整目标上下文，切换会话立即�
     pending: true,
     messageId: "m1",
     toolId: "approval",
+    previewFileId: 42,
     serverNow: new Date("2026-10-08T00:00:00Z"),
     approvalTimeoutAt: new Date("2026-10-08T00:30:00Z"),
     refresh: expect.any(Function),
@@ -99,6 +104,7 @@ it("从活跃轮工具投影提取待审批消息与目标上下文", () => {
   expect(findPendingPlanApprovalTarget([message])).toEqual({
     messageId: "m1",
     toolId: "approval",
+    previewFileId: 42,
     serverNow: new Date("2026-10-08T00:00:00Z"),
     approvalTimeoutAt: new Date("2026-10-08T00:30:00Z"),
   });
@@ -133,4 +139,124 @@ it.each([
       },
     ]),
   ).toBeUndefined();
+});
+
+it("resolvePlanSnapshotStateFromChatList 区分未加载消息与历史事件流终态", () => {
+  expect(
+    resolvePlanSnapshotStateFromChatList(
+      [{ ...message, loaded: false }],
+      "m1",
+      42,
+    ),
+  ).toBeUndefined();
+
+  const resolved = resolvePlanSnapshotStateFromChatList(
+    [
+      {
+        ...message,
+        loaded: true,
+        loading: false,
+        assistant: [
+          awaiting,
+          AiChatToolExecutionBriefEventFromJSON({
+            type: AiChatEventTypeEnum.ToolExecution,
+            toolId: "approval",
+            toolName: "submit_plan",
+            status: ToolCallStatusEnum.ApprovalDenied,
+            extension: {
+              category: TOOL_EXTENSION_CATEGORY.PLAN_APPROVAL,
+              content: {
+                previewFileId: 42,
+                serverNow: "2026-10-08T00:00:00Z",
+                approvalTimeoutAt: "2026-10-08T00:30:00Z",
+                approved: false,
+                feedback: "请补充风险点",
+              },
+            },
+          }),
+        ],
+      },
+    ],
+    "m1",
+    42,
+  );
+  expect(resolved).toEqual({
+    status: ToolCallStatusEnum.ApprovalDenied,
+    decision: { decision: "rejected", feedback: "请补充风险点" },
+  });
+});
+
+it("ERROR 终态消息中未决 AwaitingApproval 在工作区投影自动收敛为 Interrupted，并可被识别为唯一可恢复目标", () => {
+  const errorMessage: ChatItem = {
+    ...message,
+    loaded: true,
+    loading: false,
+    status: ConversationMessageStatus.ERROR,
+    assistant: [awaiting],
+  };
+
+  expect(isChatItemTerminated(errorMessage)).toBe(true);
+  expect(
+    resolvePlanSnapshotStateFromChatList([errorMessage], "m1", 42),
+  ).toEqual({
+    status: ToolCallStatusEnum.Interrupted,
+    decision: undefined,
+  });
+  expect(findRecoverablePlanApprovalTarget([errorMessage])).toEqual({
+    messageId: "m1",
+    toolId: "approval",
+    previewFileId: 42,
+    reason: "interrupted",
+  });
+  expect(findPlanToolTargetByMessage([errorMessage], "m1")).toEqual({
+    toolId: "approval",
+    previewFileId: 42,
+  });
+
+  // 下方一旦出现新消息，历史旧计划立即退化为不可恢复
+  const followUp: ChatItem = {
+    id: "m2",
+    loaded: true,
+    loading: false,
+    status: ConversationMessageStatus.COMPLETED,
+    assistant: [],
+  };
+  expect(
+    findRecoverablePlanApprovalTarget([errorMessage, followUp]),
+  ).toBeUndefined();
+});
+
+it("Timeout 工具终态识别为 timeout 可恢复原因，已决策或未加载消息不返回可恢复目标", () => {
+  const timeoutMessage: ChatItem = {
+    ...message,
+    loaded: true,
+    loading: false,
+    status: ConversationMessageStatus.INTERRUPTED,
+    assistant: [
+      awaiting,
+      { ...awaiting, status: ToolCallStatusEnum.Timeout },
+    ],
+  };
+  expect(findRecoverablePlanApprovalTarget([timeoutMessage])).toEqual({
+    messageId: "m1",
+    toolId: "approval",
+    previewFileId: 42,
+    reason: "timeout",
+  });
+
+  expect(
+    findRecoverablePlanApprovalTarget([{ ...timeoutMessage, loaded: false }]),
+  ).toBeUndefined();
+
+  const decidedMessage: ChatItem = {
+    ...timeoutMessage,
+    assistant: [
+      awaiting,
+      {
+        ...awaiting,
+        status: ToolCallStatusEnum.ApprovalResponded,
+      },
+    ],
+  };
+  expect(findRecoverablePlanApprovalTarget([decidedMessage])).toBeUndefined();
 });

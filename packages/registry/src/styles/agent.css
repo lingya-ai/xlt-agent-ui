@@ -124,3 +124,5 @@
 .sd-compact.sd-process hr { margin-block: 0.75rem; }
 .sd-compact.sd-process > :first-child { margin-top: 0; }
 .sd-compact.sd-process > :last-child { margin-bottom: 0; }
+/* 防止 Streamdown 内置 Mermaid 容器在非全屏 Flex 行内因缺 width:100% 坍缩到 300px */
+.sd-compact [data-streamdown="mermaid"] [role="img"] { width: 100%; }

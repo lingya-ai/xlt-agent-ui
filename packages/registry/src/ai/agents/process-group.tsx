@@ -1,7 +1,11 @@
 "use client";
 
 import { useRef, type ReactNode } from "react";
-import { BrainIcon, ChevronDownIcon } from "lucide-react";
+import {
+  BrainIcon,
+  ChevronDownIcon,
+  MessageSquareTextIcon,
+} from "lucide-react";
 import { useAgentMessages } from "../../i18n/runtime";
 import {
   Collapsible,
@@ -136,20 +140,23 @@ export function ProcessGroup({
           .join(t.separator.value) +
         (summary.categories.length > 3 ? t.more.value : "")
       : t.thinking.value;
-  const isThinking =
-    isActive &&
-    (live.kind === ProcessActivityKind.Reasoning ||
-      live.kind === ProcessActivityKind.Text);
+  const isReasoning =
+    isActive && live.kind === ProcessActivityKind.Reasoning;
+  const isGeneratingReply =
+    isActive && live.kind === ProcessActivityKind.Text;
+  const isThinkingOrGenerating = isReasoning || isGeneratingReply;
   const title =
     summary.status === ProcessActivityStatus.Attention
       ? t.attention({ activity }).value
-      : isThinking
-        ? t.thinkingRunning.value
-        : isActive && live.kind === ProcessActivityKind.Tool
-          ? (live.preparing ? preparingLabels : runningLabels)[
-              live.action ?? ToolAction.DEFAULT
-            ]
-          : completedTitle;
+      : isGeneratingReply
+        ? (t.generatingReply?.value ?? t.thinkingRunning.value)
+        : isReasoning
+          ? t.thinkingRunning.value
+          : isActive && live.kind === ProcessActivityKind.Tool
+            ? (live.preparing ? preparingLabels : runningLabels)[
+                live.action ?? ToolAction.DEFAULT
+              ]
+            : completedTitle;
   const preview =
     isActive && live.kind === ProcessActivityKind.Tool
       ? live.detail
@@ -161,16 +168,17 @@ export function ProcessGroup({
     if (!next) trigger.current?.focus();
     onOpenChange(next);
   };
-  const baseHeaderIcon =
-    !isThinking && summary.categories.length > 0 ? (
-      getToolActionIcon(
-        (isActive ? live.action : undefined) ??
-          (isActive ? summary.categories : rankedCategories)[0]?.action ??
-          ToolAction.DEFAULT,
-      )
-    ) : (
-      <BrainIcon className="size-3.5 shrink-0" />
-    );
+  const baseHeaderIcon = isGeneratingReply ? (
+    <MessageSquareTextIcon className="size-3.5 shrink-0" />
+  ) : !isThinkingOrGenerating && summary.categories.length > 0 ? (
+    getToolActionIcon(
+      (isActive ? live.action : undefined) ??
+        (isActive ? summary.categories : rankedCategories)[0]?.action ??
+        ToolAction.DEFAULT,
+    )
+  ) : (
+    <BrainIcon className="size-3.5 shrink-0" />
+  );
   const headerIcon = showActivePulse ? (
     <span className="inline-flex shrink-0 items-center gap-1.5">
       <span aria-hidden="true" className="xlt-pulse-dot text-pulse-ai" />

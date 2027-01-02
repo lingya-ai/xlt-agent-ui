@@ -32,7 +32,7 @@ export const Message = ({className, from, ...props}: MessageProps) => (
   />
 );
 
-export type MessageContentProps = HTMLAttributes<HTMLDivElement>;
+export type MessageContentProps = ComponentProps<"div">;
 
 export const MessageContent = ({
                                  children,
@@ -41,7 +41,7 @@ export const MessageContent = ({
                                }: MessageContentProps) => (
   <div
     className={cn(
-      "is-user:dark flex w-fit min-w-0 max-w-full flex-col gap-2 overflow-hidden text-sm",
+      "flex w-fit min-w-0 max-w-full flex-col gap-2 overflow-hidden text-sm",
       // 助手消息里的表格/代码块要能铺满内容列宽，否则会被 w-fit 挤成窄卡片；
       // 用户气泡保持 w-fit，让短消息仍然贴着文字宽度。
       "group-[.is-assistant]:w-full",
@@ -312,7 +312,7 @@ export type MessageResponseProps = ComponentProps<typeof Streamdown>;
  * 消息文本里的 `<Dialog>`、`<Button>`、`Array<string>` 等尖括号写法应按字面文本渲染，
  * 避免 `rehype-raw` 按 HTML5 规则吞掉标签，或遇到 `<dialog>` 等块级标签时强制闭合 `<p>` 导致异常断行。
  */
-const DEFAULT_MESSAGE_REHYPE_PLUGINS = Object.entries(defaultRehypePlugins)
+export const DEFAULT_MESSAGE_REHYPE_PLUGINS = Object.entries(defaultRehypePlugins)
   .filter(([name]) => name !== "raw")
   .map(([, plugin]) => plugin);
 
@@ -348,7 +348,11 @@ export const MessageResponse = memo(
       </Streamdown>
     );
   },
-  (prevProps, nextProps) => prevProps.children === nextProps.children
+  (prevProps, nextProps) =>
+    prevProps.children === nextProps.children &&
+    prevProps.mode === nextProps.mode &&
+    prevProps.className === nextProps.className &&
+    prevProps.rehypePlugins === nextProps.rehypePlugins
 );
 
 MessageResponse.displayName = "MessageResponse";

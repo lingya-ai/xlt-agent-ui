@@ -1,13 +1,21 @@
 "use client"
 
-import {type ComponentProps, memo, useMemo} from "react"
+import {type ComponentProps, memo} from "react"
 import {Streamdown} from "streamdown"
 import {cn} from "../../ui/lib/utils"
 import {rehypeKnowledgeCitation} from "../lib/rehype-knowledge-citation"
 import {KnowledgeCitationBadge} from "./knowledge-citation-badge"
+import {DEFAULT_MESSAGE_REHYPE_PLUGINS} from "./message"
 import {detectRichMarkdown, useStreamdownPlugins} from "./streamdown-plugins"
 import {useMermaidOptions} from "./mermaid-options"
 import {linkSafetyConfig} from "./link-safety"
+
+const CITATION_REHYPE_PLUGINS = [
+  ...DEFAULT_MESSAGE_REHYPE_PLUGINS,
+  rehypeKnowledgeCitation,
+]
+
+const CITATION_STREAMDOWN_COMPONENTS = {span: CitationSpan}
 
 export type CitationMessageResponseProps = ComponentProps<typeof Streamdown>
 
@@ -52,16 +60,6 @@ export const CitationMessageResponse: React.MemoExoticComponent<
     const {theme: mermaidTheme, options: mermaidOptions} = useMermaidOptions()
     const remountKey = features.mermaid ? `md-${mermaidTheme}` : undefined
 
-    const rehypePlugins = useMemo(
-      () => [rehypeKnowledgeCitation],
-      []
-    )
-
-    const components = useMemo(
-      () => ({span: CitationSpan}),
-      []
-    )
-
     return (
       <Streamdown key={remountKey}
         className={cn(
@@ -71,13 +69,16 @@ export const CitationMessageResponse: React.MemoExoticComponent<
         plugins={plugins}
         mermaid={mermaidOptions}
         linkSafety={linkSafetyConfig}
-        rehypePlugins={rehypePlugins}
-        components={components}
+        rehypePlugins={CITATION_REHYPE_PLUGINS}
+        components={CITATION_STREAMDOWN_COMPONENTS}
         {...props}
       >
         {children}
       </Streamdown>
     )
   },
-  (prevProps, nextProps) => prevProps.children === nextProps.children
+  (prevProps, nextProps) =>
+    prevProps.children === nextProps.children &&
+    prevProps.mode === nextProps.mode &&
+    prevProps.className === nextProps.className
 )

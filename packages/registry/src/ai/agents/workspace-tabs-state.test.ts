@@ -115,6 +115,45 @@ describe("工作区标签状态", () => {
     state = closeWorkspacePage(state, "non-file:HTML_PAGE:1");
     expect(updateWorkspaceNonFilePages(state, [artifact]).tabs).toHaveLength(1);
   });
+  it("计划快照标签重复打开仅聚焦并补齐元数据，同消息不同版本独立保留", () => {
+    let state = openWorkspacePage(createWorkspaceTabsState(), {
+      key: "plan:m1:101",
+      kind: WorkspacePageKind.PlanPreview,
+      plan: { messageId: "m1", previewFileId: 101 },
+    });
+    state = openWorkspacePage(state, {
+      key: "plan:m1:101",
+      kind: WorkspacePageKind.PlanPreview,
+      plan: {
+        messageId: "m1",
+        previewFileId: 101,
+        conversationId: "conv-1",
+        title: "重构计划",
+        version: 1,
+        totalVersions: 2,
+      },
+    });
+    expect(state.tabs).toHaveLength(2);
+    expect(state.tabs[1]).toEqual({
+      key: "plan:m1:101",
+      kind: WorkspacePageKind.PlanPreview,
+      plan: {
+        messageId: "m1",
+        previewFileId: 101,
+        conversationId: "conv-1",
+        title: "重构计划",
+        version: 1,
+        totalVersions: 2,
+      },
+    });
+    state = openWorkspacePage(state, {
+      key: "plan:m1:102",
+      kind: WorkspacePageKind.PlanPreview,
+      plan: { messageId: "m1", previewFileId: 102, version: 2, totalVersions: 2 },
+    });
+    expect(state.tabs).toHaveLength(3);
+    expect(state.activeTabKey).toBe("plan:m1:102");
+  });
 });
 
 /** 构造开始页、列表页和两个文件标签的初始状态。 */

@@ -78,11 +78,41 @@ export interface UnifiedTurnProjection {
   observedToolCalls: number;
 }
 
+interface ToolProjectionMemoSlot {
+  signature: ReadonlyArray<{
+    event: AssistantChatMessage;
+    orderedIndex: number;
+  }>;
+  tools: ToolPresentation[];
+  toolsById: Map<string, ToolPresentation>;
+}
+
+/**
+ * 以单条消息内首个工具事件对象为弱引用键的工具投影增量缓存。
+ *
+ * `consumeChatEvent` 在拼接流式 `Think` / `Message` 时不会克隆既有工具事件引用，
+ * 因此纯文本增量帧可直接 O(T) 命中缓存而跳过 `deriveToolStates`；消息卸载后随 GC 自动释放。
+ */
+const TOOL_PROJECTION_CACHE = new WeakMap<
+  AssistantChatMessage,
+  ToolProjectionMemoSlot
+>();
+
+function isToolProjectionEvent(event: AssistantChatMessage): boolean {
+  return (
+    event.type === AiChatEventTypeEnum.ToolExecution ||
+    event.type === AiChatEventTypeEnum.ToolExecutionSubAgentCall ||
+    event.type === AiChatEventTypeEnum.ToolExecutionAwaitingUserInput ||
+    event.type === AiChatEventTypeEnum.ToolExecutionAwaitingClientAction
+  );
+}
+
 /** 尚待回答/审批或处于中断未决态的交互穿透组折叠，已完成交互结果留在过程组内。 */
 export function isProtectedTool(tool: ToolPresentation): boolean {
   const { derived } = tool;
   const awaitingAnswer =
     derived.awaitingInput !== undefined &&
+    !derived.hasAskUserAnswer &&
     derived.askUserSelectedOptions === undefined &&
     (derived.state === ToolCallStatusEnum.Pending ||
       derived.state === ToolCallStatusEnum.Running ||
@@ -111,8 +141,48 @@ export function buildUnifiedAssistantTurn(
         : index,
     -1,
   );
-  const tools = buildToolSegmentProjection(ordered).tools;
-  const toolsById = new Map(tools.map((tool) => [tool.toolId, tool]));
+
+  const toolSignature: Array<{
+    event: AssistantChatMessage;
+    orderedIndex: number;
+  }> = [];
+  for (let i = 0; i < ordered.length; i += 1) {
+    const event = ordered[i]!;
+    if (isToolProjectionEvent(event)) {
+      toolSignature.push({ event, orderedIndex: i });
+    }
+  }
+
+  let tools: ToolPresentation[];
+  let toolsById: Map<string, ToolPresentation>;
+  const firstToolEvent = toolSignature[0]?.event;
+
+  if (!firstToolEvent) {
+    tools = [];
+    toolsById = new Map();
+  } else {
+    const cached = TOOL_PROJECTION_CACHE.get(firstToolEvent);
+    const hit =
+      cached !== undefined &&
+      cached.signature.length === toolSignature.length &&
+      cached.signature.every(
+        (entry, idx) =>
+          entry.event === toolSignature[idx]!.event &&
+          entry.orderedIndex === toolSignature[idx]!.orderedIndex,
+      );
+    if (hit) {
+      tools = cached.tools;
+      toolsById = cached.toolsById;
+    } else {
+      tools = buildToolSegmentProjection(ordered).tools;
+      toolsById = new Map(tools.map((tool) => [tool.toolId, tool]));
+      TOOL_PROJECTION_CACHE.set(firstToolEvent, {
+        signature: toolSignature,
+        tools,
+        toolsById,
+      });
+    }
+  }
   const emittedTools = new Set<string>();
   const items: UnifiedTurnItem[] = [];
   let members: ProcessMember[] = [];
@@ -254,7 +324,6 @@ export function buildUnifiedAssistantTurn(
           )
         : item.kind === TurnItemKind.Reply &&
           item.events.some((event) => event.message.trim()) &&
-          !item.important &&
           item.key !== lastNonEmptyReplyKey,
     ),
   };

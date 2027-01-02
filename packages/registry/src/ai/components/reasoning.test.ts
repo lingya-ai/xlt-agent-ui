@@ -12,6 +12,11 @@ import {
 
 // 只替换重型Markdown依赖和字典，真实Reasoning及Radix披露状态继续参与测试。
 vi.mock("streamdown", () => ({
+  defaultRehypePlugins: {
+    raw: "raw",
+    sanitize: "sanitize",
+    harden: "harden",
+  },
   Streamdown: ({ children }: { children: string }) =>
     createElement("pre", { "data-testid": "reasoning-text" }, children),
 }));

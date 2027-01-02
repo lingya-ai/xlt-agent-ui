@@ -130,6 +130,7 @@ describe("过程活动摘要", () => {
     } else {
       interactive.tool.derived.awaitingInput = {
         questionId: "ask", question: "继续？", questionDetails: "确认后继续", options: [], multiple: false,
+        questions: [{ question: "继续？", questionDetails: "确认后继续", options: [], multiple: false }],
         serverNow: new Date("2026-08-03T00:00:00.000Z"), timeoutSeconds: 60,
       };
     }

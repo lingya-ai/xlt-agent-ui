@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useRef } from "react";
+import { createContext, useContext, useMemo, useRef } from "react";
 import type { CitationMetadata as SdkCitationMetadata } from "@lingya-ai/agents-sdk/browser";
 
 import { splitCitationText } from "../../lib/citation-utils";
@@ -157,11 +157,13 @@ export function useCitationData(
   const citationMapRef = useRef<Map<CitationKey, KnowledgeCitationDetail>>(
     new Map(),
   );
+  const citationMapVersionRef = useRef(0);
   const lastProcessedIndexRef = useRef(0);
 
   // 若事件数组被重置（如切换会话/消息），同步重置增量游标避免脏数据残留。
   if (assistant.length < lastProcessedIndexRef.current) {
     citationMapRef.current = new Map();
+    citationMapVersionRef.current += 1;
     lastProcessedIndexRef.current = 0;
   }
 
@@ -184,40 +186,58 @@ export function useCitationData(
           if (!citationMapRef.current.has(key)) {
             citationMapRef.current = new Map(citationMapRef.current);
             citationMapRef.current.set(key, detail);
+            citationMapVersionRef.current += 1;
           }
         }
       }
     }
   }
   lastProcessedIndexRef.current = assistant.length;
+  const citationMap = citationMapRef.current;
+  const citationMapVersion = citationMapVersionRef.current;
 
-  const endEvent = [...assistant]
-    .reverse()
-    .find(
-      (event): event is AiChatEndEvent =>
-        !("rawJson" in event) && event.type === AiChatEventTypeEnum.End,
-    );
-
-  let authoritativeKeys: Set<CitationKey> | null = null;
-  if (endEvent && endEvent.knowledgeCitations != null) {
-    authoritativeKeys = new Set<CitationKey>();
-    for (const item of endEvent.knowledgeCitations) {
-      const key = endCitationToKey(item);
-      if (key != null) {
-        authoritativeKeys.add(key);
-      }
+  let endEvent: AiChatEndEvent | undefined;
+  for (let i = assistant.length - 1; i >= 0; i -= 1) {
+    const candidate = assistant[i];
+    if (
+      candidate &&
+      !("rawJson" in candidate) &&
+      candidate.type === AiChatEventTypeEnum.End
+    ) {
+      endEvent = candidate;
+      break;
     }
   }
 
+  const authoritativeKeys = useMemo<Set<CitationKey> | null>(() => {
+    if (!endEvent || endEvent.knowledgeCitations == null) return null;
+    const keys = new Set<CitationKey>();
+    for (const item of endEvent.knowledgeCitations) {
+      const key = endCitationToKey(item);
+      if (key != null) {
+        keys.add(key);
+      }
+    }
+    return keys;
+  }, [endEvent]);
+
   const isStreaming = Boolean(options?.isStreaming && !endEvent);
 
-  const citationNumberMap = new Map<CitationKey, number>();
+  // 仅拼接 Message 正文作为缓存签名，使纯 Think 思考增量与工具状态流式期完全跳过 splitCitationText。
+  let combinedMessageText = "";
   for (const event of assistant) {
     if ("rawJson" in event || event.type !== AiChatEventTypeEnum.Message) {
       continue;
     }
+    combinedMessageText +=
+      combinedMessageText.length > 0 ? `\n${event.message}` : event.message;
+  }
 
-    for (const part of splitCitationText(event.message)) {
+  const citationNumberMap = useMemo<Map<CitationKey, number>>(() => {
+    const numberMap = new Map<CitationKey, number>();
+    if (!combinedMessageText) return numberMap;
+
+    for (const part of splitCitationText(combinedMessageText)) {
       if (part.kind !== "citation") {
         continue;
       }
@@ -228,26 +248,44 @@ export function useCitationData(
             continue;
           }
         } else if (isStreaming) {
-          if (!citationMapRef.current.has(key)) {
+          if (!citationMap.has(key)) {
             continue;
           }
         }
 
-        if (!citationNumberMap.has(key)) {
-          citationNumberMap.set(key, citationNumberMap.size + 1);
+        if (!numberMap.has(key)) {
+          numberMap.set(key, numberMap.size + 1);
         }
       }
     }
-  }
+    return numberMap;
+    // citationMapVersion 追踪 citationMap 增量演进，确保新工具引用到达时重算编号
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authoritativeKeys, citationMap, citationMapVersion, combinedMessageText, isStreaming]);
 
-  return {
-    citationMap: citationMapRef.current,
-    citationNumberMap,
-    authoritativeKeys,
-    isStreaming,
-    citationValidationStatus: endEvent?.citationValidationStatus ?? null,
-    invalidCitationCount: endEvent?.invalidCitationCount ?? null,
-    openCitationSheet,
-    fetchMetadata,
-  };
+  const citationValidationStatus = endEvent?.citationValidationStatus ?? null;
+  const invalidCitationCount = endEvent?.invalidCitationCount ?? null;
+
+  return useMemo(
+    () => ({
+      citationMap,
+      citationNumberMap,
+      authoritativeKeys,
+      isStreaming,
+      citationValidationStatus,
+      invalidCitationCount,
+      openCitationSheet,
+      fetchMetadata,
+    }),
+    [
+      authoritativeKeys,
+      citationMap,
+      citationNumberMap,
+      citationValidationStatus,
+      fetchMetadata,
+      invalidCitationCount,
+      isStreaming,
+      openCitationSheet,
+    ],
+  );
 }

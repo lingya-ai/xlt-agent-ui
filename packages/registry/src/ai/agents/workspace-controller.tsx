@@ -16,7 +16,12 @@ import { isRequestCanceledError } from "../../api/types";
 import { useAiChatContext } from "./context";
 import { useAiChatContextEvent } from "./events";
 import { getWorkspaceNonFileArtifactPreviewUrl } from "./workspace-non-file-artifact-utils";
-import type { Artifacts } from "../hooks/use-chat/schema";
+import type { Artifacts, ToolCallStatusEnum } from "../hooks/use-chat/schema";
+import type {
+  PlanApprovalHandlerResult,
+  PlanApprovalMessageParams,
+} from "../hooks/use-chat/use-hitl";
+import type { PlanApprovalDecisionRecord } from "./use-plan-approval-state";
 import {
   useWorkspaceFiles,
   type WorkspaceFile,
@@ -48,9 +53,36 @@ import {
   updateWorkspaceNonFilePages,
   type WorkspacePage,
   type WorkspaceFilePreviewInput,
+  type WorkspacePlanPreviewInput,
 } from "./workspace-tabs-state";
 export { WorkspacePageKind as WorkspaceTab } from "./workspace-tabs-state";
-export type { WorkspaceFilePreviewInput } from "./workspace-tabs-state";
+export type {
+  WorkspaceFilePreviewInput,
+  WorkspacePlanPreviewInput,
+} from "./workspace-tabs-state";
+
+export type WorkspacePlanSnapshotState = {
+  status: ToolCallStatusEnum;
+  decision?: PlanApprovalDecisionRecord;
+};
+
+export type WorkspacePlanApprovalControls = {
+  pending: boolean;
+  /** 操作栏模式：在线实时审批（live）或断线/超时继续处理（disconnected）；缺省按 live 处理。 */
+  mode?: "live" | "disconnected";
+  /** 断线恢复模式下的断开原因，用于区分中断与超时提示文案。 */
+  disconnectedReason?: "interrupted" | "timeout";
+  messageId?: string;
+  toolId?: string;
+  previewFileId?: number;
+  serverNow?: Date | string;
+  approvalTimeoutAt?: Date | string;
+  submitting?: boolean;
+  /** 当前待审批卡片的会话级本地决策摘要，防止 1s 轮询窗口重复提交。 */
+  decision?: PlanApprovalDecisionRecord;
+  onApprove?: (params: PlanApprovalMessageParams) => PlanApprovalHandlerResult;
+  onReturnToModify?: () => void;
+};
 
 type WorkspaceGoalState = {
   controller: AgentGoalController;
@@ -58,6 +90,7 @@ type WorkspaceGoalState = {
 };
 
 export type WorkspaceControllerValue = {
+  enabled: boolean;
   files: WorkspaceFile[];
   nonFileArtifacts: WorkspaceNonFileArtifact[];
   itemCount: number;
@@ -78,6 +111,12 @@ export type WorkspaceControllerValue = {
   closeTabsToRight: (key: string) => void;
   showHome: () => void;
   openFilePreview: (file: WorkspaceFilePreviewInput) => void;
+  openPlanPreview: (plan: WorkspacePlanPreviewInput) => void;
+  planApprovalControls?: WorkspacePlanApprovalControls;
+  resolvePlanSnapshotState?: (
+    messageId: string,
+    previewFileId: number,
+  ) => WorkspacePlanSnapshotState | undefined;
   subagents?: SubagentTasksState;
   goal?: WorkspaceGoalState;
   /** 会话日程控制器；为空表示当前入口不提供该面板。 */
@@ -113,6 +152,13 @@ type WorkspaceControllerProviderProps = {
   schedules?: ConversationScheduleController;
   /** 日程面板可用性，与控制器是否已加载无关；config 加载中传 unknown。 */
   schedulesAvailability?: "unknown" | "available" | "unavailable";
+  /** 活跃计划审批控制面（仅当前会话存在可操作计划时传入）。 */
+  planApprovalControls?: WorkspacePlanApprovalControls;
+  /** 从当前会话事件流与内存状态解析历史计划快照状态，避免写入 sessionStorage。 */
+  resolvePlanSnapshotState?: (
+    messageId: string,
+    previewFileId: number,
+  ) => WorkspacePlanSnapshotState | undefined;
   readOnly?: boolean;
   /** 显式覆盖持久化身份；Web 渠道等没有 AccessProvider 的入口使用。 */
   workspaceStateIdentity?: string;
@@ -150,6 +196,8 @@ export function WorkspaceControllerProvider({
   goal,
   schedules,
   schedulesAvailability = schedules ? "available" : "unavailable",
+  planApprovalControls,
+  resolvePlanSnapshotState,
   readOnly = false,
   workspaceStateIdentity,
   workspaceStateKey,
@@ -596,6 +644,23 @@ export function WorkspaceControllerProvider({
     });
     openWorkspace();
   };
+  const openPlanPreview = (plan: WorkspacePlanPreviewInput) => {
+    if (!enabled) return;
+    const sourceConversationId = plan.conversationId ?? conversationId;
+    if (
+      !sourceConversationId ||
+      !plan.messageId ||
+      !Number.isSafeInteger(plan.previewFileId) ||
+      plan.previewFileId <= 0
+    )
+      return;
+    openTab({
+      key: `plan:${plan.messageId}:${plan.previewFileId}`,
+      kind: WorkspacePageKind.PlanPreview,
+      plan: { ...plan, conversationId: sourceConversationId },
+    });
+    openWorkspace();
+  };
   const selectFile: WorkspaceControllerValue["selectFile"] = (file) => {
     setSelectedPath(file.relativePath);
     openFilePreview({
@@ -663,6 +728,7 @@ export function WorkspaceControllerProvider({
   });
 
   const value: WorkspaceControllerValue = {
+    enabled,
     files: visibleFiles,
     nonFileArtifacts: visibleNonFileArtifacts,
     itemCount: listLoaded ? fileTotal + nonFileArtifacts.length : 0,
@@ -676,6 +742,9 @@ export function WorkspaceControllerProvider({
     openWorkspace,
     closeWorkspace,
     openFilePreview,
+    openPlanPreview,
+    planApprovalControls: readOnly ? undefined : planApprovalControls,
+    resolvePlanSnapshotState,
     activateTab,
     closeTab,
     closeOtherTabs,

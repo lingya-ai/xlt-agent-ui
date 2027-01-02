@@ -34,9 +34,10 @@ import type { FileUIPart } from "../components/types";
 export type UploadResult = {
   status: "uploading" | "success" | "error" | "removed";
   fileId?: number;
-  /** 上传成功时一并记录的名称与类型，草稿恢复时用于重建附件条目。 */
+  /** 上传成功时一并记录的名称、类型与字节大小，用于草稿恢复与乐观占位展示。 */
   filename?: string;
   mediaType?: string;
+  fileSize?: number;
 };
 
 /**
@@ -93,14 +94,20 @@ export function AttachmentUploadTracker({
           (blob) =>
             new File([blob], file.filename ?? "file", { type: file.mediaType }),
         )
-        .then((fileObj) => uploadFileAttachment(fileObj))
-        .then((fileId) => {
+        .then((fileObj) =>
+          uploadFileAttachment(fileObj).then((fileId) => ({
+            fileId,
+            fileSize: fileObj.size,
+          })),
+        )
+        .then(({ fileId, fileSize }) => {
           if (!currentIdsRef.current.has(file.id)) return;
           onStateChange(file.id, {
             status: "success",
             fileId,
             filename: file.filename,
             mediaType: file.mediaType,
+            fileSize,
           });
         })
         .catch((error) => {

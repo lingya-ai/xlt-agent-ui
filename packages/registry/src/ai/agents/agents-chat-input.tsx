@@ -72,9 +72,12 @@ import {
 } from "../hooks/use-chat/types";
 import type { ConversationMessageOutput } from "../hooks/use-chat/conversation-message";
 import { AgentMessagePlacementIntent } from "../hooks/use-chat/agent-message-placement";
-import type {
-  ImageEditIntentInput,
-  TaskProgressContent,
+import {
+  UserMessageTurnMode,
+  type ElementAnnotation,
+  type ElementAnnotationInput,
+  type ImageEditIntentInput,
+  type TaskProgressContent,
 } from "../hooks/use-chat/schema";
 import { countActiveSubagents } from "../hooks/use-chat/subagent-schema";
 import type { AgentAsyncTask } from "../hooks/use-chat/use-agent-async-tasks";
@@ -100,6 +103,11 @@ import {
   type ConversationReference,
   type ConversationReferenceCandidate,
 } from "../hooks/use-chat/conversation-reference";
+import {
+  normalizeSelectedSkills,
+  type SelectedSkillDraft,
+  type SelectedSkillReference,
+} from "../hooks/use-chat/selected-skill";
 import { formatTokenRate } from "../lib/token-usage";
 import { usePromptInputFooterLayout } from "./use-prompt-input-footer-layout";
 import { InputSuggestionMenu } from "./input-suggestion-menu";
@@ -154,8 +162,10 @@ import { useAiChatContext } from "./context";
 import { useAiChatConfigContext } from "./config";
 import {
   type ChatInputImageEditIntentEvent,
+  type ChatInputInsertTextOptions,
   useAiChatContextEvent,
 } from "./events";
+import { buildOptimisticUserMessage } from "./user-message-summary";
 import { ImageEditIntentBar } from "./image-editor/image-edit-intent-bar";
 import {
   TaskProgressPanel,
@@ -179,6 +189,16 @@ import { prepareChatAttachmentFiles } from "./chat-attachment-file-name";
 /** 引用会话候选的防抖等待：避免每个按键都打一次候选接口。 */
 const REFERENCE_CANDIDATE_DEBOUNCE_MS = 250;
 
+/** 判断提交错误是否为服务端拒绝不可用技能（409 ai.chat.selected_skill_unavailable）。 */
+function isSelectedSkillUnavailableError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { businessCode?: unknown; code?: unknown };
+  return (
+    candidate.businessCode === "ai.chat.selected_skill_unavailable" ||
+    candidate.code === "ai.chat.selected_skill_unavailable"
+  );
+}
+
 /** 聊天配置：当前选中的模型与是否开启深度思考 */
 export type AgentsChatConfig = {
   /** 选中的模型信息，未选时为 undefined */
@@ -187,8 +207,10 @@ export type AgentsChatConfig = {
   thinking: boolean;
   /** 思考等级（多档模型时生效，关闭或纯开关模型为 null） */
   thinkingLevel?: ThinkingLevel | null;
-  /** 随本条用户消息提交的模式。 */
-  planMode?: boolean;
+  /** 随本条用户消息提交的显式计划意图（null 表示不改写会话计划态，由服务端按投影态延续）。 */
+  planMode?: boolean | null;
+  /** 本条消息综合会话态与 planFirst 技能后的派生有效计划态（仅用于前端客户端工具只读过滤，不入网）。 */
+  derivedPlanMode?: boolean;
   /** 随本条用户消息创建目标。 */
   goalMode?: boolean;
 };
@@ -202,16 +224,13 @@ export type AgentsChatInputSubmit = (
 export type { InputSuggestionTrigger } from "./input-syntax";
 
 /** 向通用聊天输入框写入文本的配置选项。 */
-export type AgentsChatInputInsertTextOptions = {
-  /** 写入模式：replace 替换当前文本，append 在非空文本后换行追加，默认 replace。 */
-  mode?: "replace" | "append";
-  /** 写入后是否自动聚焦输入框并将光标定位至末尾，默认 true。 */
-  focus?: boolean;
-};
+export type AgentsChatInputInsertTextOptions = ChatInputInsertTextOptions;
 
 /** 聊天输入框头部插槽 `renderHeader` 的回调上下文。 */
 export type AgentsChatInputRenderHeaderOptions = {
   disabled: boolean;
+  /** 当前输入框是否正处于计划审批或工具提问（HITL）接管态。 */
+  hitlActive?: boolean;
   /** 通用文本写入能力：走受控文本与草稿同步唯一链路，不自动触发提交。 */
   insertText: (text: string, options?: AgentsChatInputInsertTextOptions) => void;
 };
@@ -236,6 +255,8 @@ export type AgentsChatInputProps = {
   pendingUserInput?: PendingUserInputInfo;
   /** 当前待回答提问是否正在提交中（与提问卡片共享互斥锁）。 */
   userInputSubmitting?: boolean;
+  /** 当前待回答提问在卡片中已确认（已查看且有效）的题数；尚无草稿时缺省。 */
+  userInputConfirmedCount?: number;
   /** 底部输入框直达提交工具提问回答的回调。 */
   onUserInputAnswer?: (
     params: UserInputAnswerMessageParams,
@@ -260,6 +281,14 @@ export type AgentsChatInputProps = {
   submissionBlocked?: boolean;
   /** 输入框能力语法建议配置 */
   inputSuggestions?: AgentsChatInputSuggestions;
+  /** 本条消息主动指定的单轮技能（不写入会话能力修订；含 `requiresPlanMode` 时单轮派生计划模式）。 */
+  selectedSkills?: readonly SelectedSkillDraft[];
+  /** 本条消息提交被后端接纳后回调，供宿主清空单轮技能草稿。 */
+  onSelectedSkillsConsumed?: () => void;
+  /** 取消并编辑一条排队消息时回调，供宿主还原该排队消息携带的单轮技能。 */
+  onRestoreSelectedSkills?: (skills: SelectedSkillReference[]) => void;
+  /** 提交因选定技能不可用（409 ai.chat.selected_skill_unavailable）被拒时回调，供宿主刷新技能目录。 */
+  onSelectedSkillsUnavailable?: () => void;
   /** 是否在输入框内、发送按钮旁显示上下文窗口用量，默认不显示。 */
   showContextWindowUsage?: boolean;
   /** 是否在统一菜单中显示通用上下文压缩命令，默认显示。 */
@@ -294,6 +323,10 @@ export type AgentsChatInputProps = {
   onCompactContext?: () => Promise<void>;
   /** 渲染在文本输入框上方的业务状态摘要，并提供通用的 `insertText` 输入写入句柄。 */
   renderHeader?: (options: AgentsChatInputRenderHeaderOptions) => React.ReactNode;
+  /** 当前受控挂载到输入框的页面元素批注（供灵坊工作台透传）。 */
+  elementAnnotations?: readonly ElementAnnotationInput[];
+  /** 编辑排队消息需要回填页面元素批注时的受控回调。 */
+  onRestoreElementAnnotations?: (annotations: ElementAnnotation[]) => void;
   /** 当前会话中仍在等待执行的消息。 */
   queuedMessages?: readonly ChatItem[];
   /** 当前会话的完整异步任务列表，仅在展示时过滤已结束任务。 */
@@ -355,6 +388,7 @@ export const AgentsChatInput = ({
   pendingPlanApproval,
   pendingUserInput,
   userInputSubmitting = false,
+  userInputConfirmedCount,
   onUserInputAnswer,
   onLocateUserInput,
   planApprovalSubmitting = false,
@@ -365,6 +399,10 @@ export const AgentsChatInput = ({
   isResponding = false,
   placeholder,
   inputSuggestions,
+  selectedSkills,
+  onSelectedSkillsConsumed,
+  onRestoreSelectedSkills,
+  onSelectedSkillsUnavailable,
   showContextWindowUsage = false,
   showContextCompactionCommand = true,
   showMessageModes = true,
@@ -381,6 +419,8 @@ export const AgentsChatInput = ({
   onRefreshContext,
   onCompactContext,
   renderHeader,
+  elementAnnotations,
+  onRestoreElementAnnotations,
   queuedMessages = [],
   asyncTasks = [],
   conversationId,
@@ -405,8 +445,17 @@ export const AgentsChatInput = ({
   const { httpClient } = useAiChatContext();
   const access = useAiChatAccess();
   const { config } = useAiChatConfigContext();
-  const { chatInputTextInsertEvent, chatInputImageEditIntentEvent } =
-    useAiChatContextEvent();
+  const {
+    chatInputTextInsertEvent,
+    chatInputImageEditIntentEvent,
+    planModeSyncEvent,
+  } = useAiChatContextEvent();
+  const fallbackPlanModeSyncEvent = useEventEmitter<{
+    conversationId?: string;
+    planMode: boolean;
+  }>();
+  const resolvedPlanModeSyncEvent =
+    planModeSyncEvent ?? fallbackPlanModeSyncEvent;
   const workspaceController = useOptionalWorkspaceController();
   const subagents = workspaceController?.subagents;
   const schedules = workspaceController?.schedules;
@@ -527,21 +576,61 @@ export const AgentsChatInput = ({
     [],
   );
 
-  const { mode, planMode, goalMode, selectMode, markSubmitted } =
-    useChatInputMode(
-      conversationId,
-      serverPlanMode,
-      Boolean(text.trim()) || uploadResults.size > 0,
-    );
+  const {
+    mode,
+    planMode,
+    goalMode,
+    planModeIntent,
+    selectMode,
+    clearGoalModeIfActive,
+    clearPendingPlanMode,
+    syncExternalPlanMode,
+    captureSubmissionRevision,
+    markSubmitted,
+  } = useChatInputMode(conversationId, serverPlanMode);
+
+  resolvedPlanModeSyncEvent.useSubscription((event) => {
+    if (
+      event.conversationId &&
+      conversationId &&
+      event.conversationId !== conversationId
+    ) {
+      return;
+    }
+    syncExternalPlanMode(event.planMode);
+  });
+
+  // 单轮技能派生的计划模式与手动模式彻底解耦：绝不污染 useChatInputMode.dirty，发送消费即刻归零。
+  const hasPlanRequiredSkill = Boolean(
+    selectedSkills?.some((skill) => skill.requiresPlanMode || skill.planFirst),
+  );
+  const effectivePlanMode = planMode || hasPlanRequiredSkill;
+  const effectiveGoalMode = goalMode && !hasPlanRequiredSkill;
+
+  useEffect(() => {
+    if (hasPlanRequiredSkill && mode === ChatInputMode.GOAL) {
+      if (clearGoalModeIfActive()) {
+        toast.info(t.goalExitedByPlanSkill);
+      }
+    }
+  }, [clearGoalModeIfActive, hasPlanRequiredSkill, mode, t.goalExitedByPlanSkill]);
 
   useEffect(() => {
     onConfigChange?.({
       model: selectedModel,
       thinking,
-      thinkingLevel,
-      planMode,
+      thinkingLevel: thinking ? thinkingLevel : null,
+      planMode: planModeIntent,
+      derivedPlanMode: effectivePlanMode,
     });
-  }, [onConfigChange, planMode, selectedModel, thinking, thinkingLevel]);
+  }, [
+    effectivePlanMode,
+    onConfigChange,
+    planModeIntent,
+    selectedModel,
+    thinking,
+    thinkingLevel,
+  ]);
 
   // 输入框草稿缓存：切换会话或刷新后恢复未发送内容，发送成功后失效。
   const { clearDraft, flushDraft } = useChatInputDraft({
@@ -692,9 +781,15 @@ export const AgentsChatInput = ({
     );
   }, []);
 
-  // 引用是逐条消息的意图，切换会话后不保留上一条消息的选择。
+  // 引用是逐条消息的意图：仅真正切换或重启会话时清空，首条消息分配 ID（undefined -> newId）时不误清下一条草稿引用。
+  const previousReferenceConversationIdRef = useRef(conversationId);
   useEffect(() => {
-    setReferencedConversations([]);
+    const previousId = previousReferenceConversationIdRef.current;
+    previousReferenceConversationIdRef.current = conversationId;
+    if (previousId === conversationId) return;
+    if (previousId !== undefined || conversationId === undefined) {
+      setReferencedConversations([]);
+    }
   }, [conversationId]);
 
   const referenceSuggestionGroup: AgentsChatInputSuggestionGroup | null =
@@ -744,7 +839,7 @@ export const AgentsChatInput = ({
                 description: t.planModeDescription.value,
                 searchText: `${t.planMode.value} plan mode`,
                 icon: <ClipboardListIcon aria-hidden="true" />,
-                selected: mode === ChatInputMode.PLAN,
+                selected: planMode,
                 disabled: !access.canWrite,
                 onSelect: () =>
                   selectMode(
@@ -756,10 +851,16 @@ export const AgentsChatInput = ({
               {
                 id: "mode-goal",
                 label: t.goalMode,
+                description: hasPlanRequiredSkill
+                  ? t.goalDisabledByPlanSkill.value
+                  : !goalAvailable
+                    ? t.goalDisabledByActiveGoal.value
+                    : undefined,
                 searchText: `${t.goalMode.value} goal mode`,
                 icon: <TargetIcon aria-hidden="true" />,
-                selected: mode === ChatInputMode.GOAL,
-                disabled: !access.canWrite || !goalAvailable,
+                selected: effectiveGoalMode,
+                disabled:
+                  !access.canWrite || !goalAvailable || hasPlanRequiredSkill,
                 onSelect: () =>
                   selectMode(
                     mode === ChatInputMode.GOAL
@@ -899,8 +1000,8 @@ export const AgentsChatInput = ({
     [access.canWrite, submissionBlocked],
   );
 
-  chatInputTextInsertEvent.useSubscription(({ text: insertedText }) => {
-    applyInsertedText(insertedText, { mode: "append", focus: true });
+  chatInputTextInsertEvent.useSubscription(({ text: insertedText, options }) => {
+    applyInsertedText(insertedText, options ?? { mode: "append", focus: true });
   });
 
   const imageCapabilities = config.imageToolsetCapabilities;
@@ -1303,13 +1404,14 @@ export const AgentsChatInput = ({
       try {
         const answer = buildAskUserQuestionAnswerFromChatInput(
           answerText,
-          pendingUserInput?.options ?? [],
+          pendingUserInput?.questions ?? pendingUserInput?.options ?? [],
         );
         const result = await onUserInputAnswer({
           questionId: targetQuestionId,
           messageId: targetMessageId,
           selectedOptions: answer.selectedOptions,
           customInput: answer.customInput,
+          ...(answer.answers ? { answers: answer.answers } : {}),
         });
         if (result.success) {
           userInputSubmittedCleanlyRef.current = true;
@@ -1347,8 +1449,22 @@ export const AgentsChatInput = ({
     const query = message.text.trim();
     const hasAttachments = Boolean(message.files?.length);
     const hasImageEditIntents = imageEditIntents.length > 0;
+    const submittedElementAnnotations =
+      elementAnnotations && elementAnnotations.length > 0
+        ? [...elementAnnotations]
+        : undefined;
+    const hasSubmittableAnnotations = Boolean(
+      submittedElementAnnotations?.some((item) => Boolean(item.note?.trim())),
+    );
 
-    if (!query && !hasAttachments && !hasImageEditIntents) return;
+    if (
+      !query &&
+      !hasAttachments &&
+      !hasImageEditIntents &&
+      !hasSubmittableAnnotations
+    ) {
+      return;
+    }
 
     // 确保无附件正在上传
     if (activeUploadsRef.current.size > 0) return;
@@ -1391,6 +1507,46 @@ export const AgentsChatInput = ({
           }))
         : undefined;
 
+    const normalizedSelectedSkills = normalizeSelectedSkills(selectedSkills);
+    const submittedReferenceConversations =
+      referencedConversations.length > 0
+        ? normalizeConversationReferences(referencedConversations)
+        : undefined;
+    const optimisticAttachments = Array.from(uploadResultsRef.current.values())
+      .filter((r) => r.status === "success" && r.fileId != null)
+      .map((r) => ({
+        fileId: r.fileId!,
+        fileName: r.filename ?? "",
+        mimeType: r.mediaType ?? "application/octet-stream",
+        ...(r.fileSize != null ? { fileSize: r.fileSize } : {}),
+      }));
+    const optimisticTurnMode =
+      effectiveGoalMode && goalAvailable
+        ? UserMessageTurnMode.GOAL
+        : planMode
+          ? UserMessageTurnMode.PLAN
+          : null;
+    const optimisticPreview = buildOptimisticUserMessage({
+      text: query,
+      attachments: optimisticAttachments,
+      imageEditIntents: hasImageEditIntents
+        ? imageEditIntents.map((intent) => ({
+            sourcePath: intent.sourcePath,
+            sourceFileId: intent.sourceFileId,
+            previewFileId: intent.previewFileId,
+            fileName: intent.fileName,
+            editMode: intent.editMode,
+            maskBoxes: intent.maskBoxes,
+            maskFileId: intent.maskFileId,
+          }))
+        : undefined,
+      referenceConversations: submittedReferenceConversations,
+      selectedSkills: normalizedSelectedSkills,
+      elementAnnotations: submittedElementAnnotations,
+      turnMode: optimisticTurnMode,
+    });
+    const submissionRevision = captureSubmissionRevision();
+
     try {
       await onSubmit(
         {
@@ -1399,24 +1555,30 @@ export const AgentsChatInput = ({
           ...(submittedImageEditIntents
             ? { imageEditIntents: submittedImageEditIntents }
             : {}),
-          ...(referencedConversations.length > 0
+          ...(submittedReferenceConversations
             ? {
-                referenceConversations: normalizeConversationReferences(
-                  referencedConversations,
-                ),
+                referenceConversations: submittedReferenceConversations,
               }
+            : {}),
+          ...(normalizedSelectedSkills.length > 0
+            ? { selectedSkills: normalizedSelectedSkills }
+            : {}),
+          ...(submittedElementAnnotations
+            ? { elementAnnotations: submittedElementAnnotations }
             : {}),
           // 缺省不发送该字段，普通发送的请求体保持与改造前一致。
           ...(steerRequested
             ? { placement: AgentMessagePlacementIntent.STEER }
             : {}),
+          ...(optimisticPreview ? { preview: optimisticPreview } : {}),
         },
         {
           model: selectedModel,
           thinking,
-          thinkingLevel,
-          planMode,
-          goalMode: goalMode && goalAvailable,
+          thinkingLevel: thinking ? thinkingLevel : null,
+          planMode: planModeIntent,
+          derivedPlanMode: effectivePlanMode,
+          goalMode: effectiveGoalMode && goalAvailable,
         },
         {
           onConversationStart: () => {
@@ -1432,8 +1594,8 @@ export const AgentsChatInput = ({
         },
       );
 
-      markSubmitted();
-      // 后端已接纳本条消息：先让草稿缓存失效，再清空输入快照。
+      markSubmitted(submissionRevision);
+      // 后端已接纳本条消息：先让草稿缓存失效，再清空输入快照与单轮技能选择。
       // 排队和流式执行继续由 useChat 在后台管理。
       clearDraft();
       // 同步清空底层 DOM textarea，避免 React 提交 setText("") 前的微任务窗口被快速回车再次读取旧正文。
@@ -1447,12 +1609,16 @@ export const AgentsChatInput = ({
       setUploadResults(new Map());
       setReferencedConversations([]);
       setImageEditIntents([]);
+      onSelectedSkillsConsumed?.();
       promptInputRef.current?.clear();
       setStatus(ChatStatusEnum.READY);
     } catch (error) {
       setStatus(ChatStatusEnum.READY);
       // 发送失败保留输入，并立即回写草稿，切走再回来仍可继续编辑。
       flushDraft();
+      if (isSelectedSkillUnavailableError(error)) {
+        onSelectedSkillsUnavailable?.();
+      }
       throw error;
     } finally {
       submittingRef.current = false;
@@ -1462,11 +1628,15 @@ export const AgentsChatInput = ({
 
   // 提交状态只覆盖当前 POST；Agent 执行期间仍保留正常发送能力。
   const effectiveStatus = isSubmitting ? ChatStatusEnum.SUBMITTED : status;
-  // 草稿内容 = 非空白文本、已上传附件或图片编辑意图：三者有其一即可发送。
+  // 草稿内容 = 非空白文本、已上传附件、图片编辑意图或至少一条含说明的页面批注：四者有其一即可发送。
+  const hasSubmittableAnnotations = Boolean(
+    elementAnnotations?.some((item) => Boolean(item.note?.trim())),
+  );
   const hasDraftContent =
     Boolean(text.trim()) ||
     uploadResults.size > 0 ||
-    imageEditIntents.length > 0;
+    imageEditIntents.length > 0 ||
+    hasSubmittableAnnotations;
   const shouldShowStop = isResponding && !hasDraftContent && Boolean(onStop);
   const isSubmitDisabled = useMemo(
     () =>
@@ -1606,8 +1776,9 @@ export const AgentsChatInput = ({
     async (messageId: string) => {
       if (!onCancelQueuedMessage) return;
       await onCancelQueuedMessage(messageId);
+      clearPendingPlanMode();
     },
-    [onCancelQueuedMessage],
+    [clearPendingPlanMode, onCancelQueuedMessage],
   );
 
   const handleEditQueuedMessage = useCallback(
@@ -1622,6 +1793,7 @@ export const AgentsChatInput = ({
       ) {
         return;
       }
+      clearPendingPlanMode();
 
       const payload = extractQueuedMessageDraftPayload(
         message,
@@ -1704,6 +1876,28 @@ export const AgentsChatInput = ({
         });
       }
 
+      if (payload.selectedSkills.length > 0) {
+        onRestoreSelectedSkills?.(payload.selectedSkills);
+      }
+
+      if (payload.elementAnnotations.length > 0) {
+        onRestoreElementAnnotations?.(payload.elementAnnotations);
+      }
+
+      if (payload.turnMode === UserMessageTurnMode.PLAN) {
+        selectMode(ChatInputMode.PLAN);
+      } else if (payload.turnMode === UserMessageTurnMode.GOAL) {
+        if (goalController?.refresh) {
+          await goalController.refresh().catch(() => undefined);
+        }
+        if (
+          mountedRef.current &&
+          conversationIdRef.current === originConversationId
+        ) {
+          selectMode(ChatInputMode.GOAL);
+        }
+      }
+
       if (payload.text.trim()) {
         applyInsertedText(payload.text, { mode: "append", focus: true });
       } else {
@@ -1723,10 +1917,15 @@ export const AgentsChatInput = ({
       applyInsertedText,
       canEditQueuedMessage,
       cancelVoice,
+      clearPendingPlanMode,
       config.maxAttachmentCount,
+      goalController,
       maxReferenceImages,
       onCancelQueuedMessage,
+      onRestoreElementAnnotations,
+      onRestoreSelectedSkills,
       releaseVoice,
+      selectMode,
       t,
       voiceMode,
     ],
@@ -1736,11 +1935,13 @@ export const AgentsChatInput = ({
     access.requireAccess("execute");
     const targetMessageId = pendingPlanApproval?.messageId;
     if (!onPlanApproval || !targetMessageId || planApprovalSubmitting) return;
+    const trimmedNote = planFeedbackDraft.trim() || undefined;
     void Promise.resolve(
       onPlanApproval({
         messageId: targetMessageId,
         toolId: pendingPlanApproval?.toolId,
         approved: true,
+        ...(trimmedNote ? { feedback: trimmedNote } : {}),
       }),
     ).then((raw) => {
       const normalized: PlanApprovalOutput =
@@ -1748,6 +1949,9 @@ export const AgentsChatInput = ({
       if (normalized.success) {
         approvalSubmittedCleanlyRef.current = true;
         setPlanFeedbackDraft("");
+        if (textareaRef.current) {
+          textareaRef.current.value = "";
+        }
       }
     });
   }, [
@@ -1756,6 +1960,7 @@ export const AgentsChatInput = ({
     pendingPlanApproval?.messageId,
     pendingPlanApproval?.toolId,
     planApprovalSubmitting,
+    planFeedbackDraft,
   ]);
 
   const effectivePlaceholder =
@@ -1764,8 +1969,10 @@ export const AgentsChatInput = ({
       : effectiveAwaitingPlanApproval
         ? t.planApprovalFeedbackPlaceholder.value
         : effectiveAwaitingUserInput
-          ? t.userInputAnswerPlaceholder.value
-          : planMode
+          ? (pendingUserInput?.questions?.length ?? 0) >= 2
+            ? t.userInputMultiAnswerPlaceholder.value
+            : t.userInputAnswerPlaceholder.value
+          : effectivePlanMode
             ? t.planModePlaceholder.value
             : placeholder;
 
@@ -1804,6 +2011,7 @@ export const AgentsChatInput = ({
                 ? handleDockApprove
                 : undefined
             }
+            hasFeedbackDraft={Boolean(planFeedbackDraft.trim())}
             isResponding={isResponding}
             stopPending={stopPending}
             onStop={onStop}
@@ -1815,6 +2023,8 @@ export const AgentsChatInput = ({
         {effectiveAwaitingUserInput && (
           <UserInputDock
             question={pendingUserInput?.question}
+            questionCount={pendingUserInput?.questions?.length}
+            confirmedCount={userInputConfirmedCount}
             serverNow={pendingUserInput?.serverNow}
             timeoutSeconds={pendingUserInput?.timeoutSeconds}
             canExecute={access.canExecute}
@@ -1981,6 +2191,7 @@ export const AgentsChatInput = ({
                 />
                 {renderHeader?.({
                   disabled: isGenerating || !access.canWrite || interactionLocked,
+                  hitlActive: effectiveHitlComposerMode,
                   insertText: applyInsertedText,
                 })}
                 {interactionLocked && (
@@ -1995,6 +2206,7 @@ export const AgentsChatInput = ({
                 <PromptInputBody>
                   <PromptInputTextarea
                     maxHeight={200}
+                    maxLength={effectiveAwaitingPlanApproval ? 4000 : undefined}
                     placeholder={effectivePlaceholder}
                     ref={textareaRef}
                     hidden={voiceMode}
@@ -2100,7 +2312,7 @@ export const AgentsChatInput = ({
                           )}
                         </PromptInputButton>
                       )}
-                      {mode !== ChatInputMode.NORMAL && (
+                      {(planMode || effectiveGoalMode) && (
                         <>
                           {hasDefaultToolActions && (
                             <Separator
@@ -2116,28 +2328,26 @@ export const AgentsChatInput = ({
                             variant="outline"
                             aria-pressed="true"
                             aria-label={
-                              mode === ChatInputMode.PLAN
+                              planMode
                                 ? t.disablePlanMode.value
                                 : t.disableGoalMode.value
                             }
                             title={
-                              mode === ChatInputMode.PLAN
+                              planMode
                                 ? t.disablePlanMode.value
                                 : t.disableGoalMode.value
                             }
                             className="border-primary/50 bg-muted text-primary hover:bg-muted/80 hover:text-primary"
                             onClick={() => selectMode(ChatInputMode.NORMAL)}
                           >
-                            {mode === ChatInputMode.PLAN ? (
+                            {planMode ? (
                               <ClipboardListIcon aria-hidden="true" />
                             ) : (
                               <TargetIcon aria-hidden="true" />
                             )}
                             {showToolLabels && (
                               <span>
-                                {mode === ChatInputMode.PLAN
-                                  ? t.planMode
-                                  : t.goalMode}
+                                {planMode ? t.planMode : t.goalMode}
                               </span>
                             )}
                             <XIcon
