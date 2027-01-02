@@ -203,7 +203,7 @@
         "i18n"
       ],
       "sourceSha256": "793f9661d6989f0312a832171fe60064f4c8a9e163f06799b232327b6aa168c1",
-      "targetSha256": "da9b1927b66118d5b770c13f17005da51cc730337f942ac829084b33016f53b8"
+      "targetSha256": "ee067de1abf1c75834268199049cf8366a79c7a00a526dff0fbb70081cf76c96"
     },
     {
       "source": "packages/ai/src/agents/agents-chat-input.tsx",
@@ -1116,7 +1116,7 @@
         "i18n"
       ],
       "sourceSha256": "abb4b32c366bc15b2182fc463ef038c329ec6806e6fe5a3a3ddb969cc46a5458",
-      "targetSha256": "6f96e25d57ccb06eacaff5451bc9af192510ebeca2662cabdaaef4c9198ff144"
+      "targetSha256": "a321ad0024e584fad9f613b87f81346270509adae4e70d46dbe559dc02493d21"
     },
     {
       "source": "packages/ai/src/agents/use-input-suggestion-menu.ts",
@@ -3172,7 +3172,7 @@
       "strategy": "copy",
       "adaptations": [],
       "sourceSha256": "c4bf4ebe3ada57295ed6afeb3d964db4226b32cdfff2b0568bc1807d4f9a5e57",
-      "targetSha256": "c4bf4ebe3ada57295ed6afeb3d964db4226b32cdfff2b0568bc1807d4f9a5e57"
+      "targetSha256": "53ac76650591dc80d3a7b4a5b431c585e45a5a2e6521a65f82584a3b9ffa8dd2"
     },
     {
       "source": "packages/api/src/utils/abort.ts",
@@ -3518,7 +3518,7 @@
       "strategy": "copy",
       "adaptations": [],
       "sourceSha256": "b242d14ec28fa0af4ca80e9107069c85b6bd1f35b63130536fb9a98bb3b5b667",
-      "targetSha256": "92349d2824f9f82e1e9c670189fe0690a01c1f83700669e5e70c0b926723ca4d"
+      "targetSha256": "acdd4ca72fa05956fe0d84ed3ee9d509291dc9d9a41f1b44ad1d0f93293dd9eb"
     },
     {
       "source": "packages/file-preview/src/components/pdf/pdf-preview.tsx",
@@ -4370,7 +4370,7 @@
       "strategy": "copy",
       "adaptations": [],
       "sourceSha256": "68fa8017e84dc7a41712ed91ef45652c4f8fe03032ed2f2018fc43bd2a429399",
-      "targetSha256": "d1169cac1f5ac0b407f1526194bb5ffe673b0a7d01e32ba3baae6e1a903696fe"
+      "targetSha256": "bc307c154bc75b40df568a55fd1af15d98135e2341d6c6c32d4bffedacbf37d0"
     },
     {
       "source": "packages/ai/src/agents/plan-visual/plan-impact-view.tsx",

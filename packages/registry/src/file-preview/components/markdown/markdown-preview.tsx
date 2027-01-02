@@ -343,17 +343,17 @@ class ErrorBoundary extends Component<
   ErrorBoundaryProps,
   { hasError: boolean }
 > {
-  state = {hasError: false}
+  override state = {hasError: false}
 
   static getDerivedStateFromError() {
     return {hasError: true}
   }
 
-  componentDidCatch(error: Error) {
+  override componentDidCatch(error: Error) {
     this.props.onError(error)
   }
 
-  render() {
+  override render() {
     if (this.state.hasError) return null
     return this.props.children
   }

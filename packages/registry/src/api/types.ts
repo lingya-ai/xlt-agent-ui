@@ -244,7 +244,7 @@ export class ApiError extends Error {
    * 自定义错误信息输出
    * 包含请求方式和请求地址信息，方便定位问题
    */
-  toString(): string {
+  override toString(): string {
     const parts: string[] = [];
 
     if (this.method) {

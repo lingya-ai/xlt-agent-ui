@@ -15,7 +15,7 @@ import type { AgentsChatInputSuggestionGroup } from "./input-suggestion-types";
 vi.hoisted(() => {
   const Encoder = globalThis.TextEncoder;
   globalThis.TextEncoder = class extends Encoder {
-    encode(input?: string) {
+    override encode(input?: string) {
       return new Uint8Array(super.encode(input));
     }
   };

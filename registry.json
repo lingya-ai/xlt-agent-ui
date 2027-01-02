@@ -35,7 +35,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "upstream": "shadcn/ui",
         "license": "MIT"
       },
@@ -71,7 +71,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "upstream": "shadcn/ui",
         "license": "MIT"
       },
@@ -123,8 +123,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-separator.json",
-        "http://localhost:4602/r/0.12.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.1/base-separator.json",
+        "http://localhost:4602/r/0.12.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -2299,7 +2299,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2350,7 +2350,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2403,7 +2403,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2451,7 +2451,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2882,7 +2882,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -2924,8 +2924,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-separator.json",
-        "http://localhost:4602/r/0.12.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.1/base-separator.json",
+        "http://localhost:4602/r/0.12.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -4025,7 +4025,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -4059,7 +4059,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-separator.json"
+        "http://localhost:4602/r/0.12.1/base-separator.json"
       ],
       "files": [
         {
@@ -4919,7 +4919,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -4949,8 +4949,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-separator.json",
-        "http://localhost:4602/r/0.12.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.1/base-separator.json",
+        "http://localhost:4602/r/0.12.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -5310,7 +5310,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -5347,7 +5347,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-separator.json"
+        "http://localhost:4602/r/0.12.1/base-separator.json"
       ],
       "files": [
         {
@@ -5982,7 +5982,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -6013,8 +6013,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-separator.json",
-        "http://localhost:4602/r/0.12.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.1/base-separator.json",
+        "http://localhost:4602/r/0.12.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -6449,7 +6449,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -6480,8 +6480,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-separator.json",
-        "http://localhost:4602/r/0.12.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.1/base-separator.json",
+        "http://localhost:4602/r/0.12.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -6806,7 +6806,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -7031,7 +7031,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -7073,8 +7073,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-separator.json",
-        "http://localhost:4602/r/0.12.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.1/base-separator.json",
+        "http://localhost:4602/r/0.12.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -8199,7 +8199,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -8243,8 +8243,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-separator.json",
-        "http://localhost:4602/r/0.12.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.1/base-separator.json",
+        "http://localhost:4602/r/0.12.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -9484,7 +9484,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -10005,7 +10005,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -10032,7 +10032,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -10182,7 +10182,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -10212,7 +10212,7 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -10702,7 +10702,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -10751,8 +10751,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-separator.json",
-        "http://localhost:4602/r/0.12.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.1/base-separator.json",
+        "http://localhost:4602/r/0.12.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -12442,7 +12442,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -12499,8 +12499,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-separator.json",
-        "http://localhost:4602/r/0.12.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.1/base-separator.json",
+        "http://localhost:4602/r/0.12.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -14595,7 +14595,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -14640,8 +14640,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-separator.json",
-        "http://localhost:4602/r/0.12.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.1/base-separator.json",
+        "http://localhost:4602/r/0.12.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -15996,7 +15996,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -16025,8 +16025,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-separator.json",
-        "http://localhost:4602/r/0.12.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.1/base-separator.json",
+        "http://localhost:4602/r/0.12.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -16491,7 +16491,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -16666,7 +16666,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -16962,7 +16962,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -17072,7 +17072,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -17121,8 +17121,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-separator.json",
-        "http://localhost:4602/r/0.12.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.1/base-separator.json",
+        "http://localhost:4602/r/0.12.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -18822,7 +18822,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -18872,8 +18872,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-separator.json",
-        "http://localhost:4602/r/0.12.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.1/base-separator.json",
+        "http://localhost:4602/r/0.12.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -20643,7 +20643,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",
@@ -20693,8 +20693,8 @@
         "zod@3.25.76"
       ],
       "registryDependencies": [
-        "http://localhost:4602/r/0.12.0/base-separator.json",
-        "http://localhost:4602/r/0.12.0/base-skeleton.json"
+        "http://localhost:4602/r/0.12.1/base-separator.json",
+        "http://localhost:4602/r/0.12.1/base-skeleton.json"
       ],
       "files": [
         {
@@ -22479,7 +22479,7 @@
         }
       ],
       "meta": {
-        "version": "0.12.0",
+        "version": "0.12.1",
         "contract": "openapi/v1",
         "contractVersion": "1.7.0",
         "sdk": "@lingya-ai/agents-sdk",

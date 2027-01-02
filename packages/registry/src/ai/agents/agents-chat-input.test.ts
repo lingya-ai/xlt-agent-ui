@@ -16,7 +16,7 @@ import type { AgentGoalController } from "../hooks/use-chat/use-agent-goal";
 vi.hoisted(() => {
   const Encoder = globalThis.TextEncoder;
   globalThis.TextEncoder = class extends Encoder {
-    encode(input?: string) {
+    override encode(input?: string) {
       return new Uint8Array(super.encode(input));
     }
   };
